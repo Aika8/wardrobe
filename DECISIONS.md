@@ -391,3 +391,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (wins over too formal), else any above → TOO_FORMAL; `items` lists every item outside the range, both sides, in
   input order; the reason names each as `name (id) is FORMALITY`. Item status is not looked at (cleanliness is
   `OutfitCheck`'s job). Undo/tune: the constructor arguments in `Occasion.java` and the table in `OccasionTest`.
+- **WR-046, anchor lookup and check order** (`OutfitGenerator.generate`): which item is the anchor when two items
+  share its id, and which error wins when the anchor is both missing and unclean? Choice: the first item in
+  catalogue order with that id; "not among the items" (`IllegalArgumentException`) is checked before "not clean"
+  (`ItemNotClean`), and both are checked before any outfit is built, even when the answer would be empty. Not
+  taken: rejecting duplicate ids here (the catalogue already keeps ids unique; a second check would be a second
+  home for that rule). Undo: the anchor lookup at the top of `generate`.

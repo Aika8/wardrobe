@@ -402,3 +402,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   SHOES_OK the shoes, SEASON_FITS and FABRIC_OK none. With snow and no shoes in the list the verdict is SHOES_OK
   (the task says so) and the reason says "no shoes in the list". Temperatures in reasons read `15 °C`. Not taken:
   an UNKNOWN band or a "no shoes" code (no new contract names). Undo: `WeatherCheck`.
+- **WR-046, anchor lookup and check order** (`OutfitGenerator.generate`): which item is the anchor when two items
+  share its id, and which error wins when the anchor is both missing and unclean? Choice: the first item in
+  catalogue order with that id; "not among the items" (`IllegalArgumentException`) is checked before "not clean"
+  (`ItemNotClean`), and both are checked before any outfit is built, even when the answer would be empty. Not
+  taken: rejecting duplicate ids here (the catalogue already keeps ids unique; a second check would be a second
+  home for that rule). Undo: the anchor lookup at the top of `generate`.

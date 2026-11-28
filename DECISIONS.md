@@ -391,6 +391,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (wins over too formal), else any above → TOO_FORMAL; `items` lists every item outside the range, both sides, in
   input order; the reason names each as `name (id) is FORMALITY`. Item status is not looked at (cleanliness is
   `OutfitCheck`'s job). Undo/tune: the constructor arguments in `Occasion.java` and the table in `OccasionTest`.
+- **WR-041, weather tables (Aika's to tune).** Bands, inclusive: FREEZING ≤ 0 °C {winter}, outerwear required;
+  COLD 1…10 {autumn, winter, spring}, required; MILD 11…18 {spring, autumn}, optional; WARM 19…25 {spring, summer},
+  optional; HOT ≥ 26 {summer}, not wanted. Rain or snow make outerwear required in every band. Fabric: in HOT, a
+  HEAVY top/bottom/dress/outerwear is too heavy; in FREEZING, LIGHT outerwear is too light; other bands are not
+  judged. Undo/tune: `WeatherBand` constructor arguments, `WeatherCheck.JUDGED_IN_HEAT` / `JUDGED_IN_FREEZING`.
+- **WR-041, small choices.** "A judged item" for UNKNOWN_FABRIC means the types that band judges (HOT: top, bottom,
+  dress, outerwear; FREEZING: outerwear only), so an unknown-fabric top at −10 °C is FABRIC_OK. UNKNOWN_FABRIC,
+  like UNKNOWN_COLOUR (WR-039), has `goes = false`. `items` of an OK verdict: OUTERWEAR_OK lists the outerwear,
+  SHOES_OK the shoes, SEASON_FITS and FABRIC_OK none. With snow and no shoes in the list the verdict is SHOES_OK
+  (the task says so) and the reason says "no shoes in the list". Temperatures in reasons read `15 °C`. Not taken:
+  an UNKNOWN band or a "no shoes" code (no new contract names). Undo: `WeatherCheck`.
 - **WR-046, anchor lookup and check order** (`OutfitGenerator.generate`): which item is the anchor when two items
   share its id, and which error wins when the anchor is both missing and unclean? Choice: the first item in
   catalogue order with that id; "not among the items" (`IllegalArgumentException`) is checked before "not clean"

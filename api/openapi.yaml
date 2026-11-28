@@ -182,7 +182,206 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /occasions:
+    get:
+      operationId: listOccasions
+      summary: Every occasion and the formality range it allows
+      description: |
+        One entry per occasion, in the order OFFICE, WEEKEND, EVENING, SPORT (domain `Occasion`). An item fits an
+        occasion when its formality lies between `min` and `max`, both inclusive. The server decides; the client shows
+        the ranges and never re-implements them.
+      responses:
+        '200':
+          description: The four occasions with their ranges
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OccasionRange' }
+  /weather/needs:
+    get:
+      operationId: weatherNeeds
+      summary: What a day of this weather asks of an outfit
+      description: |
+        The weather's band, the seasons whose items suit it, whether outerwear is required, optional or not wanted, and
+        whether shoes must be fit for snow (domain `WeatherNeeds`). Weather comes as plain arguments; the server does
+        not look it up.
+      parameters:
+        - $ref: '#/components/parameters/CelsiusRequired'
+        - $ref: '#/components/parameters/Rain'
+        - $ref: '#/components/parameters/Snow'
+      responses:
+        '200':
+          description: What the day needs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WeatherNeeds' }
+        '400':
+          description: celsius is absent, not an integer or outside −60…60, or rain or snow is not a boolean
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /outfits/suggestions:
+    get:
+      operationId: suggestOutfits
+      summary: Complete outfits built from the clean items, best first
+      description: |
+        Outfits the generator builds from CLEAN items only (domain `OutfitGenerator`), filtered by the occasion and the
+        weather when given, kept varied (domain `Diversify`) and cut to `limit`. Every suggestion carries its score line
+        by line, every check it passed, and its `why` lines. With no occasion every occasion is allowed; with no celsius
+        the weather is not checked. rain and snow need celsius.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Occasion'
+        - $ref: '#/components/parameters/Celsius'
+        - $ref: '#/components/parameters/Rain'
+        - $ref: '#/components/parameters/Snow'
+      responses:
+        '200':
+          description: The suggestions, and why the other candidates were turned down
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestResult' }
+        '400':
+          description: A parameter is not of its type or out of its range, or rain or snow is given without celsius
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /items/{id}/outfits:
+    get:
+      operationId: itemOutfits
+      summary: Complete outfits built around this item, best first
+      description: |
+        As `GET /outfits/suggestions`, but every suggestion contains this item. The item must be CLEAN: one in any
+        other status cannot be worn and is answered with 409 `ITEM_NOT_CLEAN`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Occasion'
+        - $ref: '#/components/parameters/Celsius'
+        - $ref: '#/components/parameters/Rain'
+        - $ref: '#/components/parameters/Snow'
+      responses:
+        '200':
+          description: The suggestions with this item, and why the other candidates were turned down
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestResult' }
+        '400':
+          description: The id is blank, a parameter is not of its type or out of its range, or rain or snow is given without celsius
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The item is not CLEAN (`ITEM_NOT_CLEAN`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /outfits/today:
+    get:
+      operationId: outfitsToday
+      summary: Up to three outfits for today's occasion and weather
+      description: |
+        As `GET /outfits/suggestions` with this occasion and weather, cut to at most 3, and leaving out every outfit
+        worn in the last 7 days (today included). "Today" is the server's date. Logging a wear is `/wear` (a later
+        task), not this endpoint.
+      parameters:
+        - $ref: '#/components/parameters/OccasionRequired'
+        - $ref: '#/components/parameters/CelsiusRequired'
+        - $ref: '#/components/parameters/Rain'
+        - $ref: '#/components/parameters/Snow'
+      responses:
+        '200':
+          description: At most 3 suggestions, none repeating a wear of the last 7 days
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestResult' }
+        '400':
+          description: occasion or celsius is absent, or a parameter is not of its type or out of its range
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /outfits/fit:
+    post:
+      operationId: fitOutfit
+      summary: Whether these items make a complete outfit for this occasion and weather, check by check
+      description: |
+        Runs the generator's checks (ACCENTS, COMPLETE, ACCESSORIES, OCCASION, SEASON, OUTERWEAR, FABRIC, SHOES, PAIRS,
+        …) on the outfit the user picked, and the rules' `why` lines. Without an occasion the OCCASION check is not run;
+        without weather the weather checks (SEASON, OUTERWEAR, FABRIC, SHOES) are not run. `ok` is true exactly when
+        every check line goes. Items may be in any status: one that is not clean is a failed check, not an error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FitRequest' }
+      responses:
+        '200':
+          description: The verdict, every check run, and the why lines
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitAnswer' }
+        '400':
+          description: The body is missing or not JSON, `items` is absent or empty, an id is blank, the occasion is unknown, or the weather is invalid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has one of the ids
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: At most this many suggestions.
+      schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+    Occasion:
+      name: occasion
+      in: query
+      required: false
+      description: Only outfits whose every item fits this occasion. Absent means any occasion.
+      schema: { $ref: '#/components/schemas/Occasion' }
+    OccasionRequired:
+      name: occasion
+      in: query
+      required: true
+      schema: { $ref: '#/components/schemas/Occasion' }
+    Celsius:
+      name: celsius
+      in: query
+      required: false
+      description: The day's temperature in whole degrees. Absent means the weather is not checked.
+      schema: { type: integer, minimum: -60, maximum: 60 }
+    CelsiusRequired:
+      name: celsius
+      in: query
+      required: true
+      description: The day's temperature in whole degrees.
+      schema: { type: integer, minimum: -60, maximum: 60 }
+    Rain:
+      name: rain
+      in: query
+      required: false
+      description: It rains. Needs celsius.
+      schema: { type: boolean, default: false }
+    Snow:
+      name: snow
+      in: query
+      required: false
+      description: It snows. Needs celsius.
+      schema: { type: boolean, default: false }
   schemas:
     Item:
       type: object
@@ -416,10 +615,159 @@ components:
           type: array
           description: "In the domain's order: not clean, two of a kind, dress with separates, clash; inside each, in request order."
           items: { $ref: '#/components/schemas/OutfitProblem' }
+    Occasion:
+      type: string
+      enum: [OFFICE, WEEKEND, EVENING, SPORT]
+    Formality:
+      type: string
+      enum: [SPORT, CASUAL, SMART_CASUAL, BUSINESS, FORMAL]
+      description: The same values as `Item.formality`, from least to most formal.
+    OccasionRange:
+      type: object
+      additionalProperties: false
+      required: [occasion, min, max]
+      properties:
+        occasion: { $ref: '#/components/schemas/Occasion' }
+        min: { $ref: '#/components/schemas/Formality' }
+        max: { $ref: '#/components/schemas/Formality' }
+    Weather:
+      type: object
+      additionalProperties: false
+      required: [celsius, rain, snow]
+      properties:
+        celsius: { type: integer, minimum: -60, maximum: 60, description: Whole degrees. }
+        rain: { type: boolean }
+        snow: { type: boolean }
+    WeatherNeeds:
+      type: object
+      additionalProperties: false
+      required: [celsius, band, seasons, outerwear, snowShoes]
+      properties:
+        celsius: { type: integer, minimum: -60, maximum: 60 }
+        band: { type: string, enum: [FREEZING, COLD, MILD, WARM, HOT] }
+        seasons:
+          type: array
+          uniqueItems: true
+          description: The seasons whose items suit this weather.
+          items: { type: string, enum: [WINTER, SPRING, SUMMER, AUTUMN] }
+        outerwear: { type: string, enum: [REQUIRED, OPTIONAL, NOT_WANTED] }
+        snowShoes: { type: boolean, description: Shoes must be fit for snow. }
+    CheckName:
+      type: string
+      enum: [PREFILTER, ACCENTS, COMPLETE, ACCESSORIES, OCCASION, SEASON, OUTERWEAR, FABRIC, SHOES, REPEAT, PAIRS]
+    CheckCode:
+      type: string
+      enum: [FEW_ACCENTS, TOO_MANY_ACCENTS, UNKNOWN_COLOUR, COMPLETE, MISSING_BODY, MISSING_TOP, MISSING_BOTTOM,
+             MISSING_SHOES, FEW_ACCESSORIES, TOO_MANY_ACCESSORIES, FITS_OCCASION, TOO_CASUAL, TOO_FORMAL, SEASON_FITS,
+             WRONG_SEASON, OUTERWEAR_OK, OUTERWEAR_MISSING, OUTERWEAR_NOT_WANTED, FABRIC_OK, TOO_HEAVY_FOR_HEAT,
+             TOO_LIGHT_FOR_COLD, UNKNOWN_FABRIC, SHOES_OK, SHOES_NOT_FOR_SNOW, FRESH, REPEATS_OUTFIT, NOT_CLEAN,
+             WRONG_FORMALITY, NO_OUTFIT]
+      description: The outcome of a check as a code the client puts in its own words.
+    CheckLine:
+      type: object
+      additionalProperties: false
+      required: [check, goes, code, items, reason]
+      properties:
+        check: { $ref: '#/components/schemas/CheckName' }
+        goes: { type: boolean, description: "true: the outfit passes this check (✓); false: it does not (✗)." }
+        code: { $ref: '#/components/schemas/CheckCode' }
+        items:
+          type: array
+          description: Ids of the items the line is about.
+          items: { type: string, minLength: 1 }
+        reason: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
+    ScoreLine:
+      type: object
+      additionalProperties: false
+      required: [criterion, earned, points, reason]
+      properties:
+        criterion: { type: string, enum: [SAME_FORMALITY, AT_MOST_ONE_ACCENT, COMMON_SEASON, ONE_STATEMENT_PATTERN] }
+        earned: { type: boolean, description: The outfit meets this criterion. }
+        points: { type: integer, minimum: 0, description: What the criterion added to the score; 0 when not earned. }
+        reason: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
+    Suggestion:
+      type: object
+      additionalProperties: false
+      required: [items, score, scoreLines, checks, why]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          description: The outfit's items, all CLEAN.
+          items: { $ref: '#/components/schemas/Item' }
+        score: { type: integer, minimum: 0, description: The sum of the score lines' points; higher is better. }
+        scoreLines:
+          type: array
+          items: { $ref: '#/components/schemas/ScoreLine' }
+        checks:
+          type: array
+          description: Every check the outfit went through, in the generator's order.
+          items: { $ref: '#/components/schemas/CheckLine' }
+        why:
+          type: array
+          items: { $ref: '#/components/schemas/WhyLine' }
+    Rejection:
+      type: object
+      additionalProperties: false
+      required: [check, code, count]
+      description: How many candidate outfits one check turned down, and with which outcome.
+      properties:
+        check: { $ref: '#/components/schemas/CheckName' }
+        code: { $ref: '#/components/schemas/CheckCode' }
+        count: { type: integer, minimum: 1 }
+    SuggestResult:
+      type: object
+      additionalProperties: false
+      required: [suggestions, candidatesTried, rejections, missing]
+      properties:
+        suggestions:
+          type: array
+          description: Best first; may be empty.
+          items: { $ref: '#/components/schemas/Suggestion' }
+        candidatesTried: { type: integer, minimum: 0, description: How many candidate outfits the generator built and checked. }
+        rejections:
+          type: array
+          description: Why the candidates that are not suggested were turned down, per check and code.
+          items: { $ref: '#/components/schemas/Rejection' }
+        missing:
+          type: array
+          uniqueItems: true
+          description: |
+            The item types the wardrobe lacks after the filters (clean, occasion, weather), so that no complete outfit
+            could be built; empty when nothing is missing.
+          items: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+    FitRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          description: Item ids, in the order they were picked.
+          items: { type: string, minLength: 1 }
+        occasion:
+          $ref: '#/components/schemas/Occasion'
+          description: Absent means the OCCASION check is not run.
+        weather:
+          $ref: '#/components/schemas/Weather'
+          description: Absent means the weather checks are not run.
+    FitAnswer:
+      type: object
+      additionalProperties: false
+      required: [ok, checks, why]
+      properties:
+        ok: { type: boolean, description: true exactly when every check line goes. }
+        checks:
+          type: array
+          items: { $ref: '#/components/schemas/CheckLine' }
+        why:
+          type: array
+          items: { $ref: '#/components/schemas/WhyLine' }
     Error:
       type: object
       additionalProperties: false
       required: [code, message]
       properties:
-        code: { type: string, enum: [UNKNOWN_ITEM, ILLEGAL_STATUS_CHANGE, IMPOSSIBLE_OUTFIT, BAD_REQUEST] }
+        code: { type: string, enum: [UNKNOWN_ITEM, ILLEGAL_STATUS_CHANGE, IMPOSSIBLE_OUTFIT, BAD_REQUEST, ITEM_NOT_CLEAN] }
         message: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }

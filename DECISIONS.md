@@ -408,3 +408,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (`ItemNotClean`), and both are checked before any outfit is built, even when the answer would be empty. Not
   taken: rejecting duplicate ids here (the catalogue already keeps ids unique; a second check would be a second
   home for that rule). Undo: the anchor lookup at the top of `generate`.
+- WR-049: the task says every new object has all properties required, but `POST /outfits/fit` takes
+  `occasion?` and `weather?`. Choice: the request schema `FitRequest` requires only `items`; every answer object
+  requires all its properties. Also: `ScoreLine.earned` is a boolean and `points` is what the line added (0 when
+  not earned); `Formality` is a new named enum used by `OccasionRange` (the inline enum in `Item` is left as it is);
+  `missing` is unique item types; on `POST /outfits/fit` no occasion skips the OCCASION check and no weather skips
+  SEASON, OUTERWEAR, FABRIC and SHOES. Not taken: making `Item.formality` a `$ref` (touches a served schema for no
+  gain now). Undo: the schemas in `api/openapi.yaml`.

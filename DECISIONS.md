@@ -385,3 +385,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   test can call `ItemDetails`' `onMove`); AUTO-20261126-5 itself changes only `client/src/screens/ItemScreen.tsx`.
   Not taken: an append-only exception for existing test files (changes `scripts/backlog/`, Aika's), the fix with no
   test. Undo: delete `client/test/screens-move.test.mjs`.
+- **WR-040, occasions** (`wardrobe.domain.occasion`). The table is Aika's to tune, both ends inclusive: OFFICE
+  SMART_CASUAL–BUSINESS, WEEKEND CASUAL–SMART_CASUAL, EVENING SMART_CASUAL–FORMAL, SPORT SPORT–CASUAL; read only
+  through `Occasion.allows`. `OccasionCheck.judge` counts every item (shoes, accessories); any item below → TOO_CASUAL
+  (wins over too formal), else any above → TOO_FORMAL; `items` lists every item outside the range, both sides, in
+  input order; the reason names each as `name (id) is FORMALITY`. Item status is not looked at (cleanliness is
+  `OutfitCheck`'s job). Undo/tune: the constructor arguments in `Occasion.java` and the table in `OccasionTest`.

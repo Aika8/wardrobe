@@ -31,6 +31,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /items/orphans:
+    get:
+      operationId: itemOrphans
+      summary: The clean items that go into no complete outfit, each with the kinds of partner it lacks and why
+      description: |
+        Every CLEAN item around which no complete outfit can be built from the clean items, in the catalogue's order.
+        `missing` names the parts (other than the item's own) for which no clean item goes with it; it is empty when
+        each part has a partner but no whole outfit holds together. Decided by the server's combination rules and
+        outfit generator; the client shows it and never re-implements it. A fixed path: `orphans` is never an item id
+        here.
+      responses:
+        '200':
+          description: The orphans, in the catalogue's order (empty when every clean item goes into some outfit)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Orphan' }
   /items/{id}/status:
     put:
       operationId: changeStatus
@@ -442,6 +460,21 @@ components:
         doesNot:
           type: array
           items: { $ref: '#/components/schemas/Match' }
+    Orphan:
+      type: object
+      additionalProperties: false
+      required: [item, missing, reason]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        missing:
+          type: array
+          uniqueItems: true
+          description: The parts no clean item of which goes with this one, in the order TOP, BOTTOM, DRESS, SHOES.
+          items: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        reason:
+          type: string
+          minLength: 1
+          description: Plain English for a person; not for parsing.
     Measurements:
       type: object
       required: [height, shoulders, chest, waist, hips, arm, inseam]

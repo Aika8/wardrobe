@@ -416,6 +416,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   without touching AccentRule), the accent count is `AccentRule.accents`. Reasons are English, like WR-039's
   (enum names for formality as the task's examples; lower case for colours, seasons, patterns). `ScoreLine` and
   `Ranked` reject points or a score that do not add up. Undo: `Ranking`.
+- WR-049: the task says every new object has all properties required, but `POST /outfits/fit` takes
+  `occasion?` and `weather?`. Choice: the request schema `FitRequest` requires only `items`; every answer object
+  requires all its properties. Also: `ScoreLine.earned` is a boolean and `points` is what the line added (0 when
+  not earned); `Formality` is a new named enum used by `OccasionRange` (the inline enum in `Item` is left as it is);
+  `missing` is unique item types; on `POST /outfits/fit` no occasion skips the OCCASION check and no weather skips
+  SEASON, OUTERWEAR, FABRIC and SHOES. Not taken: making `Item.formality` a `$ref` (touches a served schema for no
+  gain now). Undo: the schemas in `api/openapi.yaml`.
 - WR-048: the seed catalogue is picked by Spring profile in `CatalogConfig`: no profile → the 7 default items,
   profile `sample` → the 60 items of `SampleWardrobe`. Run it with `SPRING_PROFILES_ACTIVE=sample make dev PORT=8091`
   (or `PORT=8080` for Aika; the Makefile has no target for it). `SampleWardrobe` stays package-private (not this

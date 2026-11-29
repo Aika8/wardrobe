@@ -444,3 +444,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - **WR-069, which items count for wardrobe gaps** (`wardrobe.domain.buy.Gaps`). Every owned item counts, whatever
   its status: a gap is about owning (what to buy), not about today's laundry — shoes in the wash still close a gap.
   Not taken: only clean items (a gap would come and go with the wash, and the buy list would flicker).
+- WR-053: how `GET /weather/needs` turns bad parameters into `Error` when the global `ApiErrors` already maps a
+  type mismatch (with a message about statuses) and maps no missing parameter. Choice: `WeatherErrors`, scoped to
+  `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message
+  (the range lives in the domain only). Not taken: widening `ApiErrors` (one advice for every endpoint's wording) or
+  a second range check in the controller. Undo: delete `WeatherErrors`.

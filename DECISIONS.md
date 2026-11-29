@@ -429,6 +429,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task's file), so `SampleProfileApiTest` checks the served order against the catalogue bean the profile built, plus
   the first and last sample ids, instead of calling `SampleWardrobe.items()`. Not taken: making `SampleWardrobe`
   public (outside the task's paths). Undo: `CatalogConfig`, and put `@Component` back on `InMemoryItemCatalog`.
+- WR-066: may a `Day` exist outside years 1–9999 (through `new Day(epochDay)` or `plusDays`)? Chosen: no — the
+  record's constructor refuses an epoch day outside 0001-01-01..9999-12-31 with `IllegalArgumentException`, so
+  `year()`/`toString()`/`parse` always round-trip in the strict 4-digit form. Not taken: an unchecked `long` (could
+  print a 5-digit or negative year that `parse` refuses). Null arguments to `WearEvent`/`StatusChange` throw
+  `NullPointerException` (`Objects.requireNonNull`, as `ChangeStatus` does), not IAE. Undo: drop the check in `Day`.
 - **WR-051, wording and scope of orphans** (`Orphans`): the task gives only one example reason. Choice: missing
   parts are lower-case type names joined with ", " and a final " or " ("no clean top, bottom or shoes go with it");
   the verb is "go" for several parts or for shoes, else "goes". Outerwear and accessories are checked against all

@@ -441,3 +441,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task's literal rule says. An item not clean is never reported (it is not offered for outfits anyway). Not taken:
   hiding DRESS when a top and a bottom both go (a second judgement of "which body is enough" that the generator
   already makes). Undo: `Orphans.reason` / `Orphans.relevant`.
+- WR-043: words of the repeat verdict the task leaves open. A wear today reads "worn together on <day>, today",
+  one day back "1 day ago"; FRESH reasons, checked in this order: "only accessories, nothing to repeat" (also an
+  empty candidate), "repeat check is off (window of 0 days)", "nothing worn in the last N days" (no wear in the
+  window), "not worn together in the last N days". A FRESH verdict lists no items. A candidate holding the same item
+  twice is compared as a set. Not taken: "0 days ago" (reads oddly). Undo: `RepeatCheck.judge` / `RepeatCheck.days`.

@@ -444,6 +444,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - **WR-069, which items count for wardrobe gaps** (`wardrobe.domain.buy.Gaps`). Every owned item counts, whatever
   its status: a gap is about owning (what to buy), not about today's laundry — shoes in the wash still close a gap.
   Not taken: only clean items (a gap would come and go with the wash, and the buy list would flicker).
+- WR-067: money is a `long` of whole tenge (₸); in version 1 the minor unit is the whole tenge, no tiyn. The price
+  lives beside `Item` in a `PriceBook` port, not as a record component (that would break every `new Item(…)`); no
+  price set means unknown (empty), never 0. Cost per wear of a never-worn item is empty, not the full price; else
+  `price / times` rounded half up in integers. Not taken: tiyn as minor units (no use for them yet; changing means
+  multiplying stored values by 100). Undo: `wear/Price`, `wear/CostPerWear`.
 - WR-053: how `GET /weather/needs` turns bad parameters into `Error` when the global `ApiErrors` already maps a
   type mismatch (with a message about statuses) and maps no missing parameter. Choice: `WeatherErrors`, scoped to
   `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message

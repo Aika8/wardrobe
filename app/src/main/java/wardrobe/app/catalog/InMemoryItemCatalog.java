@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.stereotype.Component;
 import wardrobe.domain.Colour;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
@@ -28,8 +27,9 @@ import wardrobe.domain.UnknownItem;
  *
  * <p>Safe for concurrent requests: one lock guards an insertion-ordered map, so the seed order is kept and
  * {@link #all()} returns a snapshot that later changes do not touch.
+ *
+ * <p>Not a component: {@link CatalogConfig} picks the seed by Spring profile.
  */
-@Component
 public class InMemoryItemCatalog implements ItemCatalog {
 
     static final List<Item> SEED = List.of(
@@ -55,8 +55,11 @@ public class InMemoryItemCatalog implements ItemCatalog {
         this(SEED);
     }
 
-    /** A catalogue holding exactly {@code seed}, in that order; ids must be unique. */
-    InMemoryItemCatalog(List<Item> seed) {
+    /**
+     * A catalogue holding exactly {@code seed}, in that order (the list is copied); two items with one id throw
+     * {@link IllegalArgumentException}.
+     */
+    public InMemoryItemCatalog(List<Item> seed) {
         for (Item item : seed) {
             if (items.putIfAbsent(item.id(), item) != null) {
                 throw new IllegalArgumentException("duplicate item id " + item.id());

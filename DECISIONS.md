@@ -446,3 +446,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message
   (the range lives in the domain only). Not taken: widening `ApiErrors` (one advice for every endpoint's wording) or
   a second range check in the controller. Undo: delete `WeatherErrors`.
+- WR-070, trip needs, a starting table for Aika to tune (constants in `TripNeeds`): bands t ≤ 0 → WINTER,
+  1…15 → SPRING and AUTUMN, t ≥ 16 → SUMMER (separate from `WeatherBand` on purpose); TOP = days, or `min(days, 4)`
+  with laundry; BOTTOM = `ceil(days / 3)`, or at most 2 with laundry; SHOES = 1; OUTERWEAR = 1 when minTemp ≤ 15,
+  else 0. DRESS and ACCESSORY are not planned in version 1 and are absent from `counts`. Open choices: when
+  minTemp > maxTemp the message names `minTemp`; each field's own range is checked before their order, so
+  `Trip(3, -50, -51, …)` names `maxTemp`. Undo: the constants and `seasonsAt` in `TripNeeds`, the checks in `Trip`.

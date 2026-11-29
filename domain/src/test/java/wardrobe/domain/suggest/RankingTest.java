@@ -150,11 +150,12 @@ class RankingTest {
     @Test
     void unknownPatternNotEarned() {
         Outfit o = outfit(
-                item("t", ItemType.TOP, Colour.WHITE, Pattern.STRIPED, Formality.CASUAL, Season.SUMMER),
+                item("t", ItemType.TOP, Colour.WHITE, Pattern.PLAIN, Formality.CASUAL, Season.SUMMER),
                 item("b", ItemType.BOTTOM, Colour.BLACK, Pattern.UNKNOWN, Formality.CASUAL, Season.SUMMER));
+        // Without the UNKNOWN check this would be "one patterned item" and earn the point.
         ScoreLine l = line(o, RankCriterion.ONE_STATEMENT_PATTERN);
         assertLine(l, false);
-        assertTrue(l.reason().contains("b"));
+        assertEquals("the pattern of b is not known", l.reason());
     }
 
     @Test

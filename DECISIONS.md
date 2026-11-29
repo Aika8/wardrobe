@@ -423,3 +423,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `missing` is unique item types; on `POST /outfits/fit` no occasion skips the OCCASION check and no weather skips
   SEASON, OUTERWEAR, FABRIC and SHOES. Not taken: making `Item.formality` a `$ref` (touches a served schema for no
   gain now). Undo: the schemas in `api/openapi.yaml`.
+- WR-048: the seed catalogue is picked by Spring profile in `CatalogConfig`: no profile → the 7 default items,
+  profile `sample` → the 60 items of `SampleWardrobe`. Run it with `SPRING_PROFILES_ACTIVE=sample make dev PORT=8091`
+  (or `PORT=8080` for Aika; the Makefile has no target for it). `SampleWardrobe` stays package-private (not this
+  task's file), so `SampleProfileApiTest` checks the served order against the catalogue bean the profile built, plus
+  the first and last sample ids, instead of calling `SampleWardrobe.items()`. Not taken: making `SampleWardrobe`
+  public (outside the task's paths). Undo: `CatalogConfig`, and put `@Component` back on `InMemoryItemCatalog`.

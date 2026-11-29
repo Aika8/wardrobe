@@ -408,6 +408,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (`ItemNotClean`), and both are checked before any outfit is built, even when the answer would be empty. Not
   taken: rejecting duplicate ids here (the catalogue already keeps ids unique; a second check would be a second
   home for that rule). Undo: the anchor lookup at the top of `generate`.
+- **WR-047, ranking outfits** (`wardrobe.domain.suggest`). The points are Aika's to tune, in `RankCriterion`:
+  SAME_FORMALITY 2, AT_MOST_ONE_ACCENT 1, COMMON_SEASON 1, ONE_STATEMENT_PATTERN 1 (best score 5). Choices not in
+  the task: an outfit with no items earns no criterion (reason "no items"), so it ranks last but is never dropped;
+  an outfit of accessories only does not earn SAME_FORMALITY ("only accessories"); the unknown-colour check is the
+  same `Colour.UNKNOWN` test as AccentRule's (its check is inline in `judge`, not a public method, so not reusable
+  without touching AccentRule), the accent count is `AccentRule.accents`. Reasons are English, like WR-039's
+  (enum names for formality as the task's examples; lower case for colours, seasons, patterns). `ScoreLine` and
+  `Ranked` reject points or a score that do not add up. Undo: `Ranking`.
 - WR-048: the seed catalogue is picked by Spring profile in `CatalogConfig`: no profile → the 7 default items,
   profile `sample` → the 60 items of `SampleWardrobe`. Run it with `SPRING_PROFILES_ACTIVE=sample make dev PORT=8091`
   (or `PORT=8080` for Aika; the Makefile has no target for it). `SampleWardrobe` stays package-private (not this

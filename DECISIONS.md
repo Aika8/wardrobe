@@ -441,3 +441,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task's literal rule says. An item not clean is never reported (it is not offered for outfits anyway). Not taken:
   hiding DRESS when a top and a bottom both go (a second judgement of "which body is enough" that the generator
   already makes). Undo: `Orphans.reason` / `Orphans.relevant`.
+- **WR-069, which items count for wardrobe gaps** (`wardrobe.domain.buy.Gaps`). Every owned item counts, whatever
+  its status: a gap is about owning (what to buy), not about today's laundry — shoes in the wash still close a gap.
+  Not taken: only clean items (a gap would come and go with the wash, and the buy list would flicker).

@@ -416,3 +416,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   without touching AccentRule), the accent count is `AccentRule.accents`. Reasons are English, like WR-039's
   (enum names for formality as the task's examples; lower case for colours, seasons, patterns). `ScoreLine` and
   `Ranked` reject points or a score that do not add up. Undo: `Ranking`.
+- **WR-051, wording and scope of orphans** (`Orphans`): the task gives only one example reason. Choice: missing
+  parts are lower-case type names joined with ", " and a final " or " ("no clean top, bottom or shoes go with it");
+  the verb is "go" for several parts or for shoes, else "goes". Outerwear and accessories are checked against all
+  four parts (top, bottom, dress, shoes), so an outerwear item in a catalogue without a dress lists DRESS too, as the
+  task's literal rule says. An item not clean is never reported (it is not offered for outfits anyway). Not taken:
+  hiding DRESS when a top and a bottom both go (a second judgement of "which body is enough" that the generator
+  already makes). Undo: `Orphans.reason` / `Orphans.relevant`.

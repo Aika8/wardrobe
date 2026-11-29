@@ -446,3 +446,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   price set means unknown (empty), never 0. Cost per wear of a never-worn item is empty, not the full price; else
   `price / times` rounded half up in integers. Not taken: tiyn as minor units (no use for them yet; changing means
   multiplying stored values by 100). Undo: `wear/Price`, `wear/CostPerWear`.
+- WR-053: how `GET /weather/needs` turns bad parameters into `Error` when the global `ApiErrors` already maps a
+  type mismatch (with a message about statuses) and maps no missing parameter. Choice: `WeatherErrors`, scoped to
+  `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message
+  (the range lives in the domain only). Not taken: widening `ApiErrors` (one advice for every endpoint's wording) or
+  a second range check in the controller. Undo: delete `WeatherErrors`.

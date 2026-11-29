@@ -441,3 +441,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task's literal rule says. An item not clean is never reported (it is not offered for outfits anyway). Not taken:
   hiding DRESS when a top and a bottom both go (a second judgement of "which body is enough" that the generator
   already makes). Undo: `Orphans.reason` / `Orphans.relevant`.
+- WR-067: money is a `long` of whole tenge (₸); in version 1 the minor unit is the whole tenge, no tiyn. The price
+  lives beside `Item` in a `PriceBook` port, not as a record component (that would break every `new Item(…)`); no
+  price set means unknown (empty), never 0. Cost per wear of a never-worn item is empty, not the full price; else
+  `price / times` rounded half up in integers. Not taken: tiyn as minor units (no use for them yet; changing means
+  multiplying stored values by 100). Undo: `wear/Price`, `wear/CostPerWear`.

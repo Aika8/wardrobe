@@ -3543,3 +3543,32 @@ the `ItemScreen.tsx` fix reverted, and say so in the PR.
 Why: `domain/src/main/java/wardrobe/domain/outfit/OutfitCheck.java:41` skips ACCESSORY in the two-of-a-kind loop, and `Outfit` accepts the same item id twice. So an outfit with one bag listed twice passes the check, and `AccessoryRule` (WR-039) counts that bag twice: 2 distinct accessories listed 4 times give TOO_MANY_ACCESSORIES. Found by the WR-039 reviewer (dim=deep), 2026-11-28.
 
 In `OutfitCheck.check`, report a problem when the same `ItemId` shows up more than once, for any type, accessories included. Either add a new `OutfitProblem` kind (and write it in DECISIONS.md) or reuse `TwoOfAKind`, whichever is easier to undo. Test: one accessory listed twice gives one problem; two different accessories give none.
+
+### AUTO-20261128-1 — Test that the same accessory listed twice in an outfit is refused
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/outfit/OutfitCheckDuplicateTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.OutfitCheckDuplicateTest'`
+- expect: green; one ACCESSORY item listed twice gives exactly one `TwoOfAKind` problem whose reason says the item is listed twice; two different accessories give no problem; with the AUTO-20261127-2 change of `OutfitCheck.java` reverted locally the first test fails
+- source: docs/backlog/proposals/2026-11-28-summary.md#1
+- added: 2026-11-28
+- priority: bug
+- depends: AUTO-20261127-2
+
+Why: issue #68 — AUTO-20261127-2 cannot add its test to `OutfitCheckTest.java` (append-only under `**/src/test/**`), so the fix would land without a test unless a new test file follows
+
+Decision (without Aika): a repeated item id in an outfit (accessories included) is reported as the existing
+`OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; AUTO-20261127-2 changes only
+`OutfitCheck.java` and `OutfitProblem.java`, and its test lives in the new file `OutfitCheckDuplicateTest.java`;
+not taken: a new `OutfitProblem.Duplicate` kind (controller and contract change), refusing duplicates when an
+`Outfit` is built; undo: delete `OutfitCheckDuplicateTest.java` and revert the AUTO-20261127-2 change. Add this as
+one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read first: `domain/src/main/java/wardrobe/domain/outfit/OutfitCheck.java` (the two-of-a-kind loop, after the
+AUTO-20261127-2 change), `OutfitProblem.java` (`TwoOfAKind` and its reason), and
+`domain/src/test/java/wardrobe/domain/outfit/OutfitCheckTest.java` for how items and the `ALL_GO` rule are built.
+Do not edit `OutfitCheckTest.java`; copy the small item helper you need into the new class. Tests: (a) one invented
+accessory listed twice → exactly one problem, a `TwoOfAKind` with type ACCESSORY and `a`, `b` the same item, and
+the reason contains "listed twice"; (b) two different accessories → no problem; (c) the same top listed twice still
+gives one `TwoOfAKind` (as `AvatarApiTest.theSameItemTwiceIsTwoOfAKind` pins over REST). Check locally that (a)
+fails with the `OutfitCheck.java` change reverted, and say so in the PR.

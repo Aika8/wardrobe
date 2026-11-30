@@ -473,6 +473,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   after the prefilter, so a type whose only items are in the wash, or the wrong season, counts as missing; when the
   anchor is filtered out, `missing` is empty and `candidatesTried` is 0. Undo: the comparator in `Suggest.sorted`,
   or pass the catalogue instead of the pool to `Suggest.missing`.
+- WR-054 — REST suggestions: `rain` or `snow` given without `celsius` is a 400 whatever its value (`rain=false`
+  too), as the contract says "given without celsius" (not taken: tolerate `false`, which would make the rule depend on
+  the value). On `GET /items/{id}/outfits` the parameters are checked before the id is looked up, so a bad parameter
+  is a 400 even for an unknown id (not taken: 404 first). The controller uses `Suggest.standard()` as the task says,
+  not the `CombinationRule` bean of `MatchConfig` that `/outfits/check` uses; today they are the same rule. Undo: the
+  first check in `SuggestionsController.request`, the order of two lines in `around`, or inject the rule.
 - WR-068 (colour families for "what I already own that is like it"): `ColourFamily.of` groups the palette as
   DARK_NEUTRAL = BLACK, NAVY, GREY, BROWN; LIGHT_NEUTRAL = WHITE, BEIGE; WARM = RED, PINK, ORANGE, YELLOW;
   COOL = GREEN, BLUE, PURPLE; UNKNOWN = UNKNOWN (never similar). The table is Aika's to tune; undo/tune in

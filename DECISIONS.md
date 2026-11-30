@@ -473,3 +473,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   after the prefilter, so a type whose only items are in the wash, or the wrong season, counts as missing; when the
   anchor is filtered out, `missing` is empty and `candidatesTried` is 0. Undo: the comparator in `Suggest.sorted`,
   or pass the catalogue instead of the pool to `Suggest.missing`.
+- WR-068 (colour families for "what I already own that is like it"): `ColourFamily.of` groups the palette as
+  DARK_NEUTRAL = BLACK, NAVY, GREY, BROWN; LIGHT_NEUTRAL = WHITE, BEIGE; WARM = RED, PINK, ORANGE, YELLOW;
+  COOL = GREEN, BLUE, PURPLE; UNKNOWN = UNKNOWN (never similar). The table is Aika's to tune; undo/tune in
+  `wardrobe.domain.buy.ColourFamily`. Also decided: a `Candidate` whose name is given but blank is refused (IAE),
+  since `Item` refuses a blank name; not taken: silently falling back to "Candidate" (hides a typo).

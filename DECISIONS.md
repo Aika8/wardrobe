@@ -478,3 +478,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   COOL = GREEN, BLUE, PURPLE; UNKNOWN = UNKNOWN (never similar). The table is Aika's to tune; undo/tune in
   `wardrobe.domain.buy.ColourFamily`. Also decided: a `Candidate` whose name is given but blank is refused (IAE),
   since `Item` refuses a blank name; not taken: silently falling back to "Candidate" (hides a typo).
+- WR-055 (`POST /outfits/fit`): `ok` is true only when every check line and every why line goes and `OutfitCheck`
+  finds no problem, as the task says; the contract's `ok` wording ("every check line goes") was widened to match.
+  The body is checked before the catalogue is asked, so a bad occasion or weather is 400 even with an unknown id;
+  a `weather` missing `celsius`, `rain` or `snow` is 400 (not read as false). Not taken: `ok` from the check lines
+  only (a clash or an item in the wash would then pass). Undo in `wardrobe.app.web.FitController#fit`.

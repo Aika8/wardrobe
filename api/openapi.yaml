@@ -317,7 +317,8 @@ paths:
         Runs the generator's checks (ACCENTS, COMPLETE, ACCESSORIES, OCCASION, SEASON, OUTERWEAR, FABRIC, SHOES, PAIRS,
         …) on the outfit the user picked, and the rules' `why` lines. Without an occasion the OCCASION check is not run;
         without weather the weather checks (SEASON, OUTERWEAR, FABRIC, SHOES) are not run. `ok` is true exactly when
-        every check line goes. Items may be in any status: one that is not clean is a failed check, not an error.
+        every check line and every why line goes and `POST /outfits/check` would find no problem (WR-055). Items may
+        be in any status: one that is not clean makes `ok` false, it is not an error.
       requestBody:
         required: true
         content:
@@ -757,7 +758,7 @@ components:
       additionalProperties: false
       required: [ok, checks, why]
       properties:
-        ok: { type: boolean, description: true exactly when every check line goes. }
+        ok: { type: boolean, description: true exactly when every check line and every why line goes and the outfit has no problem. }
         checks:
           type: array
           items: { $ref: '#/components/schemas/CheckLine' }

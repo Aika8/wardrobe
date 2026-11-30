@@ -32,8 +32,12 @@ public class FitController {
     /** Request body, schema {@code FitRequest}; the occasion is read by name so that a bad one is a clear 400. */
     public record FitRequest(List<String> items, String occasion, WeatherBody weather) {}
 
-    /** Schema {@code Weather}; boxed so that a missing field is told apart from {@code false} or 0. */
-    public record WeatherBody(Integer celsius, Boolean rain, Boolean snow) {}
+    /**
+     * Schema {@code Weather}. The fields are read untyped so that a missing field is told apart from {@code false} or
+     * 0, and so that Jackson's coercion cannot turn {@code -0.9}, {@code "5"} or {@code 0} into a value the person
+     * never sent: each field must be exactly a JSON whole number or a JSON boolean, else 400.
+     */
+    public record WeatherBody(Object celsius, Object rain, Object snow) {}
 
     /** Schema {@code CheckLine}. */
     public record CheckLineView(String check, boolean goes, String code, List<String> items, String reason) {
@@ -101,10 +105,23 @@ public class FitController {
             throw new StatusController.BadRequest(
                     "weather: celsius (whole degrees), rain and snow (true or false) are all required");
         }
+        if (!(w.celsius() instanceof Integer celsius)) {
+            throw new StatusController.BadRequest(
+                    "weather.celsius: " + w.celsius() + " must be a whole number of degrees");
+        }
+        boolean rain = flag("weather.rain", w.rain());
+        boolean snow = flag("weather.snow", w.snow());
         try {
-            return Optional.of(new Weather(w.celsius(), w.rain(), w.snow()));
+            return Optional.of(new Weather(celsius, rain, snow));
         } catch (IllegalArgumentException outOfRange) { // the domain's range check, message "celsius: …"
             throw new StatusController.BadRequest("weather." + outOfRange.getMessage());
         }
+    }
+
+    private static boolean flag(String field, Object value) {
+        if (!(value instanceof Boolean b)) {
+            throw new StatusController.BadRequest(field + ": " + value + " must be true or false");
+        }
+        return b;
     }
 }

@@ -175,7 +175,14 @@ class FitApiTest {
                 "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": \"cold\", \"rain\": false, \"snow\": false}}",
                 "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": 5}}",
                 "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": 5, \"rain\": \"maybe\", \"snow\": false}}",
-                "{\"items\": [\"fit-shirt\"], \"weather\": \"cold\"}")) {
+                "{\"items\": [\"fit-shirt\"], \"weather\": \"cold\"}",
+                "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": -0.9, \"rain\": false, \"snow\": false}}",
+                "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": 1.7, \"rain\": false, \"snow\": false}}",
+                "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": \"5\", \"rain\": false, \"snow\": false}}",
+                "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": 5, \"rain\": \"true\", \"snow\": false}}",
+                "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": 5, \"rain\": false, \"snow\": 0}}",
+                "{\"items\": [\"fit-shirt\"], \"weather\": {\"celsius\": 99999999999, \"rain\": false,"
+                        + " \"snow\": false}}")) {
             HttpResponse<String> res = post(body);
             assertEquals(400, res.statusCode(), body + " → " + res.body());
             assertError(res, "BAD_REQUEST");

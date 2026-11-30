@@ -489,3 +489,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   The body is checked before the catalogue is asked, so a bad occasion or weather is 400 even with an unknown id;
   a `weather` missing `celsius`, `rain` or `snow` is 400 (not read as false). Not taken: `ok` from the check lines
   only (a clash or an item in the wash would then pass). Undo in `wardrobe.app.web.FitController#fit`.
+  Fix round 1: `celsius` must be a JSON whole number and `rain`/`snow` JSON booleans, else 400; Jackson's
+  coercion (`-0.9` → 0, `"5"` → 5, `0` → false) is not let through, as `AvatarController#millimetres` does for
+  millimetres. Undo in `FitController#weather`.

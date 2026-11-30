@@ -3612,3 +3612,16 @@ with the error text; not taken: opening the PR unverified for GitHub CI to test,
 the cloud setup (Aika's), dropping the branches; undo: delete the branch and let the task start fresh.
 
 Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.
+
+### AUTO-20261129-3 — Make `missing` take the anchor into account in `Suggest`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java`, `domain/src/test/java/wardrobe/domain/suggest/SuggestTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.SuggestTest'`
+- expect: green; a new test with anchor = a BOTTOM, a DRESS and SHOES but no TOP in the catalogue gets `missing = [TOP]` and no `PAIRS/NO_OUTFIT` rejection (the test fails before the fix)
+- source: issue#100#1
+- added: 2026-11-29
+
+Why: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java` (`missing(pool, outerwearRequired)`) — `missing` ignores the anchor, so a DRESS in the pool counts as "a body". When the anchor is a BOTTOM (or a TOP) and the pool has no TOP (no BOTTOM) but has a dress, the generator can build nothing and the answer says `PAIRS/NO_OUTFIT` ("nothing goes together") instead of "you have no top". Same for anchor = TOP with no BOTTOM. The user is shown a wrong reason for an empty answer. This follows the WR-050 task text as written, so it is not a defect of PR #95. Found by WR-050, reviewer (dim=deep), 2026-11-30.
+
+With an anchor of type BOTTOM, a dress cannot complete the body: `missing` should report TOP when the pool has no TOP; with an anchor of type TOP, BOTTOM when there is no BOTTOM; with an anchor of type DRESS, nothing for the body. Without an anchor keep the current rule. Write the choice in `DECISIONS.md`.

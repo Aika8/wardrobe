@@ -454,3 +454,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message
   (the range lives in the domain only). Not taken: widening `ApiErrors` (one advice for every endpoint's wording) or
   a second range check in the controller. Undo: delete `WeatherErrors`.
+- WR-071: logging a wear (`LogWear`) neither checks nor changes the items' statuses: a past day's status is
+  unknown (only the current status is stored), and whether wearing sends an item to the wash is Aika's open
+  question. So an item now in the wash or in repair can be logged as worn. The same item may be logged in two events
+  on one day; statistics count distinct days. Empty list / id twice: `LogWear` builds the `WearEvent` and rethrows
+  its `IllegalArgumentException` as `WearRefused` (the rule stays in `WearEvent`); unknown ids are checked after
+  that, first in input order. Not taken: refusing items not clean (would forbid logging yesterday's shirt that is in
+  the wash today). Undo: add a status check in `LogWear.log`.

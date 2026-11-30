@@ -19,3 +19,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-11-29
 - accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-summary.md#1 «Record that AUTO-20261127-2 ships its fix without a test of its own»
 - accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-summary.md#2 «Record that a task parked only by Maven Central continues its WIP branch»
+- accepted: AUTO-20261129-3 ← issue#100#1 «Make `missing` take the anchor into account in `Suggest`»

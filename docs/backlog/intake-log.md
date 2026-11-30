@@ -21,3 +21,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-summary.md#2 «Record that a task parked only by Maven Central continues its WIP branch»
 - accepted: AUTO-20261129-3 ← issue#100#1 «Make `missing` take the anchor into account in `Suggest`»
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-WR-068-1.md#1 «Make setup-env.sh write the Gradle mirror init script even when the toolchain is already installed»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-WR-059-1.md#1 «Write the cloud Maven mirror init script on the setup script's fast path too»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration

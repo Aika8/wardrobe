@@ -441,3 +441,23 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task's literal rule says. An item not clean is never reported (it is not offered for outfits anyway). Not taken:
   hiding DRESS when a top and a bottom both go (a second judgement of "which body is enough" that the generator
   already makes). Undo: `Orphans.reason` / `Orphans.relevant`.
+- **WR-069, which items count for wardrobe gaps** (`wardrobe.domain.buy.Gaps`). Every owned item counts, whatever
+  its status: a gap is about owning (what to buy), not about today's laundry — shoes in the wash still close a gap.
+  Not taken: only clean items (a gap would come and go with the wash, and the buy list would flicker).
+- WR-067: money is a `long` of whole tenge (₸); in version 1 the minor unit is the whole tenge, no tiyn. The price
+  lives beside `Item` in a `PriceBook` port, not as a record component (that would break every `new Item(…)`); no
+  price set means unknown (empty), never 0. Cost per wear of a never-worn item is empty, not the full price; else
+  `price / times` rounded half up in integers. Not taken: tiyn as minor units (no use for them yet; changing means
+  multiplying stored values by 100). Undo: `wear/Price`, `wear/CostPerWear`.
+- WR-053: how `GET /weather/needs` turns bad parameters into `Error` when the global `ApiErrors` already maps a
+  type mismatch (with a message about statuses) and maps no missing parameter. Choice: `WeatherErrors`, scoped to
+  `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message
+  (the range lives in the domain only). Not taken: widening `ApiErrors` (one advice for every endpoint's wording) or
+  a second range check in the controller. Undo: delete `WeatherErrors`.
+- WR-071: logging a wear (`LogWear`) neither checks nor changes the items' statuses: a past day's status is
+  unknown (only the current status is stored), and whether wearing sends an item to the wash is Aika's open
+  question. So an item now in the wash or in repair can be logged as worn. The same item may be logged in two events
+  on one day; statistics count distinct days. Empty list / id twice: `LogWear` builds the `WearEvent` and rethrows
+  its `IllegalArgumentException` as `WearRefused` (the rule stays in `WearEvent`); unknown ids are checked after
+  that, first in input order. Not taken: refusing items not clean (would forbid logging yesterday's shirt that is in
+  the wash today). Undo: add a status check in `LogWear.log`.

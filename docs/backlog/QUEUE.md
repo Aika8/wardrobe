@@ -3572,3 +3572,43 @@ accessory listed twice → exactly one problem, a `TwoOfAKind` with type ACCESSO
 the reason contains "listed twice"; (b) two different accessories → no problem; (c) the same top listed twice still
 gives one `TwoOfAKind` (as `AvatarApiTest.theSameItemTwiceIsTwoOfAKind` pins over REST). Check locally that (a)
 fails with the `OutfitCheck.java` change reverted, and say so in the PR.
+
+### AUTO-20261129-1 — Record that AUTO-20261127-2 ships its fix without a test of its own
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'AUTO-20261127-2' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names AUTO-20261127-2, AUTO-20261128-1 and `OutfitCheckDuplicateTest.java`
+- source: docs/backlog/proposals/2026-11-29-summary.md#1
+- added: 2026-11-29
+
+Why: issue #77 — AUTO-20261127-2 was parked a second time for the same reason as issue #68, because its `expect` asks for a test it cannot add
+
+Decision (without Aika): AUTO-20261127-2 changes only `OutfitCheck.java` and `OutfitProblem.java` and does not
+touch `OutfitCheckTest.java`; a repeated item id in an outfit, accessories included, is the existing
+`OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; the test the task's `expect` asks for is
+AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`); not taken: widening the task's `paths`, letting tasks
+append to existing test files (`scripts/backlog/`, protected), dropping the task; undo: revert the AUTO-20261127-2
+change and delete `OutfitCheckDuplicateTest.java`.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)` (skip it if a bullet with
+the same content is already there, e.g. added by the AUTO-20261127-2 executor). Change nothing else.
+
+### AUTO-20261129-2 — Record that a task parked only by Maven Central continues its WIP branch
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'Maven Central' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names issues #82, #83, #85, #87, #89 and says the WIP branch is continued, not redone
+- source: docs/backlog/proposals/2026-11-29-summary.md#2
+- added: 2026-11-29
+
+Why: issues #82, #83, #85, #87, #89 — five tasks parked on 29 Nov because Gradle could not resolve dependencies, not because of their code
+
+Decision (without Aika): a task parked only because Gradle could not reach Maven Central (WR-043, WR-059, WR-068,
+WR-070, WR-072; issues #82, #83, #85, #87, #89) is continued from its existing WIP branch by the next executor, who
+runs `verify` and `make test`, fixes what is red and opens the PR; if Gradle still cannot resolve, it parks again
+with the error text; not taken: opening the PR unverified for GitHub CI to test, a warm Gradle cache or a mirror in
+the cloud setup (Aika's), dropping the branches; undo: delete the branch and let the task start fresh.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.

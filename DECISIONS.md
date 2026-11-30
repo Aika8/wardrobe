@@ -466,3 +466,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   its `IllegalArgumentException` as `WearRefused` (the rule stays in `WearEvent`); unknown ids are checked after
   that, first in input order. Not taken: refusing items not clean (would forbid logging yesterday's shirt that is in
   the wash today). Undo: add a status check in `LogWear.log`.
+- WR-050, composing suggestions (`wardrobe.domain.suggest.Suggest`). The constants are Aika's to tune:
+  `CANDIDATES = 500`, `MAX_PER_MAIN = 2`, `DEFAULT_REPEAT_DAYS = 7`, `TODAY_LIMIT = 3`. Small choices the task leaves
+  open: rejections of equal count and check are ordered by code alphabetically (not taken: the order of `CheckCode` in
+  `api/openapi.yaml`, which would need a second copy of that list in the domain); `missing` is computed on the pool
+  after the prefilter, so a type whose only items are in the wash, or the wrong season, counts as missing; when the
+  anchor is filtered out, `missing` is empty and `candidatesTried` is 0. Undo: the comparator in `Suggest.sorted`,
+  or pass the catalogue instead of the pool to `Suggest.missing`.

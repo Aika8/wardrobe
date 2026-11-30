@@ -61,4 +61,21 @@ class GapsTest {
 
         assertTrue(Gaps.find(List.of(coat, scarf)).isEmpty());
     }
+
+    @Test
+    void aSingleBottomLacksATopAndShoes() {
+        Item bottom = item("bottom", ItemType.BOTTOM, Formality.CASUAL);
+
+        assertEquals(List.of("TOP/CASUAL (test bottom)", "SHOES/CASUAL (test bottom)"),
+                describe(Gaps.find(List.of(bottom))));
+    }
+
+    @Test
+    void gapsAreOrderedByFormalityThenSlot() {
+        Item bottom = item("bottom", ItemType.BOTTOM, Formality.CASUAL);
+        Item top = item("top", ItemType.TOP, Formality.BUSINESS);
+
+        assertEquals(List.of("TOP/CASUAL (test bottom)", "SHOES/CASUAL (test bottom)", "BOTTOM/BUSINESS (test top)",
+                "SHOES/BUSINESS (test top)"), describe(Gaps.find(List.of(top, bottom))));
+    }
 }

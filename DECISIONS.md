@@ -523,3 +523,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   ones (would report a shortage while suitable clean tops stay at home). `Shortage` is nested in `PackingList`
   (the task's paths name no separate file); shortages are listed in `ItemType` order. Undo in
   `PackTrip#goingWithFirst`.
+- **WR-080, OUTERWEAR and ACCESSORY in "what a candidate opens"** (`Opens`): they are not part of a basic outfit
+  ({TOP, BOTTOM, SHOES}, {DRESS, SHOES}) in version 1, so `outfits` is empty for them (pairs are still listed). Not
+  taken: counting outfits with an optional outer layer or accessory (no rule for which variants count). Undo: extend
+  `Opens.BASIC`.
+- **WR-080, counting without `OutfitGenerator`** (`Opens`): basic outfits are counted in nested loops, each checked by
+  `OutfitCheck`, keeping only the count and three examples. Not taken: `OutfitGenerator` (WR-046) — it caps at 1000
+  outfits (invariant 9 needs an exact count) and adds outerwear/accessory variants. Undo: call the generator instead.
+- **WR-080, order of outfit examples for SHOES** (`Opens`): shoes are in both basic outfits; the {TOP, BOTTOM, SHOES}
+  outfits come first, then {DRESS, SHOES}, each in nested catalogue-order loops; items inside an example are in slot
+  order (top, bottom, shoes / dress, shoes). Not taken: interleaving by catalogue position (harder to explain).
+  Undo: reorder `Opens.BASIC`.

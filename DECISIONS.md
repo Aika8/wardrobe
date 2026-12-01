@@ -555,3 +555,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   tree so `12000.5` is a 400 instead of being rounded by JSON reading; fields other than `tenge` are ignored, as on
   the other endpoints. The unreadable-body message for this path is a handler inside `PriceController` (the task's
   paths allow no `PriceErrors`). The range check is `Price`'s own. Undo: `web/PriceController`.
+- WR-083: `GET /stats/wear` reads `from`/`to` as strings through `Day.parse` (strict `YYYY-MM-DD`, years 1–9999),
+  so the domain's date rule is the only one; not taken: Spring's `LocalDate` binding (a second, looser parser). Its
+  400 handler lives inside `WearStatsController` (the task's paths allow no separate advice class); the "from after
+  to" refusal is `WearStats.of`'s own, the controller only turns it into `BAD_REQUEST`. `from` is always present in
+  the body, `null` when absent; `lastWorn`/`daysSinceLastWorn` are `null`, not omitted, for a never-worn item.
+- AUTO-20261201-1: only the exact lowercase `true` and `false` are booleans in a query; anything else (`yes`, `on`,
+  `1`, `TRUE`, an empty value) is 400 `Error`. Not taken: Spring's tolerant converter (contradicts the contract),
+  loosening the contract, case-insensitive words. Mechanism: a strict `PropertyEditor` registered for every controller
+  by `@InitBinder` in `StrictQuery`, not the `Converter` the task named — when a converter throws, Spring's binder
+  falls back to its default `CustomBooleanEditor`, which accepts `yes`/`on`/`1`, so a converter changed nothing (the
+  new test stayed red with it). Undo: delete `StrictQuery.java`.

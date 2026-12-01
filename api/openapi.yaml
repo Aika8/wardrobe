@@ -469,6 +469,37 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /stats/wear:
+    get:
+      operationId: wearStats
+      summary: How often and how recently each item was worn in a period
+      description: |
+        Every item of the catalogue, in catalogue order and of every status, with the number of distinct days in the
+        period it was worn on, the last of them, and the days from that day to the period's end (WR-073). A never-worn
+        item has `timesWorn: 0` and `lastWorn`, `daysSinceLastWorn` null. Both ends are inclusive; `to` defaults to the
+        server's today (Asia/Almaty), an absent `from` means no lower bound.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: First day of the period, YYYY-MM-DD. Absent means since the first wear.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Last day of the period, YYYY-MM-DD. Absent means the server's today.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: One entry per item, in catalogue order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WearStats' }
+        '400':
+          description: from or to is not a real YYYY-MM-DD day, or from is after to
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -950,6 +981,28 @@ components:
           minimum: 0
           maximum: 100000000
           description: Whole tenge (₸); null when no price was ever set (unknown, never 0).
+    WearStats:
+      type: object
+      additionalProperties: false
+      required: [from, to, items]
+      properties:
+        from: { type: [string, 'null'], format: date, description: The period's first day; null means no lower bound. }
+        to: { type: string, format: date, description: The period's last day. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemWear' }
+    ItemWear:
+      type: object
+      additionalProperties: false
+      required: [item, timesWorn, lastWorn, daysSinceLastWorn]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        timesWorn: { type: integer, minimum: 0, description: Distinct days in the period the item was worn on. }
+        lastWorn: { type: [string, 'null'], format: date, description: The last of those days; null if never worn in the period. }
+        daysSinceLastWorn:
+          type: [integer, 'null']
+          minimum: 0
+          description: Days from lastWorn to the period's end; null if never worn in the period.
     Error:
       type: object
       additionalProperties: false

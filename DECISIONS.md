@@ -507,3 +507,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `UNSUPPORTED_MEDIA_TYPE` (a change to the contract's `Error.code` enum, not asked for). The 415 response itself
   is not yet listed in `api/openapi.yaml` (outside this task's paths) — tech-debt note
   `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`. Undo in `wardrobe.app.web.ApiErrors#unsupportedMediaType`.
+- WR-073: an item's "times worn" in `WearStats` is the number of **distinct days** in the period it was worn on — two
+  wear events on one day count once (a change of clothes is not a second wear for cost per wear or "most worn").
+  Not taken: counting events (would let a double log inflate the count). Undo in `WearStats.of`.
+- WR-073: `WearStats.of` refuses an item list with the same id twice (IAE) rather than counting it twice or keeping
+  the first; the catalogue never holds duplicates, so a duplicate is a caller bug. An empty `from` is read as "no
+  lower bound", which is the same as "since the first event". Undo in `WearStats.of`.

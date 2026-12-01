@@ -540,6 +540,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   transaction or lock (a new port method, costly for one user). Also: `comeBack` with an empty map is an IAE, like an
   empty `depart`; a return target is checked against `ItemStatus.ON_TRIP.canBecome`, the table, not a copy. Undo in
   `TripMoves`.
+- WR-082: `GET /wear?from=…&to=…` with `from` after `to` is 400 `BAD_REQUEST` (as `WearStats` refuses such a
+  period), not an empty list. A blank or missing id and a bad `on` are 400 through `StatusController.BadRequest`
+  before the domain is asked; an empty list or an id twice is `LogWear`'s `WearRefused`, 400 in `WearErrors`. In
+  `api/openapi.yaml` the property name `on` is quoted (`'on'`): unquoted, YAML 1.1 reads it as the boolean `true`.
+  Not taken: an empty list for a reversed period (hides a client bug). Undo in `WearController#list`.
 - WR-081: «Should I buy it» thresholds, Aika's to tune, all in `ShouldBuy`: `MIN_PAIRS = 1` (fewer clean pairs →
   SKIP, checked first), any filled gap → BUY, `TOO_MANY_SIMILAR = 2` (that many similar owned and no gap → SKIP),
   otherwise THINK. `Answer`, `BuyReason` and its `Code` are nested in `BuyVerdict` (the task's paths allow only

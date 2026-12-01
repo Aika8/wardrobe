@@ -517,3 +517,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   is `Clock.system(Asia/Almaty)`. A test needing a fixed day declares its own `@TestConfiguration` with a
   `@Bean @Primary Clock`; there is no property for it. Not taken: UTC (a wear logged late in the evening would land on
   the next day). Undo in `wardrobe.app.ClockConfig`.
+- WR-078: in `PackTrip`, "first the tops (shoes) that go with a chosen bottom" is read as an order, not a filter —
+  after the going ones, the other clean tops (shoes) that suit the trip fill the slot, in catalogue order; a shortage
+  is reported only when there are too few clean items that suit the trip at all. Not taken: packing only the going
+  ones (would report a shortage while suitable clean tops stay at home). `Shortage` is nested in `PackingList`
+  (the task's paths name no separate file); shortages are listed in `ItemType` order. Undo in
+  `PackTrip#goingWithFirst`.

@@ -1,0 +1,92 @@
+package wardrobe.domain.trip;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import wardrobe.domain.Item;
+import wardrobe.domain.ItemType;
+import wardrobe.domain.Season;
+import wardrobe.domain.match.CombinationRule;
+import wardrobe.domain.trip.PackingList.Shortage;
+
+/**
+ * Packs for a trip (WR-078): chooses clean items that suit it, slot by slot, against {@link TripNeeds#of(Trip)}.
+ *
+ * <p>Only CLEAN items go (intent 01, invariant 1). An item suits the trip when its seasons meet the trip's seasons;
+ * outerwear must also have a season of the coldest day. Order: BOTTOM in catalogue order; then TOP and SHOES, each
+ * first those that go with at least one chosen bottom by the given rule, then the rest, both in catalogue order; then
+ * OUTERWEAR in catalogue order. A slot short of items gets all it found and a {@link Shortage}. Colours and formality
+ * are judged only through the rule passed in. The same input gives the same list.
+ */
+public final class PackTrip {
+
+    private PackTrip() {
+    }
+
+    public static PackingList pack(Trip trip, List<Item> items, CombinationRule rule) {
+        Objects.requireNonNull(trip, "trip");
+        Objects.requireNonNull(items, "items");
+        Objects.requireNonNull(rule, "rule");
+        TripNeeds needs = TripNeeds.of(trip);
+
+        Map<ItemType, List<Item>> chosen = new EnumMap<>(ItemType.class);
+        List<Shortage> shortages = new ArrayList<>();
+
+        List<Item> bottoms = choose(needs, ItemType.BOTTOM, suitable(items, ItemType.BOTTOM, needs.seasons()),
+                chosen, shortages);
+        for (ItemType slot : List.of(ItemType.TOP, ItemType.SHOES)) {
+            List<Item> candidates = goingWithFirst(suitable(items, slot, needs.seasons()), bottoms, rule);
+            choose(needs, slot, candidates, chosen, shortages);
+        }
+        choose(needs, ItemType.OUTERWEAR, suitable(items, ItemType.OUTERWEAR, needs.coldestSeasons()), chosen,
+                shortages);
+
+        shortages.sort((a, b) -> a.slot().compareTo(b.slot()));
+        return new PackingList(needs, chosen, shortages);
+    }
+
+    /** Takes the first {@code needed} candidates; records a shortage when there are fewer. Returns what was taken. */
+    private static List<Item> choose(TripNeeds needs, ItemType slot, List<Item> candidates,
+                                     Map<ItemType, List<Item>> chosen, List<Shortage> shortages) {
+        int needed = needs.counts().getOrDefault(slot, 0);
+        if (needed == 0) {
+            return List.of();
+        }
+        List<Item> taken = List.copyOf(candidates.subList(0, Math.min(needed, candidates.size())));
+        chosen.put(slot, taken);
+        if (taken.size() < needed) {
+            shortages.add(new Shortage(slot, needed, taken.size()));
+        }
+        return taken;
+    }
+
+    /** Clean items of the slot, in catalogue order, with at least one season in {@code seasons}. */
+    private static List<Item> suitable(List<Item> items, ItemType slot, Set<Season> seasons) {
+        List<Item> found = new ArrayList<>();
+        for (Item item : items) {
+            if (item.type() == slot && item.availableForOutfit()
+                    && item.seasons().stream().anyMatch(seasons::contains)) {
+                found.add(item);
+            }
+        }
+        return found;
+    }
+
+    /** The candidates that go with at least one of the bottoms first, then the rest; each part keeps its order. */
+    private static List<Item> goingWithFirst(List<Item> candidates, List<Item> bottoms, CombinationRule rule) {
+        if (bottoms.isEmpty()) {
+            return candidates;
+        }
+        List<Item> going = new ArrayList<>();
+        List<Item> rest = new ArrayList<>();
+        for (Item candidate : candidates) {
+            boolean goes = bottoms.stream().anyMatch(bottom -> rule.judge(candidate, bottom).goes());
+            (goes ? going : rest).add(candidate);
+        }
+        going.addAll(rest);
+        return going;
+    }
+}

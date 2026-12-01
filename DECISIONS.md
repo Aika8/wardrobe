@@ -545,3 +545,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   before the domain is asked; an empty list or an id twice is `LogWear`'s `WearRefused`, 400 in `WearErrors`. In
   `api/openapi.yaml` the property name `on` is quoted (`'on'`): unquoted, YAML 1.1 reads it as the boolean `true`.
   Not taken: an empty list for a reversed period (hides a client bug). Undo in `WearController#list`.
+- WR-081: «Should I buy it» thresholds, Aika's to tune, all in `ShouldBuy`: `MIN_PAIRS = 1` (fewer clean pairs →
+  SKIP, checked first), any filled gap → BUY, `TOO_MANY_SIMILAR = 2` (that many similar owned and no gap → SKIP),
+  otherwise THINK. `Answer`, `BuyReason` and its `Code` are nested in `BuyVerdict` (the task's paths allow only
+  `ShouldBuy.java` and `BuyVerdict.java`); not taken: separate files (outside the paths). `BuyVerdict` refuses an
+  empty reason list and `BuyReason` a blank text (invariant 8). Reason texts are English placeholders for the client.

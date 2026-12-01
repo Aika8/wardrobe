@@ -31,3 +31,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261130-1 ← docs/backlog/proposals/2026-11-30-summary.md#1 «Record how an executor gets past the cloud Gradle 404 while setup-env.sh skips the mirror»
 - accepted: AUTO-20261130-2 ← docs/backlog/proposals/2026-11-30-summary.md#2 «Refuse request bodies the contract forbids: unknown fields and non-string item ids»
 - not taken (not a small checkable task; the summary re-proposes it): issue#109#1 «Refuse request bodies the contract forbids: unknown fields and non-string item ids»: description empty or longer than ~1500 tokens; same title as a queued task
+
+## 2026-12-01
+- accepted: AUTO-20261201-1 ← docs/backlog/proposals/2026-12-01-analyst.md#1 «Refuse query booleans other than `true` and `false`, as the contract says»
+- accepted: AUTO-20261201-2 ← docs/backlog/proposals/2026-12-01-analyst.md#2 «ArchUnit: the app reads "today" only through the `Clock` bean»
+- accepted: AUTO-20261201-3 ← docs/backlog/proposals/2026-12-01-analyst.md#3 «ArchUnit: only `StatusConfig` builds a `ChangeStatus` in the app»
+- accepted: AUTO-20261201-4 ← docs/backlog/proposals/2026-12-01-analyst.md#4 «Every route a controller serves is in the contract»
+- accepted: AUTO-20261201-5 ← docs/backlog/proposals/2026-12-01-analyst.md#5 «No floating point in the domain (intent 01, invariant 6)»

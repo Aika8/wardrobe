@@ -446,6 +446,68 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /stats/forgotten:
+    get:
+      operationId: forgottenItems
+      summary: Clean items not worn for a number of days
+      description: |
+        The clean items (only they can be worn) never worn up to `to`, or last worn `days` or more days before it
+        (WR-073, `WearStats.forgotten`). Never-worn items first, in catalogue order; then the longest unworn first, ties
+        in catalogue order. An item in the wash, in repair or on a trip is never forgotten. Wears after `to` are not
+        counted; there is no lower bound. `to` defaults to the server's today (Asia/Almaty).
+      parameters:
+        - name: days
+          in: query
+          required: false
+          description: An item last worn this many days or more before `to` is forgotten.
+          schema: { type: integer, minimum: 0, default: 30 }
+        - name: to
+          in: query
+          required: false
+          description: The day to count from, YYYY-MM-DD. Absent means the server's today.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The forgotten items, in the domain's order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForgottenItems' }
+        '400':
+          description: days is not a whole number or is negative, or to is not a real YYYY-MM-DD day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /stats/most-worn:
+    get:
+      operationId: mostWornPerType
+      summary: The most worn item of each type in a period
+      description: |
+        Per item type, in the type's enum order, the item worn on the most distinct days in the period; a tie goes
+        to the one worn more recently, then to catalogue order (WR-073, `WearStats.mostWornPerType`). Items of every
+        status count. A type with no item worn in the period is left out. Both ends are inclusive; `to` defaults to the
+        server's today (Asia/Almaty), an absent `from` means no lower bound.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: First day of the period, YYYY-MM-DD. Absent means since the first wear.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Last day of the period, YYYY-MM-DD. Absent means the server's today.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: One entry per type that has a worn item, in enum order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MostWorn' }
+        '400':
+          description: from or to is not a real YYYY-MM-DD day, or from is after to
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -931,6 +993,32 @@ components:
           type: [integer, 'null']
           minimum: 0
           description: Days from lastWorn to the period's end; null if never worn in the period.
+    ForgottenItems:
+      type: object
+      additionalProperties: false
+      required: [to, days, items]
+      properties:
+        to: { type: string, format: date, description: The day counted from. }
+        days: { type: integer, minimum: 0, description: The threshold in days that was asked for. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemWear' }
+    MostWorn:
+      type: object
+      additionalProperties: false
+      required: [to, types]
+      properties:
+        to: { type: string, format: date, description: The period's last day. }
+        types:
+          type: array
+          items: { $ref: '#/components/schemas/TypeMostWorn' }
+    TypeMostWorn:
+      type: object
+      additionalProperties: false
+      required: [type, item]
+      properties:
+        type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        item: { $ref: '#/components/schemas/ItemWear' }
     Error:
       type: object
       additionalProperties: false

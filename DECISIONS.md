@@ -556,3 +556,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   by `@InitBinder` in `StrictQuery`, not the `Converter` the task named — when a converter throws, Spring's binder
   falls back to its default `CustomBooleanEditor`, which accepts `yes`/`on`/`1`, so a converter changed nothing (the
   new test stayed red with it). Undo: delete `StrictQuery.java`.
+- WR-087: "changes oldest first" in `GET /items/{id}/history` is the order the history recorded them (the order
+  `StatusTimeline.since` reads), not a re-sort by day — with one server clock both agree; a sort would only differ if
+  the clock jumped back, and then `since` and the list would disagree. A blank id is 400, as on `/items/{id}/matches`.
+  Undo: sort `changes` by `on` in `StatusHistoryController`.

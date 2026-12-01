@@ -15,3 +15,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-11-28
 - accepted: AUTO-20261128-1 ← docs/backlog/proposals/2026-11-28-summary.md#1 «Test that the same accessory listed twice in an outfit is refused»
+
+## 2026-11-29
+- accepted: AUTO-20261129-1 ← docs/backlog/proposals/2026-11-29-summary.md#1 «Record that AUTO-20261127-2 ships its fix without a test of its own»
+- accepted: AUTO-20261129-2 ← docs/backlog/proposals/2026-11-29-summary.md#2 «Record that a task parked only by Maven Central continues its WIP branch»
+- accepted: AUTO-20261129-3 ← issue#100#1 «Make `missing` take the anchor into account in `Suggest`»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-WR-068-1.md#1 «Make setup-env.sh write the Gradle mirror init script even when the toolchain is already installed»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-WR-059-1.md#1 «Write the cloud Maven mirror init script on the setup script's fast path too»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-WR-054-1.md#1 «Write the Maven-mirror init script even on setup-env's fast path»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261129-4 ← issue#106#1 «Answer a wrong Content-Type with the contract's Error, not Spring's default body»
+- not taken (not a small checkable task; the summary re-proposes it): issue#109#1 «Refuse request bodies the contract forbids: unknown fields and non-string item ids»: description empty or longer than ~1500 tokens

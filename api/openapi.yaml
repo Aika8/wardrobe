@@ -358,6 +358,63 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /wear:
+    post:
+      operationId: logWear
+      summary: Record that these items were worn together on a day
+      description: |
+        Appends one wear event to the wear log (domain `LogWear`). `on` absent means today, the server's date (Almaty).
+        A day after today, no items, or an id twice is refused with 400 and nothing is logged; an unknown id is 404 and
+        nothing is logged. The items' statuses are neither checked nor changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WearRequest' }
+      responses:
+        '201':
+          description: The logged event
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WearEvent' }
+        '400':
+          description: The body is missing or not JSON, `on` is not a YYYY-MM-DD day or is after today, `items` is absent or empty, an id is blank, or an id is listed twice
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has one of the ids
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      operationId: wearLog
+      summary: The wear log, optionally between two days
+      description: Every logged event whose day lies between `from` and `to` (both inclusive, both optional), in the order logged.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: First day, inclusive; absent means no lower bound.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          description: Last day, inclusive; absent means no upper bound.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The events in the period, in the order logged
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WearEvent' }
+        '400':
+          description: from or to is not a YYYY-MM-DD day, or from is after to
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -798,6 +855,29 @@ components:
         why:
           type: array
           items: { $ref: '#/components/schemas/WhyLine' }
+    WearRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        'on': { type: string, format: date, description: "The day worn, YYYY-MM-DD; absent means today (the server's date)." }
+        items:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Item ids worn together that day.
+          items: { type: string, minLength: 1 }
+    WearEvent:
+      type: object
+      additionalProperties: false
+      required: ['on', items]
+      properties:
+        'on': { type: string, format: date }
+        items:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
     Error:
       type: object
       additionalProperties: false

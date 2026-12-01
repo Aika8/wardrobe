@@ -5,14 +5,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import wardrobe.domain.ChangeStatus;
-import wardrobe.domain.ItemCatalog;
 import wardrobe.domain.ItemId;
 import wardrobe.domain.ItemStatus;
 
 /**
  * REST adapter: change one item's status (contract: {@code api/openapi.yaml}, {@code PUT /items/{id}/status}).
  * Whether the change is allowed is decided by the domain ({@link ChangeStatus}); errors become {@link ErrorView}
- * in {@link ApiErrors}.
+ * in {@link ApiErrors}. The {@link ChangeStatus} is the app's one instance ({@code wardrobe.app.StatusConfig}).
  */
 @RestController
 public class StatusController {
@@ -22,8 +21,8 @@ public class StatusController {
 
     private final ChangeStatus changeStatus;
 
-    public StatusController(ItemCatalog catalog) {
-        this.changeStatus = new ChangeStatus(catalog);
+    public StatusController(ChangeStatus changeStatus) {
+        this.changeStatus = changeStatus;
     }
 
     @PutMapping("/items/{id}/status")

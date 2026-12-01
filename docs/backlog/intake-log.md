@@ -28,3 +28,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-11-30
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md#1 «List the 415 answer of the JSON POST endpoints in the contract»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261130-1 ← docs/backlog/proposals/2026-11-30-summary.md#1 «Record how an executor gets past the cloud Gradle 404 while setup-env.sh skips the mirror»
+- accepted: AUTO-20261130-2 ← docs/backlog/proposals/2026-11-30-summary.md#2 «Refuse request bodies the contract forbids: unknown fields and non-string item ids»
+- not taken (not a small checkable task; the summary re-proposes it): issue#109#1 «Refuse request bodies the contract forbids: unknown fields and non-string item ids»: description empty or longer than ~1500 tokens; same title as a queued task

@@ -492,3 +492,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Fix round 1: `celsius` must be a JSON whole number and `rain`/`snow` JSON booleans, else 400; Jackson's
   coercion (`-0.9` → 0, `"5"` → 5, `0` → false) is not let through, as `AvatarController#millimetres` does for
   millimetres. Undo in `FitController#weather`.
+- AUTO-20261129-4: a POST whose body is not `application/json` (e.g. `text/plain`) answers 415 with the contract's
+  `Error`, code `BAD_REQUEST`, message "the body must be application/json". Not taken: a new code such as
+  `UNSUPPORTED_MEDIA_TYPE` (a change to the contract's `Error.code` enum, not asked for). The 415 response itself
+  is not yet listed in `api/openapi.yaml` (outside this task's paths) — tech-debt note
+  `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`. Undo in `wardrobe.app.web.ApiErrors#unsupportedMediaType`.

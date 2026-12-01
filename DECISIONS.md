@@ -561,3 +561,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   by `@InitBinder` in `StrictQuery`, not the `Converter` the task named — when a converter throws, Spring's binder
   falls back to its default `CustomBooleanEditor`, which accepts `yes`/`on`/`1`, so a converter changed nothing (the
   new test stayed red with it). Undo: delete `StrictQuery.java`.
+- WR-084: `GET /stats/forgotten` reads `days` as a string: digits with an optional minus sign, else 400; the
+  "not negative" rule stays `WearStats.forgotten`'s own (its refusal becomes `BAD_REQUEST`), a number past `int` is
+  400. Not taken: Spring's `Integer` binding (its type-mismatch 400 would need an advice outside the task's paths).
+  Forgotten counts every wear up to `to` (no lower bound). `TypeMostWorn.type` repeats `Item.type`'s enum inline (the
+  contract has no shared `ItemType` schema; extracting one would touch `Item`). The 400 handler lives in
+  `WearHighlightsController`, as in WR-083; `ItemWear` is mapped by WR-083's `WearStatsController.ItemWearView`.
+  Undo in `WearHighlightsController`.

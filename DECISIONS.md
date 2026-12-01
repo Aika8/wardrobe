@@ -492,6 +492,16 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Fix round 1: `celsius` must be a JSON whole number and `rain`/`snow` JSON booleans, else 400; Jackson's
   coercion (`-0.9` → 0, `"5"` → 5, `0` → false) is not let through, as `AvatarController#millimetres` does for
   millimetres. Undo in `FitController#weather`.
+- WR-070, trip needs, a starting table for Aika to tune (constants in `TripNeeds`): bands t ≤ 0 → WINTER,
+  1…15 → SPRING and AUTUMN, t ≥ 16 → SUMMER (separate from `WeatherBand` on purpose); TOP = days, or `min(days, 4)`
+  with laundry; BOTTOM = `ceil(days / 3)`, or at most 2 with laundry; SHOES = 1; OUTERWEAR = 1 when minTemp ≤ 15,
+  else 0. DRESS and ACCESSORY are not planned in version 1 and are absent from `counts`. Open choices: when
+  minTemp > maxTemp the message names `minTemp`; each field's own range is checked before their order, so
+  `Trip(3, -50, -51, …)` names `maxTemp`. Undo: the constants and `seasonsAt` in `TripNeeds`, the checks in `Trip`.
+- WR-070, the run that stopped on an unreachable Maven Central (#87): option 1 — the next executor continues the
+  WIP branch `claude/wr-070`, runs `verify` and `make test`, and opens the PR; nothing is redone. Not taken: opening
+  the PR unverified, a Gradle cache or Maven mirror in the cloud setup (Aika's, after the holiday), dropping the
+  branch. Undo: delete the branch and let the task start fresh.
 - AUTO-20261129-4: a POST whose body is not `application/json` (e.g. `text/plain`) answers 415 with the contract's
   `Error`, code `BAD_REQUEST`, message "the body must be application/json". Not taken: a new code such as
   `UNSUPPORTED_MEDIA_TYPE` (a change to the contract's `Error.code` enum, not asked for). The 415 response itself

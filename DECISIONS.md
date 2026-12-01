@@ -497,3 +497,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `UNSUPPORTED_MEDIA_TYPE` (a change to the contract's `Error.code` enum, not asked for). The 415 response itself
   is not yet listed in `api/openapi.yaml` (outside this task's paths) — tech-debt note
   `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`. Undo in `wardrobe.app.web.ApiErrors#unsupportedMediaType`.
+- AUTO-20261127-2: the same item listed twice in an outfit is reported as `OutfitProblem.TwoOfAKind(type, item,
+  item)` for every type, ACCESSORY included (before, a repeated accessory passed and `AccessoryRule` counted it
+  twice). Its message reads "<name> is listed twice; an outfit has it once". Not taken: a new problem kind (the
+  REST mapping's exhaustive switch in `OutfitCheckController`, outside the task, would need a new code). Side
+  effect: the avatar refuses such an outfit as impossible, as it already did for a top listed twice. Undo in
+  `wardrobe.domain.outfit.OutfitCheck#check`.

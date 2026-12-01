@@ -3,6 +3,7 @@ package wardrobe.app.web;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -15,8 +16,8 @@ import wardrobe.domain.UnknownItem;
  * status table refuses → 409, an unreadable body or a status (in the body or the query) that is not one of the four
  * → 400; on {@code POST /avatar/dress} a structurally impossible outfit → 409 {@code IMPOSSIBLE_OUTFIT} and a bad
  * measurement or size → 400 naming the field; on {@code POST /outfits/check} an unreadable body → 400 with an
- * example. The 409 messages are the domain's own ("item X cannot go from A to B"; the outfit's problems), so the
- * wording lives in one place.
+ * example; a body sent as anything but JSON → 415 with code {@code BAD_REQUEST}. The 409 messages are the domain's
+ * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place.
  */
 @RestControllerAdvice
 public class ApiErrors {
@@ -65,5 +66,11 @@ public class ApiErrors {
     public ErrorView badParameter(MethodArgumentTypeMismatchException e) {
         return new ErrorView(ErrorView.BAD_REQUEST,
                 "the parameter " + e.getName() + " must be one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+    public ErrorView unsupportedMediaType(HttpMediaTypeNotSupportedException e) {
+        return new ErrorView(ErrorView.BAD_REQUEST, "the body must be application/json");
     }
 }

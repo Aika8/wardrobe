@@ -441,6 +441,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task's literal rule says. An item not clean is never reported (it is not offered for outfits anyway). Not taken:
   hiding DRESS when a top and a bottom both go (a second judgement of "which body is enough" that the generator
   already makes). Undo: `Orphans.reason` / `Orphans.relevant`.
+- WR-043: words of the repeat verdict the task leaves open. A wear today reads "worn together on <day>, today",
+  one day back "1 day ago"; FRESH reasons, checked in this order: "only accessories, nothing to repeat" (also an
+  empty candidate), "repeat check is off (window of 0 days)", "nothing worn in the last N days" (no wear in the
+  window), "not worn together in the last N days". A FRESH verdict lists no items. A candidate holding the same item
+  twice is compared as a set. Not taken: "0 days ago" (reads oddly). Undo: `RepeatCheck.judge` / `RepeatCheck.days`.
+- **WR-069, which items count for wardrobe gaps** (`wardrobe.domain.buy.Gaps`). Every owned item counts, whatever
+  its status: a gap is about owning (what to buy), not about today's laundry — shoes in the wash still close a gap.
+  Not taken: only clean items (a gap would come and go with the wash, and the buy list would flicker).
 - WR-067: money is a `long` of whole tenge (₸); in version 1 the minor unit is the whole tenge, no tiyn. The price
   lives beside `Item` in a `PriceBook` port, not as a record component (that would break every `new Item(…)`); no
   price set means unknown (empty), never 0. Cost per wear of a never-worn item is empty, not the full price; else
@@ -451,3 +459,41 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `WeatherController` and ordered first, names the parameter; an out-of-range celsius reuses `Weather`'s own message
   (the range lives in the domain only). Not taken: widening `ApiErrors` (one advice for every endpoint's wording) or
   a second range check in the controller. Undo: delete `WeatherErrors`.
+- WR-071: logging a wear (`LogWear`) neither checks nor changes the items' statuses: a past day's status is
+  unknown (only the current status is stored), and whether wearing sends an item to the wash is Aika's open
+  question. So an item now in the wash or in repair can be logged as worn. The same item may be logged in two events
+  on one day; statistics count distinct days. Empty list / id twice: `LogWear` builds the `WearEvent` and rethrows
+  its `IllegalArgumentException` as `WearRefused` (the rule stays in `WearEvent`); unknown ids are checked after
+  that, first in input order. Not taken: refusing items not clean (would forbid logging yesterday's shirt that is in
+  the wash today). Undo: add a status check in `LogWear.log`.
+- WR-050, composing suggestions (`wardrobe.domain.suggest.Suggest`). The constants are Aika's to tune:
+  `CANDIDATES = 500`, `MAX_PER_MAIN = 2`, `DEFAULT_REPEAT_DAYS = 7`, `TODAY_LIMIT = 3`. Small choices the task leaves
+  open: rejections of equal count and check are ordered by code alphabetically (not taken: the order of `CheckCode` in
+  `api/openapi.yaml`, which would need a second copy of that list in the domain); `missing` is computed on the pool
+  after the prefilter, so a type whose only items are in the wash, or the wrong season, counts as missing; when the
+  anchor is filtered out, `missing` is empty and `candidatesTried` is 0. Undo: the comparator in `Suggest.sorted`,
+  or pass the catalogue instead of the pool to `Suggest.missing`.
+- WR-054 — REST suggestions: `rain` or `snow` given without `celsius` is a 400 whatever its value (`rain=false`
+  too), as the contract says "given without celsius" (not taken: tolerate `false`, which would make the rule depend on
+  the value). On `GET /items/{id}/outfits` the parameters are checked before the id is looked up, so a bad parameter
+  is a 400 even for an unknown id (not taken: 404 first). The controller uses `Suggest.standard()` as the task says,
+  not the `CombinationRule` bean of `MatchConfig` that `/outfits/check` uses; today they are the same rule. Undo: the
+  first check in `SuggestionsController.request`, the order of two lines in `around`, or inject the rule.
+- WR-068 (colour families for "what I already own that is like it"): `ColourFamily.of` groups the palette as
+  DARK_NEUTRAL = BLACK, NAVY, GREY, BROWN; LIGHT_NEUTRAL = WHITE, BEIGE; WARM = RED, PINK, ORANGE, YELLOW;
+  COOL = GREEN, BLUE, PURPLE; UNKNOWN = UNKNOWN (never similar). The table is Aika's to tune; undo/tune in
+  `wardrobe.domain.buy.ColourFamily`. Also decided: a `Candidate` whose name is given but blank is refused (IAE),
+  since `Item` refuses a blank name; not taken: silently falling back to "Candidate" (hides a typo).
+- WR-055 (`POST /outfits/fit`): `ok` is true only when every check line and every why line goes and `OutfitCheck`
+  finds no problem, as the task says; the contract's `ok` wording ("every check line goes") was widened to match.
+  The body is checked before the catalogue is asked, so a bad occasion or weather is 400 even with an unknown id;
+  a `weather` missing `celsius`, `rain` or `snow` is 400 (not read as false). Not taken: `ok` from the check lines
+  only (a clash or an item in the wash would then pass). Undo in `wardrobe.app.web.FitController#fit`.
+  Fix round 1: `celsius` must be a JSON whole number and `rain`/`snow` JSON booleans, else 400; Jackson's
+  coercion (`-0.9` → 0, `"5"` → 5, `0` → false) is not let through, as `AvatarController#millimetres` does for
+  millimetres. Undo in `FitController#weather`.
+- AUTO-20261129-4: a POST whose body is not `application/json` (e.g. `text/plain`) answers 415 with the contract's
+  `Error`, code `BAD_REQUEST`, message "the body must be application/json". Not taken: a new code such as
+  `UNSUPPORTED_MEDIA_TYPE` (a change to the contract's `Error.code` enum, not asked for). The 415 response itself
+  is not yet listed in `api/openapi.yaml` (outside this task's paths) — tech-debt note
+  `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`. Undo in `wardrobe.app.web.ApiErrors#unsupportedMediaType`.

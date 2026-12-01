@@ -3612,3 +3612,79 @@ with the error text; not taken: opening the PR unverified for GitHub CI to test,
 the cloud setup (Aika's), dropping the branches; undo: delete the branch and let the task start fresh.
 
 Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.
+
+### AUTO-20261129-3 — Make `missing` take the anchor into account in `Suggest`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java`, `domain/src/test/java/wardrobe/domain/suggest/SuggestTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.SuggestTest'`
+- expect: green; a new test with anchor = a BOTTOM, a DRESS and SHOES but no TOP in the catalogue gets `missing = [TOP]` and no `PAIRS/NO_OUTFIT` rejection (the test fails before the fix)
+- source: issue#100#1
+- added: 2026-11-29
+
+Why: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java` (`missing(pool, outerwearRequired)`) — `missing` ignores the anchor, so a DRESS in the pool counts as "a body". When the anchor is a BOTTOM (or a TOP) and the pool has no TOP (no BOTTOM) but has a dress, the generator can build nothing and the answer says `PAIRS/NO_OUTFIT` ("nothing goes together") instead of "you have no top". Same for anchor = TOP with no BOTTOM. The user is shown a wrong reason for an empty answer. This follows the WR-050 task text as written, so it is not a defect of PR #95. Found by WR-050, reviewer (dim=deep), 2026-11-30.
+
+With an anchor of type BOTTOM, a dress cannot complete the body: `missing` should report TOP when the pool has no TOP; with an anchor of type TOP, BOTTOM when there is no BOTTOM; with an anchor of type DRESS, nothing for the body. Without an anchor keep the current rule. Write the choice in `DECISIONS.md`.
+
+### AUTO-20261129-4 — Answer a wrong Content-Type with the contract's Error, not Spring's default body
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/MediaTypeErrorsTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.MediaTypeErrorsTest'`
+- expect: green; a POST to `/outfits/fit` (and `/outfits/check`) with `Content-Type: text/plain` answers 415 with a body `{code, message}` valid against the contract's `Error`; the new test failed before the fix
+- source: issue#106#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java` — no handler for `HttpMediaTypeNotSupportedException`, so `curl -X POST -H 'Content-Type: text/plain' --data '{"items":["white-shirt"]}' localhost:8080/outfits/fit` answers 415 `{"timestamp":…,"status":415,"error":"Unsupported Media Type","path":…}`, a shape outside the contract's `Error`; found by WR-055, reviewer, 2026-11-30
+
+Add an `@ExceptionHandler(HttpMediaTypeNotSupportedException.class)` with `@ResponseStatus(UNSUPPORTED_MEDIA_TYPE)` to
+`ApiErrors` returning `ErrorView(BAD_REQUEST-like code agreed in the contract, "the body must be application/json")`;
+add the 415 response to the contract first if it is missing, and write the choice of code in `DECISIONS.md`.
+
+### AUTO-20261130-1 — Record how an executor gets past the cloud Gradle 404 while setup-env.sh skips the mirror
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'cloud-maven-mirror.gradle' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names `scripts/cloud/setup-env.sh`, its fast-path exit and `~/.gradle/init.d/cloud-maven-mirror.gradle`
+- source: docs/backlog/proposals/2026-11-30-summary.md#1
+- added: 2026-11-30
+
+Why: tech-debt notes `docs/backlog/tech-debt/2026-11-30-WR-054-1.md`, `2026-11-30-WR-059-1.md`, `2026-11-30-WR-068-1.md` — three executors on 30 Nov hit "Could not find org.springframework…" because the fast path of `scripts/cloud/setup-env.sh` (the `exit 0` near line 50) leaves before the mirror init script (lines 124–145) is written; the file is protected, so no task may fix it
+
+Decision (without Aika): `scripts/cloud/setup-env.sh` stays as it is until Aika (protected); an executor whose
+Gradle fails with "Could not find org.springframework…" in the cloud writes
+`~/.gradle/init.d/cloud-maven-mirror.gradle` itself by running the init-script block of `scripts/cloud/setup-env.sh`
+(the `mkdir -p "$HOME/.gradle/init.d"` and the `cat > … <<'GRADLE'` that follows) in its own shell, then retries;
+it never commits that file; not taken: an agent change of `scripts/cloud/setup-env.sh` (protected, Aika's), parking
+the task; undo: delete this bullet once Aika fixes the fast path.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Read the script first and
+quote its real line numbers. Change nothing else.
+
+### AUTO-20261130-2 — Refuse request bodies the contract forbids: unknown fields and non-string item ids
+- status: todo
+- size: S
+- paths: `app/src/main/resources/application.properties`, `app/src/main/java/wardrobe/app/web/StrictJson.java`, `app/src/test/java/wardrobe/app/StrictBodyApiTest.java`
+- verify: `./gradlew :app:test`
+- expect: green; the new `StrictBodyApiTest` shows `POST /outfits/check` and `POST /outfits/fit` with `{"items":["white-shirt"],"extra":1}` → 400 `Error`, and `{"items":[5]}` → 400 `Error` (not 404); every existing app test stays green; the new test failed before the fix
+- source: docs/backlog/proposals/2026-11-30-summary.md#2
+- added: 2026-11-30
+
+Why: issue #109 — `api/openapi.yaml` request schemas say `additionalProperties: false` and `items: string[]`, but `application.properties` sets no Jackson strictness, so an unknown field (a typo such as `"wheather"`) is dropped silently and a number id is coerced to a string and answered 404; found by the WR-055 reviewer, 2026-11-30
+
+Decision (without Aika): the server refuses unknown request fields and scalar-to-string coercion with 400 `Error`,
+as the contract already says; not taken: loosening the contract (a contract change), Jackson annotations on each
+request class (the same rule in many places); undo: remove the strictness lines from `application.properties`
+(or delete `StrictJson.java`). Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read first: `app/src/main/resources/application.properties`, the request schemas of `/outfits/check` and
+`/outfits/fit` in `api/openapi.yaml`, and the existing `HttpMessageNotReadableException` handling in
+`app/src/main/java/wardrobe/app/web/` (an unreadable body must come out through it as 400 `Error`). Turn on
+failing on unknown properties and turn off coercion of scalars to `String` for request bodies — with Spring Boot
+properties if they exist for the Jackson version in use, otherwise with a small customizer bean in the new
+`StrictJson.java` (one place). Check that every other POST/PATCH endpoint still accepts what the contract allows
+(the existing app tests show it) and that the client (`client/src/api.ts`, `client/src/avatar/api.ts`) sends no
+field the contract lacks; if it does, stop and park with the field named. New test in the new file
+`StrictBodyApiTest.java` only; do not edit existing tests.

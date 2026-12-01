@@ -513,3 +513,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-073: `WearStats.of` refuses an item list with the same id twice (IAE) rather than counting it twice or keeping
   the first; the catalogue never holds duplicates, so a duplicate is a caller bug. An empty `from` is read as "no
   lower bound", which is the same as "since the first event". Undo in `WearStats.of`.
+- WR-079: `TripMoves` checks every item first and only then changes each through `ChangeStatus`; the check-then-change
+  is not atomic against concurrent requests (version 1 is one person on one phone). If another request changes a
+  status in between, `ChangeStatus` throws part-way and the items already moved stay moved. Not taken: a catalogue
+  transaction or lock (a new port method, costly for one user). Also: `comeBack` with an empty map is an IAE, like an
+  empty `depart`; a return target is checked against `ItemStatus.ON_TRIP.canBecome`, the table, not a copy. Undo in
+  `TripMoves`.

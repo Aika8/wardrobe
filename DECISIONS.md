@@ -502,3 +502,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   WIP branch `claude/wr-070`, runs `verify` and `make test`, and opens the PR; nothing is redone. Not taken: opening
   the PR unverified, a Gradle cache or Maven mirror in the cloud setup (Aika's, after the holiday), dropping the
   branch. Undo: delete the branch and let the task start fresh.
+- AUTO-20261129-4: a POST whose body is not `application/json` (e.g. `text/plain`) answers 415 with the contract's
+  `Error`, code `BAD_REQUEST`, message "the body must be application/json". Not taken: a new code such as
+  `UNSUPPORTED_MEDIA_TYPE` (a change to the contract's `Error.code` enum, not asked for). The 415 response itself
+  is not yet listed in `api/openapi.yaml` (outside this task's paths) — tech-debt note
+  `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`. Undo in `wardrobe.app.web.ApiErrors#unsupportedMediaType`.

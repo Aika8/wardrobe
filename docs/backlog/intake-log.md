@@ -25,3 +25,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-WR-054-1.md#1 «Write the Maven-mirror init script even on setup-env's fast path»: path scripts/cloud/setup-env.sh is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261129-4 ← issue#106#1 «Answer a wrong Content-Type with the contract's Error, not Spring's default body»
 - not taken (not a small checkable task; the summary re-proposes it): issue#109#1 «Refuse request bodies the contract forbids: unknown fields and non-string item ids»: description empty or longer than ~1500 tokens
+
+## 2026-11-30
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md#1 «List the 415 answer of the JSON POST endpoints in the contract»: path api/openapi.yaml is protected, visual, or build/test/contract configuration

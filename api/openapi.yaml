@@ -92,6 +92,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /items/{id}/price:
+    get:
+      operationId: itemPrice
+      summary: What one item cost, if known
+      description: |
+        The item's price in whole tenge (₸). A price never set is unknown: `tenge` is null, never 0.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The item's price, or null tenge when unknown
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemPrice' }
+        '404':
+          description: No item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    put:
+      operationId: setItemPrice
+      summary: Set what one item cost
+      description: |
+        Sets (or replaces) the item's price in whole tenge (₸), 0 (a gift) to 100 000 000. A refused request leaves the
+        price as it was.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceRequest' }
+      responses:
+        '200':
+          description: The item's price as now set
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ItemPrice' }
+        '400':
+          description: The body is missing or not JSON, or `tenge` is absent, null, not a whole number, negative or above 100 000 000
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /items/{id}/matches:
     get:
       operationId: itemMatches
@@ -878,6 +932,24 @@ components:
           minItems: 1
           uniqueItems: true
           items: { type: string, minLength: 1 }
+    PriceRequest:
+      type: object
+      additionalProperties: false
+      required: [tenge]
+      properties:
+        tenge: { type: integer, format: int64, minimum: 0, maximum: 100000000, description: Whole tenge (₸); 0 is a gift. }
+    ItemPrice:
+      type: object
+      additionalProperties: false
+      required: [itemId, tenge]
+      properties:
+        itemId: { type: string, minLength: 1 }
+        tenge:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          maximum: 100000000
+          description: Whole tenge (₸); null when no price was ever set (unknown, never 0).
     Error:
       type: object
       additionalProperties: false

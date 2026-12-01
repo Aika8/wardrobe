@@ -3790,3 +3790,47 @@ the working directory; resolve the path from there and fail clearly if it does n
 `/* … */` block comments and string literals, then match `\b(double|float|Double|Float)\b`. Keep the scanner a
 static method of the test so the second method can feed it strings. Do not change main code; if it finds a real use
 in merged code, park with the file and line named.
+
+### AUTO-20261201-6 — A refused status change says what is allowed instead
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/IllegalStatusChange.java`, `domain/src/test/java/wardrobe/domain/IllegalStatusChangeMessageTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.IllegalStatusChangeMessageTest' && ./gradlew :app:test --tests 'wardrobe.app.StatusApiTest'`
+- expect: green; `new IllegalStatusChange(id("white-shirt"), IN_WASH, ON_TRIP).getMessage()` is `item white-shirt cannot go from IN_WASH to ON_TRIP; from IN_WASH it can go to CLEAN or IN_REPAIR`; `(…, IN_WASH, IN_WASH)` is `item white-shirt is already IN_WASH`; every from/to pair the table refuses gives a message naming `from.next()` in enum order
+- source: docs/backlog/proposals/2026-12-01-user.md#1
+- added: 2026-12-01
+
+Why: `PUT /items/white-shirt/status {"status":"IN_WASH"}` twice answered `409 "item white-shirt cannot go from IN_WASH to IN_WASH"` — a person who pressed twice reads that the shirt may not go where it already is. `PUT /items/beige-coat/status {"status":"ON_TRIP"}` answered `"item beige-coat cannot go from IN_REPAIR to ON_TRIP"` with no word on what *is* possible. The text is built in `IllegalStatusChange.java:6`
+
+Build the message in the constructor from `ItemStatus.next()` (the one table; do not copy it): same status →
+`item <id> is already <STATUS>`; otherwise the current sentence, then `; from <FROM> it can go to <A>, <B> or <C>`
+(one name: just it; names in the enum's order CLEAN, IN_WASH, IN_REPAIR, ON_TRIP). Keep the class, its constructor
+signature and the 409 `ILLEGAL_STATUS_CHANGE` code as they are. New test file only; run `make test` to see no
+existing test pinned the old text (none did on 1 December: `grep -rn "cannot go from" */src/test`).
+
+### AUTO-20261201-7 — The client words server refusals in Russian
+- status: todo
+- size: S
+- paths: `client/src/errorText.ts`, `client/src/api.ts`, `client/src/screens/loadItems.ts`, `client/test/errorText.test.mjs`
+- verify: `cd client && node --test test/errorText.test.mjs test/api.test.mjs test/screens-move.test.mjs && npx tsc --noEmit`
+- expect: green; `messageOf` of an `ApiError` with code `ILLEGAL_STATUS_CHANGE` is a Russian sentence (no `IN_WASH`, no item id), of `UNKNOWN_ITEM` another, of a `TypeError` (no network) «Нет связи с сервером», of an `ApiError` with a code the table lacks the server's message as is, of a plain `Error('HTTP 502')` the same text as before; `api.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-01-user.md#2
+- added: 2026-12-01
+
+Why: `client/src/screens/ItemDetails.tsx:14` — "a refused change shows the server's message as is" — so on a Russian screen the person reads `item white-shirt cannot go from IN_WASH to ON_TRIP` (id and enum names included); a lost connection shows «Не удалось загрузить вещи: Failed to fetch» (`ItemScreen.tsx:75` + `loadItems.ts:16`)
+
+Decision (without Aika): a Russian code table in the client; unknown codes show the server's message; not taken:
+Russian on the server, raw messages; undo: `messageOf` returns `e.message` again. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `api.ts`, export `class ApiError extends Error` with `code: string | null` and `status: number`; `changeStatus`
+throws it with the **same** `message` as today (server's `Error.message`, or `HTTP <n>`), so `api.test.mjs` stays
+green. New pure `errorText.ts` (no React): `ERROR_TEXT: Record<code, string>` for the contract's `Error.code` values
+(`UNKNOWN_ITEM`: «Этой вещи больше нет в гардеробе — обновите список»; `ILLEGAL_STATUS_CHANGE`: «Так переложить
+нельзя: место вещи успело измениться — откройте её заново»; `BAD_REQUEST`: «Приложение отправило непонятный запрос —
+это ошибка приложения, не ваша»; `ITEM_NOT_CLEAN`: «Вещь не чистая — сначала верните её в шкаф»;
+`IMPOSSIBLE_OUTFIT`: «Такой комплект не надеть: вещи одного вида или платье с верхом/низом») and `errorText(e)`:
+table word for a known `ApiError` code; «Нет связи с сервером» for a `TypeError`; otherwise `e.message` (or
+`String(e)`). `loadItems.ts`: `messageOf` delegates to `errorText`. Do not touch `ItemScreen.tsx` or `ItemDetails.tsx`
+(drafts whose look Aika checks; the screen test stubs `messageOf`). The client never decides a rule: these texts
+only word the server's code. New test file only.

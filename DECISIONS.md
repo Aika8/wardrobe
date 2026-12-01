@@ -550,3 +550,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   otherwise THINK. `Answer`, `BuyReason` and its `Code` are nested in `BuyVerdict` (the task's paths allow only
   `ShouldBuy.java` and `BuyVerdict.java`); not taken: separate files (outside the paths). `BuyVerdict` refuses an
   empty reason list and `BuyReason` a blank text (invariant 8). Reason texts are English placeholders for the client.
+- AUTO-20261201-1: only the exact lowercase `true` and `false` are booleans in a query; anything else (`yes`, `on`,
+  `1`, `TRUE`, an empty value) is 400 `Error`. Not taken: Spring's tolerant converter (contradicts the contract),
+  loosening the contract, case-insensitive words. Mechanism: a strict `PropertyEditor` registered for every controller
+  by `@InitBinder` in `StrictQuery`, not the `Converter` the task named — when a converter throws, Spring's binder
+  falls back to its default `CustomBooleanEditor`, which accepts `yes`/`on`/`1`, so a converter changed nothing (the
+  new test stayed red with it). Undo: delete `StrictQuery.java`.

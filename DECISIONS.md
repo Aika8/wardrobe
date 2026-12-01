@@ -513,3 +513,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-073: `WearStats.of` refuses an item list with the same id twice (IAE) rather than counting it twice or keeping
   the first; the catalogue never holds duplicates, so a duplicate is a caller bug. An empty `from` is read as "no
   lower bound", which is the same as "since the first event". Undo in `WearStats.of`.
+- WR-078: in `PackTrip`, "first the tops (shoes) that go with a chosen bottom" is read as an order, not a filter —
+  after the going ones, the other clean tops (shoes) that suit the trip fill the slot, in catalogue order; a shortage
+  is reported only when there are too few clean items that suit the trip at all. Not taken: packing only the going
+  ones (would report a shortage while suitable clean tops stay at home). `Shortage` is nested in `PackingList`
+  (the task's paths name no separate file); shortages are listed in `ItemType` order. Undo in
+  `PackTrip#goingWithFirst`.

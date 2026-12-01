@@ -3572,3 +3572,72 @@ accessory listed twice → exactly one problem, a `TwoOfAKind` with type ACCESSO
 the reason contains "listed twice"; (b) two different accessories → no problem; (c) the same top listed twice still
 gives one `TwoOfAKind` (as `AvatarApiTest.theSameItemTwiceIsTwoOfAKind` pins over REST). Check locally that (a)
 fails with the `OutfitCheck.java` change reverted, and say so in the PR.
+
+### AUTO-20261129-1 — Record that AUTO-20261127-2 ships its fix without a test of its own
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'AUTO-20261127-2' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names AUTO-20261127-2, AUTO-20261128-1 and `OutfitCheckDuplicateTest.java`
+- source: docs/backlog/proposals/2026-11-29-summary.md#1
+- added: 2026-11-29
+
+Why: issue #77 — AUTO-20261127-2 was parked a second time for the same reason as issue #68, because its `expect` asks for a test it cannot add
+
+Decision (without Aika): AUTO-20261127-2 changes only `OutfitCheck.java` and `OutfitProblem.java` and does not
+touch `OutfitCheckTest.java`; a repeated item id in an outfit, accessories included, is the existing
+`OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; the test the task's `expect` asks for is
+AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`); not taken: widening the task's `paths`, letting tasks
+append to existing test files (`scripts/backlog/`, protected), dropping the task; undo: revert the AUTO-20261127-2
+change and delete `OutfitCheckDuplicateTest.java`.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)` (skip it if a bullet with
+the same content is already there, e.g. added by the AUTO-20261127-2 executor). Change nothing else.
+
+### AUTO-20261129-2 — Record that a task parked only by Maven Central continues its WIP branch
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'Maven Central' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names issues #82, #83, #85, #87, #89 and says the WIP branch is continued, not redone
+- source: docs/backlog/proposals/2026-11-29-summary.md#2
+- added: 2026-11-29
+
+Why: issues #82, #83, #85, #87, #89 — five tasks parked on 29 Nov because Gradle could not resolve dependencies, not because of their code
+
+Decision (without Aika): a task parked only because Gradle could not reach Maven Central (WR-043, WR-059, WR-068,
+WR-070, WR-072; issues #82, #83, #85, #87, #89) is continued from its existing WIP branch by the next executor, who
+runs `verify` and `make test`, fixes what is red and opens the PR; if Gradle still cannot resolve, it parks again
+with the error text; not taken: opening the PR unverified for GitHub CI to test, a warm Gradle cache or a mirror in
+the cloud setup (Aika's), dropping the branches; undo: delete the branch and let the task start fresh.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.
+
+### AUTO-20261129-3 — Make `missing` take the anchor into account in `Suggest`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java`, `domain/src/test/java/wardrobe/domain/suggest/SuggestTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.SuggestTest'`
+- expect: green; a new test with anchor = a BOTTOM, a DRESS and SHOES but no TOP in the catalogue gets `missing = [TOP]` and no `PAIRS/NO_OUTFIT` rejection (the test fails before the fix)
+- source: issue#100#1
+- added: 2026-11-29
+
+Why: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java` (`missing(pool, outerwearRequired)`) — `missing` ignores the anchor, so a DRESS in the pool counts as "a body". When the anchor is a BOTTOM (or a TOP) and the pool has no TOP (no BOTTOM) but has a dress, the generator can build nothing and the answer says `PAIRS/NO_OUTFIT` ("nothing goes together") instead of "you have no top". Same for anchor = TOP with no BOTTOM. The user is shown a wrong reason for an empty answer. This follows the WR-050 task text as written, so it is not a defect of PR #95. Found by WR-050, reviewer (dim=deep), 2026-11-30.
+
+With an anchor of type BOTTOM, a dress cannot complete the body: `missing` should report TOP when the pool has no TOP; with an anchor of type TOP, BOTTOM when there is no BOTTOM; with an anchor of type DRESS, nothing for the body. Without an anchor keep the current rule. Write the choice in `DECISIONS.md`.
+
+### AUTO-20261129-4 — Answer a wrong Content-Type with the contract's Error, not Spring's default body
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/MediaTypeErrorsTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.MediaTypeErrorsTest'`
+- expect: green; a POST to `/outfits/fit` (and `/outfits/check`) with `Content-Type: text/plain` answers 415 with a body `{code, message}` valid against the contract's `Error`; the new test failed before the fix
+- source: issue#106#1
+- added: 2026-11-29
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java` — no handler for `HttpMediaTypeNotSupportedException`, so `curl -X POST -H 'Content-Type: text/plain' --data '{"items":["white-shirt"]}' localhost:8080/outfits/fit` answers 415 `{"timestamp":…,"status":415,"error":"Unsupported Media Type","path":…}`, a shape outside the contract's `Error`; found by WR-055, reviewer, 2026-11-30
+
+Add an `@ExceptionHandler(HttpMediaTypeNotSupportedException.class)` with `@ResponseStatus(UNSUPPORTED_MEDIA_TYPE)` to
+`ApiErrors` returning `ErrorView(BAD_REQUEST-like code agreed in the contract, "the body must be application/json")`;
+add the 415 response to the contract first if it is missing, and write the choice of code in `DECISIONS.md`.

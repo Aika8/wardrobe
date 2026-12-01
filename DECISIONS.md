@@ -566,3 +566,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   by `@InitBinder` in `StrictQuery`, not the `Converter` the task named — when a converter throws, Spring's binder
   falls back to its default `CustomBooleanEditor`, which accepts `yes`/`on`/`1`, so a converter changed nothing (the
   new test stayed red with it). Undo: delete `StrictQuery.java`.
+- WR-086: `GET /stats/cost-per-wear` names each item by `itemId` only (not the full `Item` as `/stats/wear` does) —
+  the task's shape; the client joins with `/items`. `tenge` is always present, `null` when no price was set, so the
+  client can tell "no price" from "never worn" (`perWear` is null for both). A bad `to` is 400 `BAD_REQUEST` through
+  `StatusController.BadRequest` (the `ApiErrors` advice), not a new handler. Only `to` is taken; no `from` (the task
+  counts all wears up to `to`). Undo: `web/CostPerWearController` and the two schemas in `api/openapi.yaml`.

@@ -21,7 +21,10 @@ public sealed interface OutfitProblem {
         }
     }
 
-    /** Two items of a type worn at most once (every type but ACCESSORY). */
+    /**
+     * Two items of a type worn at most once (every type but ACCESSORY), or one item listed twice (any type,
+     * ACCESSORY included).
+     */
     record TwoOfAKind(ItemType type, Item a, Item b) implements OutfitProblem {
         public TwoOfAKind {
             Objects.requireNonNull(type, "type");
@@ -31,6 +34,9 @@ public sealed interface OutfitProblem {
 
         @Override
         public String message() {
+            if (a.id().equals(b.id())) {
+                return a.name() + " is listed twice; an outfit has it once";
+            }
             return a.name() + " and " + b.name() + " are both " + type + "; an outfit has one";
         }
     }

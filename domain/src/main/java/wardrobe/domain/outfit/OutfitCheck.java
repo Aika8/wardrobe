@@ -2,16 +2,19 @@ package wardrobe.domain.outfit;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import wardrobe.domain.Item;
+import wardrobe.domain.ItemId;
 import wardrobe.domain.ItemType;
 import wardrobe.domain.match.CombinationRule;
 import wardrobe.domain.match.Verdict;
 
 /**
- * Whether an outfit can be worn: every item clean, at most one item per body slot (ACCESSORY any number), a dress
+ * Whether an outfit can be worn: every item clean, at most one item per body slot (ACCESSORY any number of
+ * different items, but each item once), a dress
  * without a top or a bottom, every pair going together by the given rule. An outfit with no BOTTOM and no DRESS is
  * not a problem in version 1 (DECISIONS.md, WR-006).
  *
@@ -37,11 +40,11 @@ public final class OutfitCheck {
         }
 
         Map<ItemType, Item> firstOfType = new EnumMap<>(ItemType.class);
+        Map<ItemId, Item> firstAccessory = new HashMap<>();
         for (Item item : items) {
-            if (item.type() == ItemType.ACCESSORY) {
-                continue;
-            }
-            Item first = firstOfType.putIfAbsent(item.type(), item);
+            Item first = item.type() == ItemType.ACCESSORY
+                    ? firstAccessory.putIfAbsent(item.id(), item)
+                    : firstOfType.putIfAbsent(item.type(), item);
             if (first != null) {
                 problems.add(new OutfitProblem.TwoOfAKind(item.type(), first, item));
             }

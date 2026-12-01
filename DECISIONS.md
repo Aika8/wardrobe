@@ -529,3 +529,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   transaction or lock (a new port method, costly for one user). Also: `comeBack` with an empty map is an IAE, like an
   empty `depart`; a return target is checked against `ItemStatus.ON_TRIP.canBecome`, the table, not a copy. Undo in
   `TripMoves`.
+- WR-081: «Should I buy it» thresholds, Aika's to tune, all in `ShouldBuy`: `MIN_PAIRS = 1` (fewer clean pairs →
+  SKIP, checked first), any filled gap → BUY, `TOO_MANY_SIMILAR = 2` (that many similar owned and no gap → SKIP),
+  otherwise THINK. `Answer`, `BuyReason` and its `Code` are nested in `BuyVerdict` (the task's paths allow only
+  `ShouldBuy.java` and `BuyVerdict.java`); not taken: separate files (outside the paths). `BuyVerdict` refuses an
+  empty reason list and `BuyReason` a blank text (invariant 8). Reason texts are English placeholders for the client.

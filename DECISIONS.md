@@ -550,6 +550,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   otherwise THINK. `Answer`, `BuyReason` and its `Code` are nested in `BuyVerdict` (the task's paths allow only
   `ShouldBuy.java` and `BuyVerdict.java`); not taken: separate files (outside the paths). `BuyVerdict` refuses an
   empty reason list and `BuyReason` a blank text (invariant 8). Reason texts are English placeholders for the client.
+- WR-085: `PUT /items/{id}/price` with `tenge` absent or null is 400, not "clear the price" (`PriceBook` has no
+  remove; not taken: a DELETE or null-clears, a new contract the task did not ask for). The body is read as a JSON
+  tree so `12000.5` is a 400 instead of being rounded by JSON reading; fields other than `tenge` are ignored, as on
+  the other endpoints. The unreadable-body message for this path is a handler inside `PriceController` (the task's
+  paths allow no `PriceErrors`). The range check is `Price`'s own. Undo: `web/PriceController`.
 - WR-083: `GET /stats/wear` reads `from`/`to` as strings through `Day.parse` (strict `YYYY-MM-DD`, years 1–9999),
   so the domain's date rule is the only one; not taken: Spring's `LocalDate` binding (a second, looser parser). Its
   400 handler lives inside `WearStatsController` (the task's paths allow no separate advice class); the "from after

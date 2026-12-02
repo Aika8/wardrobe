@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * What the wardrobe screen searches and filters by. The one place that decides what a filter means; the REST layer
@@ -14,10 +15,14 @@ import java.util.Set;
  * <p>An empty set does not filter; values within one field are alternatives (TOP or DRESS); different fields must all
  * hold. Seasons match when the item shares at least one season with the set. Text: trimmed, lower-cased with
  * {@link Locale#ROOT}, «ё» read as «е» on both sides; the item matches when every whitespace-separated word of the
- * text is a substring of its name. Null or blank text does not filter. No fuzzy matching, no transliteration.
+ * text is a substring of its name. Whitespace is any Unicode white space, the no-break space included. Null text, or
+ * text made only of such spaces, does not filter. No fuzzy matching, no transliteration.
  */
 public record ItemQuery(Set<ItemType> types, Set<Colour> colours, Set<Season> seasons, Set<ItemStatus> statuses,
                         String text) {
+
+    /** Any Unicode white space: ASCII spaces, tabs, newlines, the no-break space U+00A0, em space and the like. */
+    private static final Pattern SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
 
     public ItemQuery {
         types = copy(types);
@@ -47,15 +52,19 @@ public record ItemQuery(Set<ItemType> types, Set<Colour> colours, Set<Season> se
     }
 
     private boolean textMatches(String name) {
-        if (text == null || text.isBlank()) {
+        if (text == null) {
+            return true;
+        }
+        List<String> words = Arrays.stream(SPACES.split(normalise(text))).filter(word -> !word.isEmpty()).toList();
+        if (words.isEmpty()) {
             return true;
         }
         String haystack = normalise(name);
-        return Arrays.stream(normalise(text).split("\\s+")).allMatch(haystack::contains);
+        return words.stream().allMatch(haystack::contains);
     }
 
     private static String normalise(String value) {
-        return value.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
+        return value.toLowerCase(Locale.ROOT).replace('ё', 'е');
     }
 
     private static <E extends Enum<E>> Set<E> copy(Set<E> values) {

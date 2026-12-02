@@ -140,6 +140,19 @@ class ItemQueryTest {
     }
 
     @Test
+    void noBreakAndOtherUnicodeSpacesSeparateWords() {
+        assertEquals(List.of(STRIPED_TSHIRT), text("striped\u00A0shirt").filter(ITEMS));
+        assertEquals(List.of(STRIPED_TSHIRT), text("striped\u2003shirt").filter(ITEMS));
+        assertEquals(List.of(NAVY_TROUSERS), text("\u00A0тёмно\u00A0синие\u202F").filter(ITEMS));
+    }
+
+    @Test
+    void textOfOnlyUnicodeSpacesDoesNotFilter() {
+        assertEquals(ITEMS, text("\u00A0").filter(ITEMS));
+        assertEquals(ITEMS, text("\u2003 \u00A0\t").filter(ITEMS));
+    }
+
+    @Test
     void inputListIsNotChanged() {
         List<Item> input = new ArrayList<>(ITEMS);
         List<Item> result = colours(Colour.RED).filter(input);

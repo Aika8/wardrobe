@@ -623,3 +623,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   ұ/ү→u, һ→h, і→i), lower-cased with `Locale.ROOT`. Latin letters with accents (`é`) and every other alphabet are
   not transliterated: they become a hyphen like punctuation (`café` → `caf`). Not taken: a standard (GOST/ISO 9,
   BGN; they need diacritics or `java.text.Normalizer`, which the domain may not use). Undo: edit the table.
+- **WR-103, Russian plurals by hand** (`client/src/plural.ts`): the one/few/many rule is written out
+  (n % 10, n % 100), not taken from `Intl.PluralRules`, whose availability in the phone runtime (Hermes) is not
+  guaranteed. A count above `Number.MAX_SAFE_INTEGER` throws like a fractional one. Undo: replace `plural` with
+  `new Intl.PluralRules('ru').select(n)` once the runtime is known to have it.

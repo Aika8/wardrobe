@@ -627,3 +627,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and 204 only; any other 2xx body throws `ApiError` with the answer's status and code `BAD_JSON`, so a screen
   shows one error path. Not taken: returning the raw text (callers would each have to check its type) or `undefined`
   (would hide a broken server). Also: `ApiError`'s message for a network failure includes the reason fetch gave.
+- **WR-101, `next` in the fixture items**: each fixture carries `next` written out literally, as
+  `ItemStatus.next()` answers today (clean → wash, repair, trip; wash → clean, repair; repair and trip → clean,
+  wash), not computed by a client helper, so the status rule is not repeated in client code. If the server rule
+  changes, the fixtures only show an old answer; nothing in the client decides from them. Undo: edit the list.

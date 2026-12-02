@@ -42,3 +42,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-7 ← docs/backlog/proposals/2026-12-01-user.md#2 «The client words server refusals in Russian»
 - accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-summary.md#1 «Record that a test the merge gate forbids never parks a task»
 - accepted: AUTO-20261201-9 ← docs/backlog/proposals/2026-12-01-summary.md#2 «Record that the 415 answer is not yet in the contract»
+- accepted: AUTO-20261201-10 ← issue#144#1 «Make readable ids ignore combining accent marks, so decomposed «й», «ё» give the same id»

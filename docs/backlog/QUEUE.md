@@ -3874,3 +3874,16 @@ taken: a contract change through intake (intake refuses `api/**`); removing the 
 replaced Spring's default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.
 
 Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.
+
+### AUTO-20261201-10 — Make readable ids ignore combining accent marks, so decomposed «й», «ё» give the same id
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Slugs.java`, `domain/src/test/java/wardrobe/domain/SlugsTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.SlugsTest'`
+- expect: green; «йогурт» typed as и + U+0306 gives `yogurt` (same as precomposed й), «ёлка» as е + U+0308 gives `elka`, "İstanbul" gives `istanbul`; the new tests fail before the change
+- source: issue#144#1
+- added: 2026-12-01
+
+Why: `domain/src/main/java/wardrobe/domain/Slugs.java:58` — a combining mark (U+0300–U+036F) is treated as "other character" and becomes a hyphen, so the same name pasted in decomposed form (NFD, common when text is copied from some apps) gives a different, broken id: `йогурт` → `i-ogurt` instead of `yogurt`; `İstanbul` → `i-stanbul`. Ids are still valid and stable, only less readable and not equal to the precomposed spelling. Found by WR-096, reviewer, 2026-12-02.
+
+In `Slugs.slug`, skip combining marks U+0300–U+036F instead of turning them into a hyphen (plain Java, no `java.text.Normalizer` — ArchUnit forbids it in the domain). Special case the two Cyrillic letters that carry a mark in the table: `и` followed by U+0306 → `y` (й), `е` followed by U+0308 → `e` (ё; skipping already does this). Add tests for the decomposed spellings above next to the precomposed ones. Write the choice in `DECISIONS.md` under «Backlog run (December 2026)».

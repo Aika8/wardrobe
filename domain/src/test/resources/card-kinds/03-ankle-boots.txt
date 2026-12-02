@@ -1,0 +1,7 @@
+type: ankle boots
+colour: brown
+pattern: plain
+fabric: leather
+seasons: autumn, winter
+formality: casual
+name: Brown leather ankle boots

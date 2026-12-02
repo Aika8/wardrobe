@@ -67,3 +67,51 @@ These files are append-only once merged: add new ones, never change these.
 | `08-doubled-colour-skirt.txt` | `colour` twice (red, then pink) → `colour: UNKNOWN` |
 | `09-extra-keys-knit-sweater.txt` | extra keys `brand` (an invented word), `size`, `confidence` — ignored |
 | `10-empty-answer.txt` | empty answer → every field unknown |
+
+## Garment words
+
+A real model names the garment ("skirt", "hoodie", «ботинки») rather than the enum word. The `type` value is read
+with this table as well as with the enum words and the Russian words of WR-013 (WR-106; the parser follows it from
+WR-114). Matching is the same as for every other value: exact words after trimming and lower-casing (and «ё» read
+as «е»); a word in no table stays unknown — never the closest match.
+
+| Words (English, singular and plural) | Words (Russian, singular and plural) | `ItemType` |
+|---|---|---|
+| shirt, shirts, blouse, blouses, t-shirt, t-shirts, sweater, sweaters, jumper, jumpers, hoodie, hoodies, cardigan, cardigans | рубашка, рубашки, блузка, блузки, футболка, футболки, свитер, свитера, джемпер, джемперы, худи, кардиган, кардиганы | `TOP` |
+| trousers, jeans, skirt, skirts, shorts | брюки, джинсы, юбка, юбки, шорты | `BOTTOM` |
+| dress, dresses | платье, платья | `DRESS` |
+| coat, coats, jacket, jackets, trench, trenches, raincoat, raincoats | пальто, куртка, куртки, тренч, тренчи, плащ, плащи | `OUTERWEAR` |
+| shoe, shoes, boot, boots, sneaker, sneakers, sandal, sandals | туфля, туфли, ботинок, ботинки, кроссовка, кроссовки, кроссовок, сапог, сапоги | `SHOES` |
+| bag, bags, scarf, scarves, belt, belts, hat, hats | сумка, сумки, шарф, шарфы, ремень, ремни, шапка, шапки | `ACCESSORY` |
+
+Words with one form only (jeans, trousers, shorts, брюки, джинсы, шорты, худи, пальто) are listed once. «платье» is
+already in WR-013's Russian table (→ `DRESS`); it is repeated here only to keep the table whole — one word, one reading.
+
+**Ambiguous words stay unknown** (`type: ?`), because one word may mean one item or two (a top and a bottom):
+jumpsuit, jumpsuits, overalls, set, sets, комбинезон, комбинезоны, костюм, костюмы. The parser does not guess
+between them; it reports the raw value as a doubt.
+
+**Several words: the last word decides.** The whole value is looked up first (so «верхняя одежда» of WR-013 still
+reads as one phrase). If it is in no table and has more than one word, only its last word is looked up, in the same
+tables: "ankle boots" → boots → `SHOES`, "trench coat" → coat → `OUTERWEAR`, "denim jumpsuit" → jumpsuit → unknown,
+«кожаные ботинки» → ботинки → `SHOES`. The earlier words are never looked up, and a last word in no table or in the
+ambiguous list leaves `type` unknown.
+
+## Fixtures of garment words
+
+In `domain/src/test/resources/card-kinds/` (WR-106), kept apart from `cards/` so the tests of WR-012..014 do not
+read answers their parser was not built for. Same format and rules as above; append-only once merged. Every key
+except `type` uses English enum words, so the garment word is the only new vocabulary.
+
+| Fixture | What it shows |
+|---|---|
+| `01-skirt.txt` | `type: skirt` → `BOTTOM` |
+| `02-russian-hoodie.txt` | `type: худи` (Russian, one form) → `TOP` |
+| `03-ankle-boots.txt` | `type: ankle boots` — two words, the last word decides → `SHOES` |
+| `04-scarf.txt` | `type: scarf` → `ACCESSORY` |
+| `05-cardigan.txt` | `type: Cardigan` (capitalised) → `TOP` |
+| `06-jumpsuit.txt` | `type: jumpsuit` — ambiguous → `type: ?` |
+| `07-trench-coat.txt` | `type: Trench` (capitalised) → `OUTERWEAR` |
+| `08-russian-jeans.txt` | `type: джинсы` (Russian, plural only) → `BOTTOM` |
+| `09-plural-sneakers.txt` | `type: sneakers` (English plural) → `SHOES` |
+| `10-russian-suit.txt` | `type: костюм` — ambiguous → `type: ?` |

@@ -1,0 +1,7 @@
+type: костюм
+colour: navy
+pattern: plain
+fabric: wool
+seasons: autumn, winter, spring
+formality: business
+name: Тёмно-синий шерстяной костюм

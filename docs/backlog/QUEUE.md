@@ -4014,3 +4014,17 @@ New `@Component` `wardrobe.app.Today` with the `Clock` bean injected and one met
 supplier of `ChangeStatus`). Tests that declare their own `@Primary Clock` keep working, because `Today` reads the
 `Clock` bean. `TodayBeanTest` (`@SpringBootTest` with a fixed `@Primary Clock` at 2026-12-01T20:30Z): `today.day()`
 is 2026-12-02 (Almaty is UTC+5). Do not edit existing tests.
+
+### AUTO-20261201-11 — Make a 2xx body that fails to read an ApiError NETWORK in the client HTTP helper
+- status: todo
+- size: S
+- paths: `client/src/api/http.ts`, `client/test/api-http.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/api-http.test.mjs && npx tsc --noEmit`
+- expect: green; a new test where the fake fetch returns a 200 `Response` whose body stream errors (`new ReadableStream({ start(c) { c.error(new Error('drop')) } })`) expects `ApiError` status 0, code `NETWORK`; it failed before the fix
+- source: issue#153#1
+- added: 2026-12-01
+- priority: bug
+
+Why: `client/src/api/http.ts:71` — `await r.text()` on a 2xx answer is outside any try, so a connection dropped while the body is read rejects with a plain `Error`/`TypeError`, not `ApiError`; a screen that branches on `instanceof ApiError` / `code` would miss it, breaking the "every screen sees the same `ApiError`" promise of WR-102. (The error-path read in `toApiError` is already guarded.) Found by WR-102, reviewer (dim=deep), 2026-12-02
+
+In `request`, wrap the success-path `await r.text()` in try/catch and throw `new ApiError(0, 'NETWORK', ...)` (the same code as a rejected fetch: the server's answer was not fully received). Keep `BAD_JSON` for a body that was read but is not JSON. Add the test above.

@@ -52,3 +52,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261202-5 ← docs/backlog/proposals/2026-12-02-analyst.md#5 «One period rule for the wear log»
 - accepted: AUTO-20261202-6 ← docs/backlog/proposals/2026-12-02-analyst.md#6 «Record that a trip's temperature range differs from the weather's»
 - accepted: AUTO-20261202-7 ← docs/backlog/proposals/2026-12-02-analyst.md#7 «One "today" for every controller»
+- accepted: AUTO-20261201-11 ← issue#153#1 «Make a 2xx body that fails to read an ApiError NETWORK in the client HTTP helper»

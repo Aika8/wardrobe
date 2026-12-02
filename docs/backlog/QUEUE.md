@@ -3834,3 +3834,43 @@ table word for a known `ApiError` code; «Нет связи с сервером�
 `String(e)`). `loadItems.ts`: `messageOf` delegates to `errorText`. Do not touch `ItemScreen.tsx` or `ItemDetails.tsx`
 (drafts whose look Aika checks; the screen test stubs `messageOf`). The client never decides a rule: these texts
 only word the server's code. New test file only.
+
+### AUTO-20261201-8 — Record that a test the merge gate forbids never parks a task
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'never parks' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names `check-paths`, the tech-debt note and issues #68, #77, #91, #114
+- source: docs/backlog/proposals/2026-12-01-summary.md#1
+- added: 2026-12-01
+
+Why: issue #114 — AUTO-20261127-2 was parked a fourth time (after #68, #77, #91) because its `expect` asks for a new test while its only test path is an existing, append-only file; each parking cost a full executor run, and the task is `priority: bug`, so it is picked first every time
+
+Decision (without Aika): when a task's `expect` asks for a test that its `paths` cannot hold (the only test path is
+an existing file, which `check-paths` refuses to change, and a new test file is outside `paths`), the executor does
+the fix inside `paths`, runs `verify` and `make test`, opens the PR, says in the PR body which part of `expect` is
+not met and why, and writes a tech-debt note proposing the missing test as a new file; it never parks for this.
+Not taken: parking (four runs lost on #68, #77, #91, #114); a rule change in `scripts/backlog/` (protected, Aika's);
+dropping the task. Undo: delete this bullet.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, naming issues #68, #77,
+#91 and #114 as the reason. Change nothing else.
+
+### AUTO-20261201-9 — Record that the 415 answer is not yet in the contract
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'UnsupportedMediaType' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names AUTO-20261129-4, the 415 answer, `api/openapi.yaml` and the tech-debt note `2026-11-30-AUTO-20261129-4-1.md`
+- source: docs/backlog/proposals/2026-12-01-summary.md#2
+- added: 2026-12-01
+
+Why: tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md` — since AUTO-20261129-4 the server answers a non-JSON body with 415 `Error`, but no operation in `api/openapi.yaml` lists 415; intake cannot take a change of `api/**`, so the note was not taken (intake log, 2026-11-30)
+
+Decision (without Aika): `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not
+`application/json` is known and not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType`
+and a `'415'` on every operation with a JSON body is a contract task for Aika's queue, as the note describes. Not
+taken: a contract change through intake (intake refuses `api/**`); removing the 415 answer from the server (it
+replaced Spring's default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.

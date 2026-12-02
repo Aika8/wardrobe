@@ -40,3 +40,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-5 ← docs/backlog/proposals/2026-12-01-analyst.md#5 «No floating point in the domain (intent 01, invariant 6)»
 - accepted: AUTO-20261201-6 ← docs/backlog/proposals/2026-12-01-user.md#1 «A refused status change says what is allowed instead»
 - accepted: AUTO-20261201-7 ← docs/backlog/proposals/2026-12-01-user.md#2 «The client words server refusals in Russian»
+- accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-summary.md#1 «Record that a test the merge gate forbids never parks a task»
+- accepted: AUTO-20261201-9 ← docs/backlog/proposals/2026-12-01-summary.md#2 «Record that the 415 answer is not yet in the contract»

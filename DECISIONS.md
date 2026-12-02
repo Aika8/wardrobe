@@ -611,3 +611,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Not taken: any-word matching (more results, less precise), word-prefix matching (misses "shirt" in "T-shirt"),
   fuzzy matching or transliteration (the task excludes them). Null sets are read as empty (no filter). Undo:
   `ItemQuery.textMatches` and `normalise`.
+- WR-092, `POST /buy/check` (`ShouldBuyController`): in `outfitExamples` the candidate keeps its slot and appears
+  as the id `candidate:new` (`Candidate.ID`), so the client sees where it sits; not taken: dropping it (the client
+  would have to guess the slot). Seasons named twice are a 400, as the contract's `uniqueItems` says; not taken:
+  silently de-duplicating. A value outside an enum (e.g. `"HAT"`) is a 400 with a body example, from the
+  controller's own `HttpMessageNotReadableException` handler. `CorsConfig` is unchanged: POST was already allowed;
+  `ShouldBuyCorsTest` pins it. Undo in `web/ShouldBuyController` and the `BuyCheck` schema.
+- **WR-096, transliteration for readable ids** (`wardrobe.domain.Slugs`): one simple table in the class — Russian
+  Cyrillic (ж→zh, х→kh, ц→ts, щ→shch, й/ы→y, ъ/ь dropped, ё→e) plus the Kazakh letters (ә→a, ғ→g, қ→k, ң→n, ө→o,
+  ұ/ү→u, һ→h, і→i), lower-cased with `Locale.ROOT`. Latin letters with accents (`é`) and every other alphabet are
+  not transliterated: they become a hyphen like punctuation (`café` → `caf`). Not taken: a standard (GOST/ISO 9,
+  BGN; they need diacritics or `java.text.Normalizer`, which the domain may not use). Undo: edit the table.

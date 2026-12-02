@@ -697,6 +697,33 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Gaps' }
+  /buy/check:
+    post:
+      operationId: checkBuy
+      summary: Should I buy this? A verdict with its reasons and the numbers behind it
+      description: |
+        Judges a candidate she describes herself (WR-092): the owned items like it (`Similar.to`, every status), the
+        clean owned items it pairs with and the basic outfits it would take part in (`Opens.with` with the standard
+        combination rule), the gaps of the wardrobe it fills (`Gaps.find`), and the answer (`ShouldBuy.judge`). The
+        server decides; the client shows the answer. Nothing is stored: the candidate never joins the catalogue and
+        no status changes. In `outfitExamples` the candidate itself is the id `candidate:new`, in its slot.
+        `outfits` is null for a type in no basic outfit (OUTERWEAR, ACCESSORY).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BuyCandidate' }
+      responses:
+        '200':
+          description: The verdict
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BuyCheck' }
+        '400':
+          description: The body is missing or not JSON, a field is absent or not one of its values (the message names it), the name is blank, seasons is empty, or colour, pattern or fabric is UNKNOWN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /trips/departures:
     post:
       operationId: departOnTrip
@@ -1435,6 +1462,74 @@ components:
         formality: { $ref: '#/components/schemas/Formality' }
         example: { $ref: '#/components/schemas/Item' }
         message: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
+    BuyCandidate:
+      type: object
+      additionalProperties: false
+      required: [type, colour, pattern, fabric, seasons, formality]
+      description: An item she is thinking of buying. Enums as in `Item`, but colour, pattern and fabric must be known.
+      properties:
+        name: { type: string, minLength: 1, description: Optional; never blank when given. }
+        type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        colour:
+          type: string
+          enum: [BLACK, WHITE, GREY, NAVY, BEIGE, BROWN, RED, PINK, ORANGE, YELLOW, GREEN, BLUE, PURPLE]
+        pattern: { type: string, enum: [PLAIN, STRIPED, CHECKED, FLORAL, DOTTED, PRINTED] }
+        fabric: { type: string, enum: [COTTON, LINEN, WOOL, SILK, DENIM, LEATHER, KNIT, SYNTHETIC] }
+        seasons:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Season' }
+        formality: { $ref: '#/components/schemas/Formality' }
+    BuyCheck:
+      type: object
+      additionalProperties: false
+      required: [answer, reasons, similar, pairs, outfits, outfitExamples, fills]
+      properties:
+        answer: { type: string, enum: [BUY, THINK, SKIP] }
+        reasons:
+          type: array
+          minItems: 1
+          description: "In order: about similar items, about pairs, then one per filled gap (or one saying it fills none)."
+          items: { $ref: '#/components/schemas/BuyReason' }
+        similar:
+          type: array
+          description: Owned items of the same type, colour family and formality, in catalogue order, any status.
+          items: { $ref: '#/components/schemas/Item' }
+        pairs:
+          type: array
+          description: Clean owned items the candidate goes with, in catalogue order.
+          items: { $ref: '#/components/schemas/BuyPair' }
+        outfits:
+          type: [integer, 'null']
+          minimum: 0
+          description: How many basic outfits the candidate would take part in; null for a type in none.
+        outfitExamples:
+          type: array
+          maxItems: 3
+          description: The first outfits counted, item ids in slot order; the candidate is `candidate:new`.
+          items:
+            type: array
+            minItems: 2
+            items: { type: string, minLength: 1 }
+        fills:
+          type: array
+          description: The wardrobe's gaps the candidate fills.
+          items: { $ref: '#/components/schemas/Gap' }
+    BuyReason:
+      type: object
+      additionalProperties: false
+      required: [code, text]
+      properties:
+        code: { type: string, enum: [NO_SIMILAR, ALREADY_HAVE_SIMILAR, OPENS_PAIRS, OPENS_NO_PAIRS, FILLS_GAP, FILLS_NO_GAP] }
+        text: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
+    BuyPair:
+      type: object
+      additionalProperties: false
+      required: [item, reason]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        reason: { type: string, minLength: 1, description: The combination rule's reason; not for parsing. }
     TripDeparture:
       type: object
       additionalProperties: false

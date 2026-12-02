@@ -582,6 +582,18 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   client can tell "no price" from "never worn" (`perWear` is null for both). A bad `to` is 400 `BAD_REQUEST` through
   `StatusController.BadRequest` (the `ApiErrors` advice), not a new handler. Only `to` is taken; no `from` (the task
   counts all wears up to `to`). Undo: `web/CostPerWearController` and the two schemas in `api/openapi.yaml`.
+- AUTO-20261127-2: the same item listed twice in an outfit is reported as `OutfitProblem.TwoOfAKind(type, item,
+  item)` for every type, ACCESSORY included (before, a repeated accessory passed and `AccessoryRule` counted it
+  twice). Its message reads "<name> is listed twice; an outfit has it once". Not taken: a new problem kind (the
+  REST mapping's exhaustive switch in `OutfitCheckController`, outside the task, would need a new code). Side
+  effect: the avatar refuses such an outfit as impossible, as it already did for a top listed twice. Undo in
+  `wardrobe.domain.outfit.OutfitCheck#check`.
+- WR-089: `POST /trips/plan` requires all four fields, `laundry` included (no default `false`): requiring is the
+  stricter choice and relaxing it later breaks no client. Fields are read untyped, as in `POST /outfits/fit`, so
+  `2.5`, `"4"` or a missing field is a 400 naming it instead of being coerced. The rule is the injected
+  `CombinationRule` bean (`MatchConfig` → `Combination.standard()`, as every other controller), not a second
+  `Combination.standard()` call. A new `Season` schema names the seasons list. Undo: in `TripPlanController` and
+  `TripRequest` in `api/openapi.yaml`.
 - WR-090: `TripErrors` maps `IllegalArgumentException` (from `TripMoves`: no items, an id twice, a return status
   other than CLEAN/IN_WASH) to 400 `BAD_REQUEST` with the domain's message, scoped to `TripMovesController` only, so
   which return statuses are allowed stays `ItemStatus.ON_TRIP.next()`'s, not repeated in the controller. A return

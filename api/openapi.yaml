@@ -629,6 +629,32 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /trips/plan:
+    post:
+      operationId: planTrip
+      summary: What to pack for a trip, slot by slot, and what is short
+      description: |
+        Packs clean items for the trip (WR-078, `PackTrip.pack` with the standard combination rule): the seasons the
+        trip's temperatures cover, one slot per item type the trip needs (in the type's enum order; a type needing
+        none is left out) with the items chosen for it, and a shortage for every slot that has fewer clean items that
+        suit the trip than it needs. Only CLEAN items are ever chosen. A plan changes nothing: no status changes
+        (WR-089). Temperatures are whole degrees Celsius for the whole trip.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TripRequest' }
+      responses:
+        '200':
+          description: The packing plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripPlan' }
+        '400':
+          description: The body is missing or not JSON, or a field is absent, of the wrong type or out of range (the message names it), or minTemp is above maxTemp
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /stats/cost-per-wear:
     get:
       operationId: costPerWear
@@ -1298,6 +1324,56 @@ components:
       properties:
         type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
         item: { $ref: '#/components/schemas/ItemWear' }
+    Season:
+      type: string
+      enum: [WINTER, SPRING, SUMMER, AUTUMN]
+    TripRequest:
+      type: object
+      additionalProperties: false
+      required: [days, minTemp, maxTemp, laundry]
+      properties:
+        days: { type: integer, minimum: 1, maximum: 60 }
+        minTemp: { type: integer, minimum: -50, maximum: 50, description: Lowest whole degrees Celsius of the trip; not above maxTemp. }
+        maxTemp: { type: integer, minimum: -50, maximum: 50, description: Highest whole degrees Celsius of the trip. }
+        laundry: { type: boolean, description: Whether laundry is possible on the way. }
+    TripPlan:
+      type: object
+      additionalProperties: false
+      required: [seasons, slots, shortages]
+      properties:
+        seasons:
+          type: array
+          uniqueItems: true
+          description: The seasons the trip's temperatures cover, in the order WINTER, SPRING, SUMMER, AUTUMN.
+          items: { $ref: '#/components/schemas/Season' }
+        slots:
+          type: array
+          description: One per item type the trip needs, in the type's enum order.
+          items: { $ref: '#/components/schemas/TripSlot' }
+        shortages:
+          type: array
+          description: The slots with fewer suitable clean items than needed, in the type's enum order.
+          items: { $ref: '#/components/schemas/TripShortage' }
+    TripSlot:
+      type: object
+      additionalProperties: false
+      required: [type, needed, items]
+      properties:
+        type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        needed: { type: integer, minimum: 1 }
+        items:
+          type: array
+          description: The clean items chosen, at most `needed`.
+          items: { $ref: '#/components/schemas/Item' }
+    TripShortage:
+      type: object
+      additionalProperties: false
+      required: [type, needed, found, message]
+      properties:
+        type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        needed: { type: integer, minimum: 1 }
+        found: { type: integer, minimum: 0 }
+        message: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
     CostPerWear:
       type: object
       additionalProperties: false

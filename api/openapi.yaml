@@ -592,6 +592,32 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /stats/cost-per-wear:
+    get:
+      operationId: costPerWear
+      summary: What each item cost per time worn, up to a day
+      description: |
+        Every item of the catalogue, in catalogue order and of every status, with its price, the number of distinct
+        days up to `to` it was worn on (WR-073, no lower bound) and the price divided by that number, rounded half up
+        to whole tenge (WR-067). `perWear` is null when the price is unknown or the item was never worn; `tenge` is
+        null when no price was ever set (unknown, never 0). `to` defaults to the server's today (Asia/Almaty).
+      parameters:
+        - name: to
+          in: query
+          required: false
+          description: Last day counted, YYYY-MM-DD. Absent means the server's today.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: One entry per item, in catalogue order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostPerWear' }
+        '400':
+          description: to is not a real YYYY-MM-DD day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -1143,6 +1169,34 @@ components:
       properties:
         type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
         item: { $ref: '#/components/schemas/ItemWear' }
+    CostPerWear:
+      type: object
+      additionalProperties: false
+      required: [to, items]
+      properties:
+        to: { type: string, format: date, description: The last day counted. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemCostPerWear' }
+    ItemCostPerWear:
+      type: object
+      additionalProperties: false
+      required: [itemId, tenge, timesWorn, perWear]
+      properties:
+        itemId: { type: string, minLength: 1 }
+        tenge:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          maximum: 100000000
+          description: The item's price in whole tenge (₸); null when no price was ever set.
+        timesWorn: { type: integer, minimum: 0, description: Distinct days up to `to` the item was worn on. }
+        perWear:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          maximum: 100000000
+          description: tenge / timesWorn rounded half up, whole tenge; null when the price is unknown or never worn.
     Error:
       type: object
       additionalProperties: false

@@ -627,3 +627,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (n % 10, n % 100), not taken from `Intl.PluralRules`, whose availability in the phone runtime (Hermes) is not
   guaranteed. A count above `Number.MAX_SAFE_INTEGER` throws like a fractional one. Undo: replace `plural` with
   `new Intl.PluralRules('ru').select(n)` once the runtime is known to have it.
+- **WR-101, `next` in the fixture items**: each fixture carries `next` written out literally, as
+  `ItemStatus.next()` answers today (clean → wash, repair, trip; wash → clean, repair; repair and trip → clean,
+  wash), not computed by a client helper, so the status rule is not repeated in client code. If the server rule
+  changes, the fixtures only show an old answer; nothing in the client decides from them. Undo: edit the list.

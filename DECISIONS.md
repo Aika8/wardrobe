@@ -566,6 +566,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   by `@InitBinder` in `StrictQuery`, not the `Converter` the task named — when a converter throws, Spring's binder
   falls back to its default `CustomBooleanEditor`, which accepts `yes`/`on`/`1`, so a converter changed nothing (the
   new test stayed red with it). Undo: delete `StrictQuery.java`.
+- WR-084: `GET /stats/forgotten` reads `days` as a string: digits with an optional minus sign, else 400; the
+  "not negative" rule stays `WearStats.forgotten`'s own (its refusal becomes `BAD_REQUEST`), a number past `int` is
+  400. Not taken: Spring's `Integer` binding (its type-mismatch 400 would need an advice outside the task's paths).
+  Forgotten counts every wear up to `to` (no lower bound). `TypeMostWorn.type` repeats `Item.type`'s enum inline (the
+  contract has no shared `ItemType` schema; extracting one would touch `Item`). The 400 handler lives in
+  `WearHighlightsController`, as in WR-083; `ItemWear` is mapped by WR-083's `WearStatsController.ItemWearView`.
+  Undo in `WearHighlightsController`.
+- WR-087: "changes oldest first" in `GET /items/{id}/history` is the order the history recorded them (the order
+  `StatusTimeline.since` reads), not a re-sort by day — with one server clock both agree; a sort would only differ if
+  the clock jumped back, and then `since` and the list would disagree. A blank id is 400, as on `/items/{id}/matches`.
+  Undo: sort `changes` by `on` in `StatusHistoryController`.
 - WR-086: `GET /stats/cost-per-wear` names each item by `itemId` only (not the full `Item` as `/stats/wear` does) —
   the task's shape; the client joins with `/items`. `tenge` is always present, `null` when no price was set, so the
   client can tell "no price" from "never worn" (`perWear` is null for both). A bad `to` is 400 `BAD_REQUEST` through

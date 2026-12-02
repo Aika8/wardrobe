@@ -635,3 +635,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ItemStatus.next()` answers today (clean → wash, repair, trip; wash → clean, repair; repair and trip → clean,
   wash), not computed by a client helper, so the status rule is not repeated in client code. If the server rule
   changes, the fixtures only show an old answer; nothing in the client decides from them. Undo: edit the list.
+- **WR-104, which builder tab a dress belongs to** (`client/src/tabs.ts`, `TAB_OF_TYPE`): the mockup «Конструктор
+  образа» has tabs «Все · Верх · Низ · Верхняя · Обувь · Аксессуары» and no dress tab, so DRESS is shown under
+  «Верх»; an unknown type is shown only under «Все». Not taken: a separate «Платья» tab (changes the look, which is
+  Aika's) or «Низ» (a dress is usually picked first, as a top is). Undo: change the DRESS line of `TAB_OF_TYPE` (or
+  add a tab to `TABS`) and the DRESS test in `client/test/tabs.test.mjs`.

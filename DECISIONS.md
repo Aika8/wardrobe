@@ -577,6 +577,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `StatusTimeline.since` reads), not a re-sort by day — with one server clock both agree; a sort would only differ if
   the clock jumped back, and then `since` and the list would disagree. A blank id is 400, as on `/items/{id}/matches`.
   Undo: sort `changes` by `on` in `StatusHistoryController`.
+- WR-086: `GET /stats/cost-per-wear` names each item by `itemId` only (not the full `Item` as `/stats/wear` does) —
+  the task's shape; the client joins with `/items`. `tenge` is always present, `null` when no price was set, so the
+  client can tell "no price" from "never worn" (`perWear` is null for both). A bad `to` is 400 `BAD_REQUEST` through
+  `StatusController.BadRequest` (the `ApiErrors` advice), not a new handler. Only `to` is taken; no `from` (the task
+  counts all wears up to `to`). Undo: `web/CostPerWearController` and the two schemas in `api/openapi.yaml`.
 - WR-089: `POST /trips/plan` requires all four fields, `laundry` included (no default `false`): requiring is the
   stricter choice and relaxing it later breaks no client. Fields are read untyped, as in `POST /outfits/fit`, so
   `2.5`, `"4"` or a missing field is a 400 naming it instead of being coerced. The rule is the injected

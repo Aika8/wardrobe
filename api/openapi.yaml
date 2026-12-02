@@ -530,6 +530,43 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /stats/stuck:
+    get:
+      operationId: stuckItems
+      summary: Items that have been in one status (the wash, by default) for at least N days
+      description: |
+        Items now in `status` for at least `days` days as of `asOf` (WR-088, over WR-074). `known` holds the items
+        whose start the status history shows, longest first (ties in catalogue order), with that day and the days
+        from it to `asOf`. `sinceUnknown` holds the items now in `status` whose start the history does not show (for
+        example a seed item never changed through the app, or a change dated after `asOf`), in catalogue order; their
+        start is never guessed. `asOf` defaults to the server's today (Asia/Almaty).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: The status asked about. Absent means IN_WASH.
+          schema: { $ref: '#/components/schemas/ItemStatus' }
+        - name: days
+          in: query
+          required: false
+          description: At least this many whole days in the status; 0 lists every known item in it.
+          schema: { type: integer, minimum: 0, default: 3 }
+        - name: asOf
+          in: query
+          required: false
+          description: The day asked about, YYYY-MM-DD. Absent means the server's today.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The known and the since-unknown items in the status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stuck' }
+        '400':
+          description: status is not one of the four, days is not a whole number of at least 0, or asOf is not a real YYYY-MM-DD day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -1055,6 +1092,30 @@ components:
           type: [integer, 'null']
           minimum: 0
           description: Days from lastWorn to the period's end; null if never worn in the period.
+    Stuck:
+      type: object
+      additionalProperties: false
+      required: [status, days, asOf, known, sinceUnknown]
+      properties:
+        status: { $ref: '#/components/schemas/ItemStatus' }
+        days: { type: integer, minimum: 0, description: The minimum asked for. }
+        asOf: { type: string, format: date, description: The day asked about. }
+        known:
+          type: array
+          description: Items whose start is known and at least days before asOf, longest first.
+          items: { $ref: '#/components/schemas/StuckItem' }
+        sinceUnknown:
+          type: array
+          description: Items now in the status whose start the history does not show, in catalogue order.
+          items: { $ref: '#/components/schemas/Item' }
+    StuckItem:
+      type: object
+      additionalProperties: false
+      required: [item, since, days]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        since: { type: string, format: date, description: The day the item entered the status. }
+        days: { type: integer, minimum: 0, description: Days from since to asOf. }
     Error:
       type: object
       additionalProperties: false

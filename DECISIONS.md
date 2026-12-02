@@ -605,6 +605,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   listing one id twice is refused in the controller (400) before the map is built, since the domain's map cannot see
   the duplicate. `CorsConfig` is unchanged: POST was already allowed (WR-089); `TripMovesCorsTest` pins it for both
   paths. Undo in `web/TripErrors` and `web/TripMovesController`.
+- **WR-097, the text filter of `ItemQuery`**: the text is trimmed, lower-cased with `Locale.ROOT`, «ё» read as «е»
+  on both sides, split on whitespace (any Unicode white space, the no-break space U+00A0 and em space included — text pasted from
+  messengers carries them); an item matches when **every** word is a substring of its name (so
+  «темно синие» finds «Тёмно-синие брюки», "SHIRT" finds "Striped T-shirt"). Null text, or text made only of such spaces, does not filter.
+  Not taken: any-word matching (more results, less precise), word-prefix matching (misses "shirt" in "T-shirt"),
+  fuzzy matching or transliteration (the task excludes them). Null sets are read as empty (no filter). Undo:
+  `ItemQuery.textMatches` and `normalise`.
 - WR-092, `POST /buy/check` (`ShouldBuyController`): in `outfitExamples` the candidate keeps its slot and appears
   as the id `candidate:new` (`Candidate.ID`), so the client sees where it sits; not taken: dropping it (the client
   would have to guess the slot). Seasons named twice are a 400, as the contract's `uniqueItems` says; not taken:

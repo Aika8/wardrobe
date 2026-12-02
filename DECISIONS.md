@@ -600,3 +600,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   listing one id twice is refused in the controller (400) before the map is built, since the domain's map cannot see
   the duplicate. `CorsConfig` is unchanged: POST was already allowed (WR-089); `TripMovesCorsTest` pins it for both
   paths. Undo in `web/TripErrors` and `web/TripMovesController`.
+- **WR-096, transliteration for readable ids** (`wardrobe.domain.Slugs`): one simple table in the class — Russian
+  Cyrillic (ж→zh, х→kh, ц→ts, щ→shch, й/ы→y, ъ/ь dropped, ё→e) plus the Kazakh letters (ә→a, ғ→g, қ→k, ң→n, ө→o,
+  ұ/ү→u, һ→h, і→i), lower-cased with `Locale.ROOT`. Latin letters with accents (`é`) and every other alphabet are
+  not transliterated: they become a hyphen like punctuation (`café` → `caf`). Not taken: a standard (GOST/ISO 9,
+  BGN; they need diacritics or `java.text.Normalizer`, which the domain may not use). Undo: edit the table.

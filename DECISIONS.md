@@ -627,6 +627,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (n % 10, n % 100), not taken from `Intl.PluralRules`, whose availability in the phone runtime (Hermes) is not
   guaranteed. A count above `Number.MAX_SAFE_INTEGER` throws like a fractional one. Undo: replace `plural` with
   `new Intl.PluralRules('ru').select(n)` once the runtime is known to have it.
+- **WR-102, a 2xx answer whose body is not JSON** (`client/src/api/http.ts`). The task names 2xx JSON, 2xx empty
+  and 204 only; any other 2xx body throws `ApiError` with the answer's status and code `BAD_JSON`, so a screen
+  shows one error path. Not taken: returning the raw text (callers would each have to check its type) or `undefined`
+  (would hide a broken server). Also: `ApiError`'s message for a network failure includes the reason fetch gave.
 - **WR-101, `next` in the fixture items**: each fixture carries `next` written out literally, as
   `ItemStatus.next()` answers today (clean → wash, repair, trip; wash → clean, repair; repair and trip → clean,
   wash), not computed by a client helper, so the status rule is not repeated in client code. If the server rule

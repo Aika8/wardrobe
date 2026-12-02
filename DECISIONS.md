@@ -623,6 +623,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   ұ/ү→u, һ→h, і→i), lower-cased with `Locale.ROOT`. Latin letters with accents (`é`) and every other alphabet are
   not transliterated: they become a hyphen like punctuation (`café` → `caf`). Not taken: a standard (GOST/ISO 9,
   BGN; they need diacritics or `java.text.Normalizer`, which the domain may not use). Undo: edit the table.
+- **WR-102, a 2xx answer whose body is not JSON** (`client/src/api/http.ts`). The task names 2xx JSON, 2xx empty
+  and 204 only; any other 2xx body throws `ApiError` with the answer's status and code `BAD_JSON`, so a screen
+  shows one error path. Not taken: returning the raw text (callers would each have to check its type) or `undefined`
+  (would hide a broken server). Also: `ApiError`'s message for a network failure includes the reason fetch gave.
 - **WR-101, `next` in the fixture items**: each fixture carries `next` written out literally, as
   `ItemStatus.next()` answers today (clean → wash, repair, trip; wash → clean, repair; repair and trip → clean,
   wash), not computed by a client helper, so the status rule is not repeated in client code. If the server rule

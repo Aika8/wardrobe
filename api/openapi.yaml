@@ -92,6 +92,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /items/{id}/history:
+    get:
+      operationId: statusHistory
+      summary: The item's status changes and since when it is in its status
+      description: |
+        Every status change of this item recorded by the server since it started (domain `StatusHistory`), oldest first
+        (the order recorded), each dated by the server's date (Almaty) at the moment of the change. `since` is the day
+        of the last change when that change led to the item's current status (domain `StatusTimeline.since`); otherwise,
+        e.g. for a seed item never changed, it is null: unknown, never guessed. A refused change is not recorded.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The item, since when it is in its status, and its changes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatusHistory' }
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /items/{id}/price:
     get:
       operationId: itemPrice
@@ -643,6 +673,28 @@ components:
       required: [status]
       properties:
         status: { $ref: '#/components/schemas/ItemStatus' }
+    StatusHistory:
+      type: object
+      additionalProperties: false
+      required: [item, since, changes]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        since:
+          type: [string, 'null']
+          format: date
+          description: The day the item entered its current status; null when the history does not show it.
+        changes:
+          type: array
+          description: The item's status changes, oldest first.
+          items: { $ref: '#/components/schemas/StatusHistoryChange' }
+    StatusHistoryChange:
+      type: object
+      additionalProperties: false
+      required: [from, to, 'on']
+      properties:
+        from: { $ref: '#/components/schemas/ItemStatus' }
+        to: { $ref: '#/components/schemas/ItemStatus' }
+        'on': { type: string, format: date, description: "The server's date (Almaty) when the change was made." }
     Match:
       type: object
       additionalProperties: false

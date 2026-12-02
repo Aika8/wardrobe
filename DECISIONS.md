@@ -573,3 +573,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   contract has no shared `ItemType` schema; extracting one would touch `Item`). The 400 handler lives in
   `WearHighlightsController`, as in WR-083; `ItemWear` is mapped by WR-083's `WearStatsController.ItemWearView`.
   Undo in `WearHighlightsController`.
+- WR-087: "changes oldest first" in `GET /items/{id}/history` is the order the history recorded them (the order
+  `StatusTimeline.since` reads), not a re-sort by day — with one server clock both agree; a sort would only differ if
+  the clock jumped back, and then `since` and the list would disagree. A blank id is 400, as on `/items/{id}/matches`.
+  Undo: sort `changes` by `on` in `StatusHistoryController`.

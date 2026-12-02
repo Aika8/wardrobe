@@ -3887,3 +3887,130 @@ Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December
 Why: `domain/src/main/java/wardrobe/domain/Slugs.java:58` — a combining mark (U+0300–U+036F) is treated as "other character" and becomes a hyphen, so the same name pasted in decomposed form (NFD, common when text is copied from some apps) gives a different, broken id: `йогурт` → `i-ogurt` instead of `yogurt`; `İstanbul` → `i-stanbul`. Ids are still valid and stable, only less readable and not equal to the precomposed spelling. Found by WR-096, reviewer, 2026-12-02.
 
 In `Slugs.slug`, skip combining marks U+0300–U+036F instead of turning them into a hyphen (plain Java, no `java.text.Normalizer` — ArchUnit forbids it in the domain). Special case the two Cyrillic letters that carry a mark in the table: `и` followed by U+0306 → `y` (й), `е` followed by U+0308 → `e` (ё; skipping already does this). Add tests for the decomposed spellings above next to the precomposed ones. Write the choice in `DECISIONS.md` under «Backlog run (December 2026)».
+
+### AUTO-20261202-1 — Every copy of an item enum in the contract is the Java enum
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractEnumCopiesTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractEnumCopiesTest'`
+- expect: green on the current code; the failure message names the schema/line and both lists; a second test method feeds the extractor a small inline YAML with a wrong copy (`[TOP, BOTTOM]`) and shows it is reported
+- source: docs/backlog/proposals/2026-12-02-analyst.md#1
+- added: 2026-12-02
+
+Why: `ContractEnumsTest` (WR-098) checks only the enums inside schema `Item` (`api/openapi.yaml:846-860`), but the contract repeats `ItemType` inline in eight more places (`:930`, `:1036`, `:1228`, `:1368`, `:1405`, `:1416`, `:1461`, `:1472`), `Season` (`:1142`, `:1370-1372`), `Formality` (`:1111-1113`), `ItemStatus` (`:867-869`) and the colour/pattern/fabric lists of `BuyCandidate` (`:1475-1477`, the Item lists minus `UNKNOWN`); DECISIONS.md (WR-084) says these copies were made on purpose because there is no shared schema. A value added to a Java enum and to `Item` only passes WR-098's test while `/stats/most-worn`, `/wardrobe/gaps` or `/buy/check` answer a value their own schema forbids
+
+New test only (do not edit `ContractEnumsTest`; you may copy its way of reading `openapi.yaml` from the test
+classpath as text). Collect every `enum: [ … ]` list in the file (a list may span lines, as at `:1073-1074`). Then:
+every list that contains `TOP` equals `ItemType.values()` in order; every list that contains `WINTER` equals
+`Season.values()`; every list that contains `SMART_CASUAL` equals `Formality.values()`; every list that contains
+`IN_REPAIR` equals `ItemStatus.values()`; every list that contains `NAVY` equals `Colour.values()` either whole or
+without `UNKNOWN`; the same for `PRINTED` (`Pattern`) and `SYNTHETIC` (`Fabric`). Also: the `TripReturnLine.status`
+list (`:1560`) equals `ItemStatus.ON_TRIP.next()` in enum order (so which return statuses the contract allows is the
+domain's table). Name each matched list by its line number in the failure message. If a rule fails on merged
+code, do not weaken it: park with the line named.
+
+### AUTO-20261202-2 — The contract's verdict and answer codes are the Java enums
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractCodesTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractCodesTest'`
+- expect: green on the current code; one assertion per pair below, the failure message names the schema property and both lists
+- source: docs/backlog/proposals/2026-12-02-analyst.md#2
+- added: 2026-12-02
+
+Why: the client words these codes itself (CLAUDE.md: the server decides, the client shows the answer; `client/src/why.ts` maps reason codes to Russian), so a code the Java enum gains without the contract reaches the client unannounced. Pinned today only for the suggestion checks (`SuggestionsApiTest.java:243-256`); not pinned: `WhyLine.code` = `ReasonCode` (`api/openapi.yaml:1073-1074`, 16 values incl. `UNCODED`), `WhyLine.rule` = `WhyLine.Rule` (`:1069`; `OutfitCheckApiTest.java:84` only counts lines), `BuyCheck.answer` = `BuyVerdict.Answer` (`:1489`) and `BuyReason.code` = `BuyVerdict.BuyReason.Code` (`:1524`, both new in WR-092), `ScoreLine.criterion` = `RankCriterion` (`:1174`), `FitNote.kind`/`part` = `FitNote.Kind`/`Part` (`:1028-1029`), `WeatherNeeds.band` = `WeatherBand` (`:1137`), `WeatherNeeds.outerwear` = `Outerwear` (`:1143`)
+
+New plain JUnit test (no Spring context needed): read `openapi.yaml` from the test classpath as text, as
+`ContractEnumsTest` does; for each schema/property pair above take the first `enum: [ … ]` inside that property's
+block (bounded to the block, as WR-098 did, and allowing a list that spans lines) and compare with the Java enum's
+`values()` names, in order. Do not edit existing tests or main code. If a pair differs on merged code, park with
+the pair named.
+
+### AUTO-20261202-3 — The contract's numeric bounds are the domain's constants
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractBoundsTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractBoundsTest'`
+- expect: green on the current code; each bound is asserted against its named constant, the failure message names the contract line and the constant
+- source: docs/backlog/proposals/2026-12-02-analyst.md#3
+- added: 2026-12-02
+
+Why: each limit is written twice — once as a Java constant, once as a number in `api/openapi.yaml` — and nothing compares them: `Weather.MIN_CELSIUS`/`MAX_CELSIUS` vs `:819`, `:825`, `:1128`, `:1136`; `Trip.MIN_DAYS`/`MAX_DAYS`/`MIN_TEMP`/`MAX_TEMP` vs `:1378-1380`; `Price.MAX_TENGE` vs `:1285`, `:1296`, `:1439`, `:1446`; `SuggestRequest.MAX_LIMIT` vs `:802`; the `Measurements` ranges written in prose at `:940-941` vs `Measurements.MIN_*`/`MAX_*`. A change to one side alone makes the server refuse what the contract allows (or the reverse) while every existing test stays green; the two different temperature ranges (see «Decided without Aika») show how easily they diverge
+
+New plain JUnit test: read `openapi.yaml` as text from the test classpath; for each place above, find the
+`minimum:`/`maximum:` of that property (or, for `Measurements`, parse the `name low–high` pairs in its description;
+the dash is U+2013) and assert it equals the constant. Reference the constants by name (`Weather.MIN_CELSIUS`, …),
+never by literal. Do not edit main code or existing tests; if a bound differs on merged code, park with the line
+and the constant named.
+
+### AUTO-20261202-4 — A pair verdict without a reason is refused (intent 01, invariant 8)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/match/Verdict.java`, `domain/src/test/java/wardrobe/domain/match/VerdictReasonTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.match.VerdictReasonTest'`
+- expect: green; `new Verdict(true, "", ReasonCode.NEUTRAL)`, `Verdict.yes("  ")` and `Verdict.no(ReasonCode.STEPS_APART, "")` each throw `IllegalArgumentException` whose message names invariant 8; a non-blank reason still builds; the new test failed before the fix; `make test` stays green
+- source: docs/backlog/proposals/2026-12-02-analyst.md#4
+- added: 2026-12-02
+- priority: bug
+
+Why: intent 01, invariant 8 ("there is no verdict without [a reason]"); every other verdict refuses a blank reason — `WholeVerdict.java:36-37`, `OccasionVerdict.java:23-24`, `RepeatVerdict.java:19-20`, `BuyVerdict.java:16-17,31-32` — but the pair `Verdict` (`domain/src/main/java/wardrobe/domain/match/Verdict.java:11-13`) only refuses null, so `Verdict.yes("")` is a verdict without a reason; the contract's `WhyLine.reason` and `Match.reason` require `minLength: 1` (`api/openapi.yaml:1080`, `:904-906`), so such a verdict would also be an answer the contract forbids
+
+In the compact constructor of `Verdict`, after the null checks, throw `IllegalArgumentException("a pair verdict
+needs a reason (invariant 8)")` when `reason.isBlank()` — the same wording as `WholeVerdict`. Every current caller
+(`ColourRule`, `FormalityRule`, `PatternRule`, `SeasonRule`, `Combination`, `Layers.ANY_PAIR`) passes a non-blank
+text; if `make test` shows one that does not, fix the caller's text, not the check. New test file only.
+
+### AUTO-20261202-5 — One period rule for the wear log
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/wear/Period.java`, `domain/src/test/java/wardrobe/domain/wear/PeriodTest.java`, `domain/src/main/java/wardrobe/domain/wear/WearStats.java`, `app/src/main/java/wardrobe/app/web/WearController.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.wear.PeriodTest' && ./gradlew :app:test --tests 'wardrobe.app.WearApiTest' --tests 'wardrobe.app.WearStatsApiTest' --tests 'wardrobe.app.WearHighlightsApiTest'`
+- expect: green; `WearController` and `WearStats` no longer compare days themselves (`grep -c compareTo app/src/main/java/wardrobe/app/web/WearController.java` prints 0); every existing wear test stays green unchanged
+- source: docs/backlog/proposals/2026-12-02-analyst.md#5
+- added: 2026-12-02
+
+Why: CLAUDE.md "One rule lives in one place": what "in the period" means (both ends inclusive, an absent end is unbounded, a start after the end is refused) is written twice — in `WearStats.of` (`domain/src/main/java/wardrobe/domain/wear/WearStats.java:45-46,58`) and again in the adapter, `WearController.list` (`app/src/main/java/wardrobe/app/web/WearController.java:75-80`), which compares days and refuses a reversed period itself. A later change to one (say, an exclusive end for "last 30 days") would make `GET /wear` and `GET /stats/wear` disagree about the same period
+
+New `record Period(Optional<Day> from, Optional<Day> to)` in `wardrobe.domain.wear` (plain Java): the constructor
+refuses nulls and a `from` after `to` (`IllegalArgumentException`, message "period start X is after its end Y", the
+words `WearStats` uses today); `boolean contains(Day d)` with both ends inclusive and an empty end unbounded. Use it
+in `WearStats.of` (build `new Period(from, Optional.of(to))` and keep its signature and messages) and in
+`WearController.list` (catch the `IllegalArgumentException` and throw the existing
+`StatusController.BadRequest` with the message it sends today, "from X is after to Y", so the 400 body stays as it is). `PeriodTest`: inclusive ends, empty ends, a
+one-day period, a reversed period refused. Do not change the contract or existing tests.
+
+### AUTO-20261202-6 — Record that a trip's temperature range differs from the weather's
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'Trip.MIN_TEMP' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names `Trip.MIN_TEMP`/`MAX_TEMP` (−50…50), `Weather.MIN_CELSIUS`/`MAX_CELSIUS` (−60…60) and `api/openapi.yaml`
+- source: docs/backlog/proposals/2026-12-02-analyst.md#6
+- added: 2026-12-02
+
+Why: `domain/src/main/java/wardrobe/domain/trip/Trip.java:14-15` (−50…50) and `api/openapi.yaml:1379-1380` vs `domain/src/main/java/wardrobe/domain/weather/Weather.java:9-10` and `api/openapi.yaml:819,825` (−60…60): the same quantity, whole degrees Celsius of a day, has two ranges; no DECISIONS bullet (WR-070, WR-089) says it was chosen
+
+Decision (without Aika): both ranges stay as they are; a trip is −50…50 °C, a day's weather −60…60 °C; aligning
+them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken: widening `Trip`
+now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client already sends).
+Undo: delete this bullet when the ranges are aligned.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.
+
+### AUTO-20261202-7 — One "today" for every controller
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/Today.java`, `app/src/test/java/wardrobe/app/TodayBeanTest.java`, `app/src/main/java/wardrobe/app/web/WearController.java`, `app/src/main/java/wardrobe/app/web/CostPerWearController.java`, `app/src/main/java/wardrobe/app/web/WearHighlightsController.java`, `app/src/main/java/wardrobe/app/web/WearStatsController.java`, `app/src/main/java/wardrobe/app/web/StuckController.java`, `app/src/main/java/wardrobe/app/web/TodayController.java`, `app/src/main/java/wardrobe/app/StatusConfig.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.TodayBeanTest' && ! grep -rn 'LocalDate.now(clock)' app/src/main/java --exclude=Today.java`
+- expect: the test is green; the grep prints nothing (only `Today.java` turns the clock into a `Day`); every existing app test stays green unchanged
+- source: docs/backlog/proposals/2026-12-02-analyst.md#7
+- added: 2026-12-02
+
+Why: CLAUDE.md "One rule lives in one place": "today on the server" (WR-077, DECISIONS.md: the local date in Asia/Almaty from the one `Clock` bean) is turned into a `Day` by the same expression `new Day(LocalDate.now(clock).toEpochDay())` seven times (`grep -rn 'LocalDate.now(clock)' app/src/main/java`: `StatusConfig.java:22`, `WearController.java:55`, `CostPerWearController.java:43`, `WearHighlightsController.java:77`, `WearStatsController.java:42`, `TodayController.java:47`, `StuckController.java:48`), and several queued REST tasks will add more; one of them written as `LocalDate.now()` or with another conversion lands a wear on the wrong day
+
+New `@Component` `wardrobe.app.Today` with the `Clock` bean injected and one method `Day day()` returning
+`new Day(LocalDate.now(clock).toEpochDay())`. Replace each of the seven expressions with `today.day()` (inject
+`Today` instead of `Clock` where the clock is used for nothing else; in `StatusConfig` pass `today::day` as the day
+supplier of `ChangeStatus`). Tests that declare their own `@Primary Clock` keep working, because `Today` reads the
+`Clock` bean. `TodayBeanTest` (`@SpringBootTest` with a fixed `@Primary Clock` at 2026-12-01T20:30Z): `today.day()`
+is 2026-12-02 (Almaty is UTC+5). Do not edit existing tests.

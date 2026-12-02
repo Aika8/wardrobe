@@ -594,3 +594,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `CombinationRule` bean (`MatchConfig` → `Combination.standard()`, as every other controller), not a second
   `Combination.standard()` call. A new `Season` schema names the seasons list. Undo: in `TripPlanController` and
   `TripRequest` in `api/openapi.yaml`.
+- AUTO-20261128-1: a repeated item id in an outfit (accessories included) is reported as the existing
+  `OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; AUTO-20261127-2 changes only
+  `OutfitCheck.java` and `OutfitProblem.java`, and its test lives in the new file `OutfitCheckDuplicateTest.java`.
+  Not taken: a new `OutfitProblem.Duplicate` kind (controller and contract change), refusing duplicates when an
+  `Outfit` is built. Undo: delete `OutfitCheckDuplicateTest.java` and revert the AUTO-20261127-2 change.

@@ -588,3 +588,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   REST mapping's exhaustive switch in `OutfitCheckController`, outside the task, would need a new code). Side
   effect: the avatar refuses such an outfit as impossible, as it already did for a top listed twice. Undo in
   `wardrobe.domain.outfit.OutfitCheck#check`.
+- WR-089: `POST /trips/plan` requires all four fields, `laundry` included (no default `false`): requiring is the
+  stricter choice and relaxing it later breaks no client. Fields are read untyped, as in `POST /outfits/fit`, so
+  `2.5`, `"4"` or a missing field is a 400 naming it instead of being coerced. The rule is the injected
+  `CombinationRule` bean (`MatchConfig` → `Combination.standard()`, as every other controller), not a second
+  `Combination.standard()` call. A new `Season` schema names the seasons list. Undo: in `TripPlanController` and
+  `TripRequest` in `api/openapi.yaml`.

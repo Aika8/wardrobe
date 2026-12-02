@@ -681,6 +681,22 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /wardrobe/gaps:
+    get:
+      operationId: wardrobeGaps
+      summary: What the wardrobe lacks to complete an outfit
+      description: |
+        One gap per (slot, formality) where no owned item of that slot goes with owned items of that formality
+        (WR-069, `Gaps.find` over the whole catalogue): a top needs a bottom and shoes, a bottom a top and shoes, a
+        dress shoes. Every owned item counts, whatever its status: a gap is about owning, not about today's laundry.
+        `example` is the first owned item in catalogue order left without that partner. Ordered by formality (least
+        formal first), then slot (enum order). Read-only.
+      responses:
+        '200':
+          description: The gaps, possibly none
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Gaps' }
   /trips/departures:
     post:
       operationId: departOnTrip
@@ -1402,6 +1418,23 @@ components:
           minimum: 0
           maximum: 100000000
           description: tenge / timesWorn rounded half up, whole tenge; null when the price is unknown or never worn.
+    Gaps:
+      type: object
+      additionalProperties: false
+      required: [gaps]
+      properties:
+        gaps:
+          type: array
+          items: { $ref: '#/components/schemas/Gap' }
+    Gap:
+      type: object
+      additionalProperties: false
+      required: [slot, formality, example, message]
+      properties:
+        slot: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        formality: { $ref: '#/components/schemas/Formality' }
+        example: { $ref: '#/components/schemas/Item' }
+        message: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
     TripDeparture:
       type: object
       additionalProperties: false

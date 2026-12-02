@@ -582,3 +582,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   client can tell "no price" from "never worn" (`perWear` is null for both). A bad `to` is 400 `BAD_REQUEST` through
   `StatusController.BadRequest` (the `ApiErrors` advice), not a new handler. Only `to` is taken; no `from` (the task
   counts all wears up to `to`). Undo: `web/CostPerWearController` and the two schemas in `api/openapi.yaml`.
+- AUTO-20261127-2: the same item listed twice in an outfit is reported as `OutfitProblem.TwoOfAKind(type, item,
+  item)` for every type, ACCESSORY included (before, a repeated accessory passed and `AccessoryRule` counted it
+  twice). Its message reads "<name> is listed twice; an outfit has it once". Not taken: a new problem kind (the
+  REST mapping's exhaustive switch in `OutfitCheckController`, outside the task, would need a new code). Side
+  effect: the avatar refuses such an outfit as impossible, as it already did for a top listed twice. Undo in
+  `wardrobe.domain.outfit.OutfitCheck#check`.

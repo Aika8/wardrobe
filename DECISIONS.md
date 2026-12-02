@@ -599,3 +599,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `OutfitCheck.java` and `OutfitProblem.java`, and its test lives in the new file `OutfitCheckDuplicateTest.java`.
   Not taken: a new `OutfitProblem.Duplicate` kind (controller and contract change), refusing duplicates when an
   `Outfit` is built. Undo: delete `OutfitCheckDuplicateTest.java` and revert the AUTO-20261127-2 change.
+- WR-090: `TripErrors` maps `IllegalArgumentException` (from `TripMoves`: no items, an id twice, a return status
+  other than CLEAN/IN_WASH) to 400 `BAD_REQUEST` with the domain's message, scoped to `TripMovesController` only, so
+  which return statuses are allowed stays `ItemStatus.ON_TRIP.next()`'s, not repeated in the controller. A return
+  listing one id twice is refused in the controller (400) before the map is built, since the domain's map cannot see
+  the duplicate. `CorsConfig` is unchanged: POST was already allowed (WR-089); `TripMovesCorsTest` pins it for both
+  paths. Undo in `web/TripErrors` and `web/TripMovesController`.

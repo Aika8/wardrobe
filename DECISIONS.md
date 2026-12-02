@@ -577,3 +577,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `StatusTimeline.since` reads), not a re-sort by day — with one server clock both agree; a sort would only differ if
   the clock jumped back, and then `since` and the list would disagree. A blank id is 400, as on `/items/{id}/matches`.
   Undo: sort `changes` by `on` in `StatusHistoryController`.
+- WR-089: `POST /trips/plan` requires all four fields, `laundry` included (no default `false`): requiring is the
+  stricter choice and relaxing it later breaks no client. Fields are read untyped, as in `POST /outfits/fit`, so
+  `2.5`, `"4"` or a missing field is a 400 naming it instead of being coerced. The rule is the injected
+  `CombinationRule` bean (`MatchConfig` → `Combination.standard()`, as every other controller), not a second
+  `Combination.standard()` call. A new `Season` schema names the seasons list. Undo: in `TripPlanController` and
+  `TripRequest` in `api/openapi.yaml`.

@@ -43,3 +43,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261201-8 ← docs/backlog/proposals/2026-12-01-summary.md#1 «Record that a test the merge gate forbids never parks a task»
 - accepted: AUTO-20261201-9 ← docs/backlog/proposals/2026-12-01-summary.md#2 «Record that the 415 answer is not yet in the contract»
 - accepted: AUTO-20261201-10 ← issue#144#1 «Make readable ids ignore combining accent marks, so decomposed «й», «ё» give the same id»
+
+## 2026-12-02
+- accepted: AUTO-20261202-1 ← docs/backlog/proposals/2026-12-02-analyst.md#1 «Every copy of an item enum in the contract is the Java enum»
+- accepted: AUTO-20261202-2 ← docs/backlog/proposals/2026-12-02-analyst.md#2 «The contract's verdict and answer codes are the Java enums»
+- accepted: AUTO-20261202-3 ← docs/backlog/proposals/2026-12-02-analyst.md#3 «The contract's numeric bounds are the domain's constants»
+- accepted: AUTO-20261202-4 ← docs/backlog/proposals/2026-12-02-analyst.md#4 «A pair verdict without a reason is refused (intent 01, invariant 8)»
+- accepted: AUTO-20261202-5 ← docs/backlog/proposals/2026-12-02-analyst.md#5 «One period rule for the wear log»
+- accepted: AUTO-20261202-6 ← docs/backlog/proposals/2026-12-02-analyst.md#6 «Record that a trip's temperature range differs from the weather's»
+- accepted: AUTO-20261202-7 ← docs/backlog/proposals/2026-12-02-analyst.md#7 «One "today" for every controller»

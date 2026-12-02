@@ -582,3 +582,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   client can tell "no price" from "never worn" (`perWear` is null for both). A bad `to` is 400 `BAD_REQUEST` through
   `StatusController.BadRequest` (the `ApiErrors` advice), not a new handler. Only `to` is taken; no `from` (the task
   counts all wears up to `to`). Undo: `web/CostPerWearController` and the two schemas in `api/openapi.yaml`.
+- WR-090: `TripErrors` maps `IllegalArgumentException` (from `TripMoves`: no items, an id twice, a return status
+  other than CLEAN/IN_WASH) to 400 `BAD_REQUEST` with the domain's message, scoped to `TripMovesController` only, so
+  which return statuses are allowed stays `ItemStatus.ON_TRIP.next()`'s, not repeated in the controller. A return
+  listing one id twice is refused in the controller (400) before the map is built, since the domain's map cannot see
+  the duplicate. `CorsConfig` is unchanged: POST was already allowed (WR-089); `TripMovesCorsTest` pins it for both
+  paths. Undo in `web/TripErrors` and `web/TripMovesController`.

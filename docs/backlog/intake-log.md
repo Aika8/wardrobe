@@ -59,3 +59,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261202-11 ← docs/backlog/proposals/2026-12-02-user.md#4 «An avatar row without fit notes says whether the fit was checked»
 - accepted: AUTO-20261202-12 ← docs/backlog/proposals/2026-12-02-user.md#5 «Pin that three items sharing a season pair by pair pass the SEASON line, and record it»
 - accepted: AUTO-20261202-13 ← docs/backlog/proposals/2026-12-02-user.md#6 «Record that white sneakers with office trousers stay a clash»
+- accepted: AUTO-20261202-14 ← docs/backlog/tech-debt/2026-12-02-WR-105-1.md#1 «Show avatar measurements through units.ts instead of rounding to whole centimetres»

@@ -4130,3 +4130,22 @@ Why: `POST /outfits/check {"items":["white-shirt","navy-trousers","white-sneaker
 Decision (without Aika): keep `FormalityRule` as is; not taken: a softer formality step for SHOES (changes Aika's
 starting rule and `FormalityRuleTest`), retagging the sample sneakers CASUAL (hides the question); undo: delete the
 bullet. Add exactly this one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`; no code changes.
+
+### AUTO-20261202-14 — Show avatar measurements through units.ts instead of rounding to whole centimetres
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/avatar-units.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar-units.test.mjs && npx tsc --noEmit`
+- expect: green; the new test failed before the fix (a 1655 mm height shows «165,5 см», not «166 см»)
+- source: docs/backlog/tech-debt/2026-12-02-WR-105-1.md#1
+- added: 2026-12-02
+- priority: bug
+
+Why: `client/src/avatar/outfit.ts:21` — `measureRows` formats millimetres with its own
+
+  `Math.round(mm / 10)`, a second mm→cm rule beside `mmToCmText` in `client/src/units.ts` (WR-105), and it rounds
+  away the half centimetre a person typed; found by WR-105, executor, 2026-12-02
+
+In `measureRows`, replace the local `cm` helper with `` `${mmToCmText(mm)} см` `` imported from `../units`. Add a
+new test file (do not edit existing tests) checking that 1655 mm shows «165,5 см» and 1650 mm «165 см». If an
+existing avatar test expects a rounded value, say so in the PR rather than changing it.

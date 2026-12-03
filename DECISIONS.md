@@ -640,3 +640,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   «Верх»; an unknown type is shown only under «Все». Not taken: a separate «Платья» tab (changes the look, which is
   Aika's) or «Низ» (a dress is usually picked first, as a top is). Undo: change the DRESS line of `TAB_OF_TYPE` (or
   add a tab to `TABS`) and the DRESS test in `client/test/tabs.test.mjs`.
+- **WR-105, what `cmTextToMm` accepts besides the task's list** (`client/src/units.ts`): the «см» / «cm» suffix is
+  taken in any letter case and with or without a space before it («165СМ», «165 cm»); leading zeros are allowed
+  («0300» → 3000); a separator needs a digit on both sides («,5» and «165,» are refused). Not taken: case-sensitive
+  suffix (refuses what a phone keyboard's auto-capitalisation types) or accepting «,5» (one more shape to explain).
+  Undo: change the `CM_TEXT` regex and the matching cases in `client/test/units.test.mjs`.

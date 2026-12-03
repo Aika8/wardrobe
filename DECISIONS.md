@@ -646,3 +646,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (two words could read two ways). Ambiguous words (jumpsuit, overalls, set, комбинезон, костюм) stay unknown.
   Undo: the paragraph in `docs/cards.md` before WR-114 implements it; the fixtures are append-only, so a new rule
   needs new fixtures next to `03-ankle-boots`.
+- **WR-105, what `cmTextToMm` accepts besides the task's list** (`client/src/units.ts`): the «см» / «cm» suffix is
+  taken in any letter case and with or without a space before it («165СМ», «165 cm»); leading zeros are allowed
+  («0300» → 3000); a separator needs a digit on both sides («,5» and «165,» are refused). Not taken: case-sensitive
+  suffix (refuses what a phone keyboard's auto-capitalisation types) or accepting «,5» (one more shape to explain).
+  Undo: change the `CM_TEXT` regex and the matching cases in `client/test/units.test.mjs`.

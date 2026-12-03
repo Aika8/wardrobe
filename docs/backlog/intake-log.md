@@ -60,3 +60,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261202-12 ← docs/backlog/proposals/2026-12-02-user.md#5 «Pin that three items sharing a season pair by pair pass the SEASON line, and record it»
 - accepted: AUTO-20261202-13 ← docs/backlog/proposals/2026-12-02-user.md#6 «Record that white sneakers with office trousers stay a clash»
 - accepted: AUTO-20261202-14 ← docs/backlog/tech-debt/2026-12-02-WR-105-1.md#1 «Show avatar measurements through units.ts instead of rounding to whole centimetres»
+
+## 2026-12-03
+- accepted: AUTO-20261203-1 ← docs/backlog/proposals/2026-12-03-user.md#1 «Read Russian pattern and formality words in every adjective form, as colours are»
+- accepted: AUTO-20261203-2 ← docs/backlog/proposals/2026-12-03-user.md#2 «Read a card line with a Markdown list marker or bold key»
+- accepted: AUTO-20261203-3 ← docs/backlog/proposals/2026-12-03-user.md#3 «Read American spellings and "smart casual" as the card words»
+- accepted: AUTO-20261203-4 ← docs/backlog/proposals/2026-12-03-user.md#4 «Weather reasons name the item, not only its id»
+- accepted: AUTO-20261203-5 ← docs/backlog/proposals/2026-12-03-user.md#5 «Pin that `missing` lists the alternatives, a top and bottom or a dress, and record it»

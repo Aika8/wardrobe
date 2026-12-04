@@ -1,0 +1,7 @@
+type: skirt
+colour: black
+pattern: plain
+fabric: wool
+seasons: autumn, winter
+formality: business
+name: Black wool pencil skirt

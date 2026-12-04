@@ -1,0 +1,7 @@
+type: jumpsuit
+colour: green
+pattern: plain
+fabric: linen
+seasons: summer
+formality: casual
+name: Green linen jumpsuit

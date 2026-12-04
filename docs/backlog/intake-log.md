@@ -73,3 +73,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261203-9 ← docs/backlog/proposals/2026-12-03-analyst.md#4 «Pin that the server's combination rule bean is the standard set the why lines explain»
 - accepted: AUTO-20261203-10 ← docs/backlog/proposals/2026-12-03-analyst.md#5 «The contract's query defaults are the controllers' constants»
 - accepted: AUTO-20261203-11 ← docs/backlog/proposals/2026-12-03-summary.md#1 «Record that pull_request_target runs fail at startup and merges wait for the sweep»
+
+## 2026-12-04
+- accepted: AUTO-20261204-1 ← docs/backlog/proposals/2026-12-04-user.md#1 «The avatar call throws the client's one ApiError, with the server's code»
+- accepted: AUTO-20261204-2 ← docs/backlog/proposals/2026-12-04-user.md#2 «The avatar screen says which items of its link are not in the wardrobe»
+- accepted: AUTO-20261204-3 ← docs/backlog/proposals/2026-12-04-user.md#3 «Read the client's own words «торжественный» and «джинса» on a card»
+- accepted: AUTO-20261204-4 ← docs/backlog/proposals/2026-12-04-user.md#4 «A why line about an unknown colour names the item»
+- accepted: AUTO-20261204-5 ← docs/backlog/proposals/2026-12-04-user.md#5 «A coat sleeve may be a little longer than a shirt sleeve»

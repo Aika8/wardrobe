@@ -4251,3 +4251,99 @@ alternatives («нужен верх и низ или платье»); not taken:
 `api/openapi.yaml`); undo: delete the test and the bullet. Add this as one bullet to `DECISIONS.md` under
 `## Backlog run (December 2026)`. Change no production code; build the request the way the existing
 `domain/src/test/java/wardrobe/domain/suggest/` tests build theirs.
+
+### AUTO-20261203-6 — Suggestions and "today" judge pairs with the server's one combination rule bean
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/MatchConfig.java`, `app/src/main/java/wardrobe/app/web/SuggestionsController.java`, `app/src/main/java/wardrobe/app/web/TodayController.java`, `app/src/test/java/wardrobe/app/CombinationBeanWiringTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CombinationBeanWiringTest' --tests 'wardrobe.app.SuggestionsApiTest' --tests 'wardrobe.app.TodayApiTest' && ! grep -rn 'Suggest.standard();' app/src/main/java`
+- expect: green; the grep prints nothing (no controller builds its own `Suggest`); the new test, with a `@Primary CombinationRule` that refuses every pair of two different items, gets `GET /outfits/suggestions` with an empty `suggestions` array and at least one rejection with check `PAIRS` — the test failed before the change; every existing test stays green unchanged
+- source: docs/backlog/proposals/2026-12-03-analyst.md#1
+- added: 2026-12-03
+
+Why: `MatchConfig.java:9` says it is "which combination rules the server judges with … built in one place", and `OutfitCheckController`, `OrphansController`, `ShouldBuyController`, `TripPlanController` take that bean; but `SuggestionsController.java:30` and `TodayController.java:32` each build `Suggest.standard()` (`Suggest.java:54`: `new Suggest(Combination.standard())`) and never see the bean. CLAUDE.md "One rule lives in one place": once the bean changes (Aika tunes a rule, or a variant is wired), `/outfits/check` and `/outfits/suggestions` judge the same pair differently
+
+Decision (without Aika): the suggestion controllers take a `Suggest` bean built from the `CombinationRule` bean;
+not taken: leaving `Suggest.standard()` in the controllers; undo: restore the two fields and drop the bean. Add this
+as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `MatchConfig` add `@Bean Suggest suggest(CombinationRule combination) { return new Suggest(combination); }`.
+In `SuggestionsController` and `TodayController` replace the field initialiser with a constructor parameter
+`Suggest suggest` (keep every other parameter and behaviour; update the class Javadoc that names
+`Suggest#standard()`). New test `CombinationBeanWiringTest`: `@SpringBootTest(webEnvironment = RANDOM_PORT)` with a
+nested `@TestConfiguration` declaring a `@Primary CombinationRule` that answers `Verdict.yes(ReasonCode.SAME_ITEM,
+"same item")` when both ids are equal and `Verdict.no("refused by the test rule")` otherwise; call
+`GET /outfits/suggestions` over HTTP and assert the result above. Also assert the context holds exactly one
+`Suggest` bean. If another bean of type `CombinationRule` makes the context ambiguous, name the bean method
+`combination` explicitly and keep `@Primary` only in the test. Do not edit existing tests or `domain/`.
+
+### AUTO-20261203-7 — The client's fixture items offer the moves the server's status table allows
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ClientFixtureStatusTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ClientFixtureStatusTest'`
+- expect: green on the current code; for every fixture line the `next` list equals `ItemStatus.valueOf(status).next()` in enum order, the failure message names the fixture id and both lists; a second test method feeds the reader an inline line with `status: 'IN_WASH', next: ['CLEAN', 'ON_TRIP']` and shows it is reported; the test fails (not passes) when no fixture line is found
+- source: docs/backlog/proposals/2026-12-03-analyst.md#2
+- added: 2026-12-03
+
+Why: `client/src/fixtures/items.ts:9` and on: each fixture writes `next` out by hand (DECISIONS.md, WR-101: "If the server rule changes, the fixtures only show an old answer"), while the one status table is `ItemStatus.next()` (`domain/src/main/java/wardrobe/domain/ItemStatus.java:17-24`) and `ItemView.java:20` sends it in enum order. `client/test/fixtures.test.mjs:62` only checks each value is a status name, so a fixture offering IN_WASH → ON_TRIP passes; queued screens (WR-134 StatusSwitch, WR-139 ItemStrip) read `next` from these fixtures in their tests
+
+Decision (without Aika): keep the literal lists of WR-101 and pin them from the server side; not taken: computing
+`next` in the client (the status rule would live twice); undo: delete the test.
+
+New plain JUnit test (no Spring context): read `../client/src/fixtures/items.ts` relative to the Gradle project
+directory of `app` (`Path.of(System.getProperty("user.dir")).resolve("../client/src/fixtures/items.ts")`, normalised;
+fail with a clear message when the file is missing). With a regex, take every `id: '…'`, `status: '…'` and
+`next: [ … ]` of one fixture object (they sit on one or two lines per object; read the file object by object between
+`{` and `}`, as written) and compare `next` with `ItemStatus.valueOf(status).next()` sorted in enum order. Assert at
+least 20 fixtures were read. Do not edit client files or existing tests. If a fixture differs on merged code, park
+with its id named.
+
+### AUTO-20261203-8 — "Neutral" in the colour families is the colour's own neutral flag
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/buy/ColourFamilyNeutralTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.buy.ColourFamilyNeutralTest'`
+- expect: green on the current code; for every `Colour`: `ColourFamily.of(c)` is `DARK_NEUTRAL` or `LIGHT_NEUTRAL` exactly when `c.neutral()` is true; `UNKNOWN` maps to `ColourFamily.UNKNOWN`; the failure message names the colour, its family and its flag
+- source: docs/backlog/proposals/2026-12-03-analyst.md#3
+- added: 2026-12-03
+
+Why: which colours are neutral is written twice: as the constructor flag of `Colour` (`domain/src/main/java/wardrobe/domain/Colour.java:11-16`, used by `ColourRule` and `AccentRule`) and again as the families of `ColourFamily.of` (`domain/src/main/java/wardrobe/domain/buy/ColourFamily.java:15-16`, used by «стоит ли покупать» to find "something like it"). Both are tables Aika tunes (DECISIONS.md WR-068 and the colour table); if she makes BROWN an accent in `Colour`, «Нужно ли?» still counts brown as a neutral like black. `SimilarTest.java:89-94` only checks every colour has some family
+
+New test file only: loop over `Colour.values()` and assert the equivalence above. Do not change `ColourFamily` or
+`Colour`. If it fails on merged code, park with the colour named.
+
+### AUTO-20261203-9 — Pin that the server's combination rule bean is the standard set the why lines explain
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/CombinationBeanIsStandardTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CombinationBeanIsStandardTest'`
+- expect: green; the `CombinationRule` bean is a `Combination` whose `rules()` have the classes `FormalityRule`, `ColourRule`, `PatternRule`, `SeasonRule`, in that order — the same classes, in order, as `Combination.standard().rules()`; the failure message says that `Explain` (the why lines) only knows the standard set; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-03-analyst.md#4
+- added: 2026-12-03
+
+Why: `POST /outfits/check` answers `ok` from `OutfitCheck` with the bean (`OutfitCheckController.java:87`) and `why` from `Explain.outfit`, which builds `Combination.standard()` itself (`domain/src/main/java/wardrobe/domain/outfit/Explain.java:35`). Nothing ties the two: a different bean gives `ok: false` with every why line ✓ (or the reverse), breaking intent 01 invariant 8 (a verdict comes with its reasons, one per rule)
+
+Decision (without Aika): `Explain` stays bound to the standard set and a test pins the bean to it; not taken: passing
+the bean into `Explain` (needs a `WhyLine.Rule` for a rule it does not know — a contract change); undo: delete the test
+and the bullet. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+New test: `@SpringBootTest` (no web server needed), autowire `CombinationRule`, assert as above, comparing
+`getClass()` lists. Do not edit main code or existing tests.
+
+### AUTO-20261203-10 — The contract's query defaults are the controllers' constants
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/web/ContractDefaultsTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.web.ContractDefaultsTest'`
+- expect: green on the current code; one assertion per default below, each against the constant by name (never a literal), the failure message names the contract line and the constant
+- source: docs/backlog/proposals/2026-12-03-analyst.md#5
+- added: 2026-12-03
+
+Why: each default is written twice — once as a constant in a controller, once in `api/openapi.yaml` — and the queued bounds test (AUTO-20261202-3) compares only `minimum`/`maximum`: `SuggestionsController.DEFAULT_LIMIT` (`SuggestionsController.java:27`) vs `default: 10` (`api/openapi.yaml:802`); `WearHighlightsController.DEFAULT_DAYS` (`:31`) vs `default: 30` (`:584`); `StuckController.DEFAULT_DAYS` (`:31`) vs `default: 3` (`:553`, `/stats/stuck`); `StuckController.DEFAULT_STATUS` (`:30`) vs the prose "Absent means IN_WASH" (`:547`). A change to one side makes the client (which reads the contract) and the server disagree about what an absent parameter means, while every test stays green
+
+New plain JUnit test in package `wardrobe.app.web` (the constants are package-private): read `openapi.yaml` from the
+test classpath as text, as `ContractEnumsTest` does; for each parameter find its block (the `Limit` parameter under
+`components.parameters`; `days` under `/stats/forgotten` and under `/stats/stuck`; `status` under `/stats/stuck`) and compare its `default:` (or, for `status`, the word after "Absent means") with the constant.
+Do not edit main code or existing tests; if a default differs on merged code, park with the line and the constant
+named.

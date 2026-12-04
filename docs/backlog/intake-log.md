@@ -67,3 +67,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261203-3 ← docs/backlog/proposals/2026-12-03-user.md#3 «Read American spellings and "smart casual" as the card words»
 - accepted: AUTO-20261203-4 ← docs/backlog/proposals/2026-12-03-user.md#4 «Weather reasons name the item, not only its id»
 - accepted: AUTO-20261203-5 ← docs/backlog/proposals/2026-12-03-user.md#5 «Pin that `missing` lists the alternatives, a top and bottom or a dress, and record it»
+- accepted: AUTO-20261203-6 ← docs/backlog/proposals/2026-12-03-analyst.md#1 «Suggestions and "today" judge pairs with the server's one combination rule bean»
+- accepted: AUTO-20261203-7 ← docs/backlog/proposals/2026-12-03-analyst.md#2 «The client's fixture items offer the moves the server's status table allows»
+- accepted: AUTO-20261203-8 ← docs/backlog/proposals/2026-12-03-analyst.md#3 «"Neutral" in the colour families is the colour's own neutral flag»
+- accepted: AUTO-20261203-9 ← docs/backlog/proposals/2026-12-03-analyst.md#4 «Pin that the server's combination rule bean is the standard set the why lines explain»
+- accepted: AUTO-20261203-10 ← docs/backlog/proposals/2026-12-03-analyst.md#5 «The contract's query defaults are the controllers' constants»

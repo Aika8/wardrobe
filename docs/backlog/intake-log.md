@@ -72,3 +72,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261203-8 ← docs/backlog/proposals/2026-12-03-analyst.md#3 «"Neutral" in the colour families is the colour's own neutral flag»
 - accepted: AUTO-20261203-9 ← docs/backlog/proposals/2026-12-03-analyst.md#4 «Pin that the server's combination rule bean is the standard set the why lines explain»
 - accepted: AUTO-20261203-10 ← docs/backlog/proposals/2026-12-03-analyst.md#5 «The contract's query defaults are the controllers' constants»
+- accepted: AUTO-20261203-11 ← docs/backlog/proposals/2026-12-03-summary.md#1 «Record that pull_request_target runs fail at startup and merges wait for the sweep»

@@ -4347,3 +4347,23 @@ test classpath as text, as `ContractEnumsTest` does; for each parameter find its
 `components.parameters`; `days` under `/stats/forgotten` and under `/stats/stuck`; `status` under `/stats/stuck`) and compare its `default:` (or, for `status`, the word after "Absent means") with the constant.
 Do not edit main code or existing tests; if a default differs on merged code, park with the line and the constant
 named.
+
+### AUTO-20261203-11 — Record that pull_request_target runs fail at startup and merges wait for the sweep
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'startup_failure' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names `pull_request_target`, `startup_failure`, 2026-12-02 22:59 UTC and PRs #157, #158, #159
+- source: docs/backlog/proposals/2026-12-03-summary.md#1
+- added: 2026-12-03
+
+Why: GitHub Actions runs of `automerge` with event `pull_request_target` — every one since 2026-12-02 22:59 UTC is `startup_failure` (run 47179929799 and six before it); the 2026-12-03 sweeps at 18:07 UTC left #157, #158, #159 open and `backlog.py plan` answered `WIP-LIMIT`
+
+Decision (without Aika): the `pull_request_target` workflows (`automerge`, `scrub-attribution`) fail at startup since
+2026-12-02 22:59 UTC while `automerge.yml` is unchanged; nothing in the repository changes for it — agent PRs merge
+in the sweeps started by CI on `main` and by the cron, so a passed review can wait hours (PRs #157, #158, #159 on
+2026-12-03); the cause is in repository or account Actions settings and is Aika's to check after the trip. Not
+taken: editing `.github/workflows/automerge.yml` (protected); a new scheduled sweep workflow (protected, Actions
+minutes). Undo: delete this bullet when `pull_request_target` runs start again.
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.

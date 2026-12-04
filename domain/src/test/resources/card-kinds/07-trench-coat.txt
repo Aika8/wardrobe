@@ -1,0 +1,7 @@
+type: Trench
+colour: beige
+pattern: plain
+fabric: cotton
+seasons: spring, autumn
+formality: smart_casual
+name: Beige trench coat

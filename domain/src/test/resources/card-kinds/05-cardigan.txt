@@ -1,0 +1,7 @@
+type: Cardigan
+colour: beige
+pattern: plain
+fabric: knit
+seasons: spring, autumn
+formality: smart_casual
+name: Beige knit cardigan

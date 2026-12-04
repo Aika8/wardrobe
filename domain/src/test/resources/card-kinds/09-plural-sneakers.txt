@@ -1,0 +1,7 @@
+type: sneakers
+colour: white
+pattern: plain
+fabric: synthetic
+seasons: summer, spring
+formality: sport
+name: White running sneakers

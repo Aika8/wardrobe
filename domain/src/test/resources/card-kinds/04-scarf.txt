@@ -1,0 +1,7 @@
+type: scarf
+colour: red
+pattern: checked
+fabric: wool
+seasons: winter
+formality: casual
+name: Red checked scarf

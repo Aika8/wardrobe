@@ -1,0 +1,7 @@
+type: худи
+colour: grey
+pattern: plain
+fabric: knit
+seasons: spring, autumn
+formality: sport
+name: Серое худи

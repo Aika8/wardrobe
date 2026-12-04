@@ -4028,3 +4028,226 @@ is 2026-12-02 (Almaty is UTC+5). Do not edit existing tests.
 Why: `client/src/api/http.ts:71` — `await r.text()` on a 2xx answer is outside any try, so a connection dropped while the body is read rejects with a plain `Error`/`TypeError`, not `ApiError`; a screen that branches on `instanceof ApiError` / `code` would miss it, breaking the "every screen sees the same `ApiError`" promise of WR-102. (The error-path read in `toApiError` is already guarded.) Found by WR-102, reviewer (dim=deep), 2026-12-02
 
 In `request`, wrap the success-path `await r.text()` in try/catch and throw `new ApiError(0, 'NETWORK', ...)` (the same code as a rejected fetch: the server's answer was not fully received). Keep `BAD_JSON` for a body that was read but is not JSON. Add the test above.
+
+### AUTO-20261202-8 — An outfit with an item that is not in the wardrobe says where it is, not "not clean"
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/outfit/OutfitProblem.java`, `domain/src/test/java/wardrobe/domain/outfit/NotCleanMessageTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.NotCleanMessageTest' && ./gradlew :domain:test --tests 'wardrobe.domain.outfit.*' && ./gradlew :app:test --tests 'wardrobe.app.OutfitCheckApiTest'`
+- expect: green; `new OutfitProblem.NotClean(item).message()` is exactly `<name> is in the wash` (IN_WASH), `<name> is in repair` (IN_REPAIR), `<name> is away on a trip` (ON_TRIP); the text contains neither `not clean` nor an enum name
+- source: docs/backlog/proposals/2026-12-02-user.md#1
+- added: 2026-12-02
+
+Why: `POST /outfits/check {"items":["white-shirt","beige-coat"]}` answered `"Beige coat is not clean (IN_REPAIR)"`, and with the green dress `"Green dress is not clean (ON_TRIP)"`. A coat at the tailor is not dirty; a person reads that the wardrobe thinks it needs washing. Text built in `OutfitProblem.java:20` (`NotClean.message()`), also used by `Explain`'s CLEAN line
+
+Change only `NotClean.message()`: a `switch` on `item.status()` giving the three sentences above; for CLEAN (cannot
+happen: `OutfitCheck` adds `NotClean` only for an item not available) keep a plain `<name> is not available`.
+Keep the record, its name, the problem code `NOT_CLEAN` and the order of problems as they are. No test pins the old
+text (`grep -rn "is not clean (" */src/test` finds none on 2 December). New test file only; build items the way
+`OutfitCheckTest` does. Run `make test`.
+
+### AUTO-20261202-9 — A coat has room for the clothes under it; a straight top is not "too loose at the waist"
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Fit.java`, `domain/src/test/java/wardrobe/domain/avatar/FitLayerTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && ./gradlew :app:test --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; with `TestFigures.MEDIUM` (chest 920, waist 740): OUTERWEAR chest 1100 and sleeve 570 → no note (today `TOO_LOOSE CHEST`); OUTERWEAR chest 1039 → `TOO_TIGHT CHEST`, 1040 → no note, 1200 → no note, 1201 → `TOO_LOOSE CHEST`; TOP waist 1000 → no note (today `TOO_LOOSE WAIST`); TOP waist 759 → `TOO_TIGHT WAIST`; BOTTOM waist 941 → `TOO_LOOSE WAIST` (unchanged); `FitTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-02-user.md#2
+- added: 2026-12-02
+
+Why: dressing the invented figure (chest 880, waist 700) in a coat of chest 1100 / waist 1060 answered `TOO_LOOSE CHEST` and `TOO_LOOSE WAIST` — an ordinary coat worn over a sweater; a T-shirt of chest 960 / waist 940 answered `TOO_LOOSE WAIST` — an ordinary straight tee. `Fit.java` uses one ease table for every type (`MIN_EASE_*`, `MAX_EASE = 200`) and checks TOP/DRESS/OUTERWEAR waist both ways
+
+Decision (without Aika): OUTERWEAR limits shift by a new `public static final int OUTERWEAR_LAYER_EASE = 80` (both
+the minimum and the maximum, every girth); on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only;
+not taken: per-type ease tables, leaving it; undo: set the constant to 0 and remove the waist exemption. Add this as
+one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Keep the existing constants and their values (`FitTest.startingValuesAsWrittenInDecisions` pins them), the order
+of notes, and `relevantParts`. Do not touch `Placement` (its widths use the minimum eases for drawing; a draft whose
+look Aika checks). New test file only; `FitTest` must stay green as is.
+
+### AUTO-20261202-10 — A measurement given in centimetres gets a hint, not just "outside the range"
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Measurements.java`, `domain/src/test/java/wardrobe/domain/avatar/MeasurementsHintTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && ./gradlew :app:test --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; height 165 → message `height: 165 mm is outside 1300–2200 mm; in centimetres? 165 cm is 1650 mm`; waist 70 → `…; in centimetres? 70 cm is 700 mm`; height 1200 (×10 out of range) and height 2300 (too big) → the message as today, no hint; `field()` unchanged; every message still starts with `<field>:` (`MeasurementsTest` stays green)
+- source: docs/backlog/proposals/2026-12-02-user.md#3
+- added: 2026-12-02
+
+Why: `POST /avatar/dress` with `"height":165` answered `"measurements.height: 165 mm is outside 1300–2200 mm"`. A person thinks of height and girths in centimetres (the client itself shows «Рост 168 см», `client/src/avatar/outfit.ts:22`); the answer does not say what went wrong. Text built in `Measurements.inRange`
+
+In `inRange`, when `value < min` and `value * 10` is within `[min, max]`, append `; in centimetres? <value> cm is
+<value * 10> mm`. Integer arithmetic only. Nothing else changes; the app's 400 already passes the domain message
+after the field path. New test file only.
+
+### AUTO-20261202-11 — An avatar row without fit notes says whether the fit was checked
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/src/screens/Avatar.tsx`, `client/test/avatar-fit-rows.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/avatar.test.mjs test/avatar-fit-rows.test.mjs && npx tsc --noEmit`
+- expect: green; `fitRows(layers, items)` (no third argument) words a layer with no notes «размер не указан — посадку не проверить»; `fitRows(layers, items, new Set(['x']))` words layer `x` with no notes «сидит по размеру»; a layer with notes is worded as today; an undrawn type still ends with «; на кукле не нарисовано»; `ok` is unchanged (true exactly when there are no notes); `avatar.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-02-user.md#4
+- added: 2026-12-02
+
+Why: `client/src/avatar/outfit.ts:79` writes «замечаний нет (размер не указан)» for every layer without notes. Today the client sends no sizes, so the server checked nothing — yet «замечаний нет» reads as «сидит хорошо»; and once a size is sent and fits, the same row would claim the size was missing
+
+Decision (without Aika): the two texts above; not taken: one text for both, greying the marker (look is Aika's);
+undo: the old string in `fitRows`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Add an optional third parameter `sized: ReadonlySet<string> = new Set()` — ids of the items the request sent with a
+`size`. In `Avatar.tsx`, build the request once, pass it to `dress`, and pass
+`new Set(request.items.filter((i) => i.size !== undefined).map((i) => i.id))` to `fitRows`; change nothing about how
+the screen looks (styles, layout, components). The client decides no fit: it only says whether it asked for one.
+
+### AUTO-20261202-12 — Pin that three items sharing a season pair by pair pass the SEASON line, and record it
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/outfit/SeasonPairwiseTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.SeasonPairwiseTest'`
+- expect: green; a light coat (SPRING, AUTUMN), a linen dress (SUMMER, AUTUMN) and sandals (SPRING, SUMMER), all clean and otherwise going together, give `Explain.outfit(...)` a SEASON line with `goes == true` and `OutfitCheck.check(..., Combination.standard())` no `Clash` about season — although no one season holds all three; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-02-user.md#5
+- added: 2026-12-02
+
+Why: `SeasonRule` judges pairs (`SeasonRule.java:18`) and `Explain` marks the SEASON line ✓ when every pair passes; a person asking «coat, linen dress and sandals?» gets «Сезон ✓» though there is no time of year for all three. A whole-outfit season check would need a new code in `api/openapi.yaml`
+
+Decision (without Aika): keep the pair rule; not taken: a whole-outfit season check (needs a new contract code, which
+intake does not take); undo: delete the test and the bullet. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`. Change no production code; build the items the way
+`ExplainTest` does, choose formality, colour and pattern so every other rule passes.
+
+### AUTO-20261202-13 — Record that white sneakers with office trousers stay a clash
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -n "SPORT" DECISIONS.md`
+- expect: a bullet under `## Backlog run (December 2026)` naming white sneakers (SPORT) with a shirt or trousers (BUSINESS) as refused by `FormalityRule` (3 steps apart, at most 1), the choice to keep it and how to undo
+- source: docs/backlog/proposals/2026-12-02-user.md#6
+- added: 2026-12-02
+
+Why: `POST /outfits/check {"items":["white-shirt","navy-trousers","white-sneakers"]}` answered two clashes `formality BUSINESS and SPORT are 3 steps apart (at most 1)`. A shirt, trousers and white sneakers is a common office outfit; a person would disagree. `navy-trousers` with `striped-tee` is refused the same way (2 steps), and so is the green dress with the sneakers
+
+Decision (without Aika): keep `FormalityRule` as is; not taken: a softer formality step for SHOES (changes Aika's
+starting rule and `FormalityRuleTest`), retagging the sample sneakers CASUAL (hides the question); undo: delete the
+bullet. Add exactly this one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`; no code changes.
+
+### AUTO-20261202-14 — Show avatar measurements through units.ts instead of rounding to whole centimetres
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/avatar-units.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar-units.test.mjs && npx tsc --noEmit`
+- expect: green; the new test failed before the fix (a 1655 mm height shows «165,5 см», not «166 см»)
+- source: docs/backlog/tech-debt/2026-12-02-WR-105-1.md#1
+- added: 2026-12-02
+- priority: bug
+
+Why: `client/src/avatar/outfit.ts:21` — `measureRows` formats millimetres with its own
+
+  `Math.round(mm / 10)`, a second mm→cm rule beside `mmToCmText` in `client/src/units.ts` (WR-105), and it rounds
+  away the half centimetre a person typed; found by WR-105, executor, 2026-12-02
+
+In `measureRows`, replace the local `cm` helper with `` `${mmToCmText(mm)} см` `` imported from `../units`. Add a
+new test file (do not edit existing tests) checking that 1655 mm shows «165,5 см» and 1650 mm «165 см». If an
+existing avatar test expects a rounded value, say so in the PR rather than changing it.
+
+### AUTO-20261203-1 — Read Russian pattern and formality words in every adjective form, as colours are
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/RussianAdjectiveFormsTest.java`, `domain/src/test/resources/cards/11-russian-neuter-coat.txt`, `domain/src/test/resources/cards/11-russian-neuter-coat.expected`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.parse("pattern: однотонное\nformality: повседневное")` gives PLAIN and CASUAL; the same for `однотонная/однотонные`, `цветочная/цветочное/цветочные`, `спортивная/спортивное/спортивные`, `повседневная/повседневные`, `деловая/деловое/деловые`, `официальная/официальное/официальные`; `в цветочек`, `нарядное` and `полоски` stay UNKNOWN / empty; fixture 11 parses to its `.expected`; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-03-user.md#1
+- added: 2026-12-03
+
+Why: I read `type: верхняя одежда / colour: бежевое / pattern: однотонное / fabric: шерсть / seasons: осень, зима / formality: повседневное / name: Пальто` and got `pattern=UNKNOWN`, `formality=empty` with doubts `pattern: однотонное UNREADABLE`, `formality: повседневное UNREADABLE`; the same for jeans (`однотонные`, `повседневные`) and a tee (`повседневная`). The colour in the very same answer was read (`бежевое` → BEIGE): `RussianWords.java` lists four forms for colours and only the masculine for patterns and formality. A model agreeing adjectives with «пальто», «джинсы», «футболка» loses two fields on most items; Aika fixes them by hand every time
+
+Decision (without Aika): add the feminine, neuter and plural forms of the adjective words of `RussianWords`
+(`однотонный`, `цветочный`, `спортивный`, `повседневный`, `деловой`, `официальный`); not taken: one form only,
+stems/fuzzy matching; undo: remove the added entries. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, pointing at the WR-013 bullet it extends.
+
+Exact words only, as WR-013 says (lower-cased, «ё» read as «е»): `однотонная, однотонное, однотонные`,
+`цветочная, цветочное, цветочные`, `спортивная, спортивное, спортивные`, `повседневная, повседневное, повседневные`,
+`деловая, деловое, деловые`, `официальная, официальное, официальные`. Phrases (`в полоску`, `смарт-кэжуал`) do not
+change. `Map.ofEntries` refuses a duplicate key, so the table stays one word → one enum. New fixture 11 (append-only
+folder; existing fixtures untouched): the coat answer above, `.expected` per `docs/cards.md` (`type: OUTERWEAR`,
+`colour: BEIGE`, `pattern: PLAIN`, `fabric: WOOL`, `seasons: WINTER,AUTUMN`, `formality: CASUAL`, `name: Пальто`,
+file ends with a newline); add its row to the fixtures table of `docs/cards.md`. New test file only; read the
+fixture the way `CardParserTolerantTest.resource` does.
+
+### AUTO-20261203-2 — Read a card line with a Markdown list marker or bold key
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserMarkdownTest.java`, `domain/src/test/resources/cards/12-markdown-list-jeans.txt`, `domain/src/test/resources/cards/12-markdown-list-jeans.expected`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `- type: bottom`, `* type: bottom`, `• type: bottom`, `**Type:** bottom`, `**type**: bottom`, `__type__: bottom` each give type BOTTOM and no doubt for `type`; `- name: **Navy jeans**` gives name `Navy jeans`; `- note: anything` is still skipped; `Sure! Note: I looked` is still skipped; fixture 12 parses to its `.expected`; existing card tests unchanged and green
+- source: docs/backlog/proposals/2026-12-03-user.md#2
+- added: 2026-12-03
+
+Why: the answer `- type: bottom` / `- colour: navy` / … / `- name: Navy jeans` (a list, as chat models often answer) gave an empty card and seven doubts `Doubt[key=type, raw=, why=MISSING]` …; so did the bold form `**Type:** top`. MISSING says "the answer has no line for the key" (`Doubt.java:22`) — untrue, every line was there. A person reading «модель ничего не сказала» would not trust the next card either. `CardParser.valuesByKey` takes the text before the colon as the key, so `- type` and `**Type` are no keys
+
+Decision (without Aika): before splitting a line, drop one leading list marker (`-`, `*`, `•`, then spaces); in
+the key, drop `*` and `_` at both ends; in the value, drop `*` and `_` at both ends, then trim; not taken: leaving
+it; undo: remove the helper. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Only `valuesByKey` changes; the key must still be exactly one of `KEYS` after this, so prose stays skipped. Do not
+strip anything inside a value (`name: T-shirt *new* model` keeps its inner asterisks). New fixture 12 (the list
+answer above with `pattern: plain`, `fabric: denim`, `seasons: spring, autumn`, `formality: casual`) and its
+`.expected`; add its row to `docs/cards.md`'s fixtures table. New test file only.
+
+### AUTO-20261203-3 — Read American spellings and "smart casual" as the card words
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSpellingTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `color: gray` → colour GREY with no doubt; `seasons: autumn, fall` → AUTUMN only; `seasons: fall, winter` → WINTER, AUTUMN; `formality: smart casual`, `Smart-casual`, `SMART CASUAL` → SMART_CASUAL; `colour: grey` + `color: gray` on two lines → UNKNOWN with doubt `colour`, raw `grey | gray`, CONFLICTING; `colour: greyish`, `seasons: autumn/winter` stay unknown; existing card tests unchanged and green
+- source: docs/backlog/proposals/2026-12-03-user.md#3
+- added: 2026-12-03
+
+Why: `type: top / color: gray / … / formality: smart casual` gave `colour=UNKNOWN` with `Doubt[key=colour, raw=, why=MISSING]` (the line was there, spelled `color`), and `formality: smart casual UNREADABLE`; `Formality: Smart-casual` and `seasons: autumn, winter, fall` (whole line lost: `UNREADABLE`) likewise. These are not guesses — the same word spelled another way; `docs/cards.md` asks for `colour`/`grey`/`smart_casual`, but a person would not understand losing a card over a spelling
+
+Decision (without Aika): a key alias `color` → `colour` (lines collected under `colour`, so two differently spelled
+values are CONFLICTING, as `blue`/`синий` are, WR-014) and word aliases `gray` → GREY, `fall` → AUTUMN; in
+formality, a space or hyphen reads as `_`; not taken: closest match, `/` or `and` as season separators (ambiguous,
+left unknown); undo: remove the alias map. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)` and one sentence under «What real answers look like» in `docs/cards.md`.
+
+One small `private static final Map` in `CardParser` (English aliases are not Russian; keep `RussianWords` as the
+only Russian table). Doubts keep the key `colour` for a `color:` line. New test file only.
+
+### AUTO-20261203-4 — Weather reasons name the item, not only its id
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/weather/WeatherCheck.java`, `domain/src/test/java/wardrobe/domain/weather/WeatherReasonNamesTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.weather.*' && ./gradlew :app:test --tests 'wardrobe.app.FitApiTest' --tests 'wardrobe.app.SuggestionContractTest'`
+- expect: green; with an item id `white-sneakers` named `White sneakers` (SHOES, SPRING–AUTUMN) at −5 °C with snow, the SHOES reason is `White sneakers (white-sneakers) is not winter shoes, and it snows at -5 °C`, the SEASON reason starts `White sneakers (white-sneakers) is not for freezing weather`; two items: `A (a), B (b) are …`; the FABRIC UNKNOWN_FABRIC reason names `<name> (<id>)` too; `items` lists stay ids; `WeatherCheckTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-03-user.md#4
+- added: 2026-12-03
+
+Why: `POST /outfits/fit {"items":["white-shirt","navy-trousers","white-sneakers"],"occasion":"OFFICE","weather":{"celsius":-5,"rain":false,"snow":true}}` answered, in one list, OCCASION `"… White sneakers (white-sneakers) is SPORT"` but SEASON `"white-shirt, white-sneakers are not for freezing weather, -5 °C (winter)"` and SHOES `"white-sneakers is not winter shoes, …"`. A person reads names; a slug with hyphens looks like a code. `WeatherCheck.names` (line ~165) joins `ItemId::value`; `OccasionCheck.java:34` already writes `name (id)`
+
+Decision (without Aika): `<name> (<id>)` in every `WeatherCheck` reason that lists items; not taken: name only,
+ids only; undo: `names` back to ids. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Change the private helpers to take the `Item`s (not their ids) for the text, keep `ids(...)` for the verdict's
+`items`. Codes, checks, `goes`, order and every other word of the reasons stay as they are. No test pins the id text
+(`grep -rn "is not winter shoes\|are not for" */src/test` finds none on 3 December); `FitApiTest` compares the
+API's reason with the domain's, so it follows. New test file only.
+
+### AUTO-20261203-5 — Pin that `missing` lists the alternatives, a top and bottom or a dress, and record it
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/suggest/SuggestMissingAlternativesTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.SuggestMissingAlternativesTest'`
+- expect: green; a pool of one clean bottom and nothing else gives `missing` = `[TOP, DRESS, SHOES]`; one clean dress and clean shoes gives `[]` though there is no top or bottom; one clean top and one clean bottom and shoes gives `[]` though there is no dress; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-03-user.md#5
+- added: 2026-12-03
+
+Why: `GET /outfits/today?occasion=OFFICE&celsius=-5&snow=true` answered `"missing":["TOP","DRESS","OUTERWEAR","SHOES"]`. Read as a list, it says I need a top *and* a dress; the domain means «верх (к брюкам) или платье» (`Suggest.missing`, `Suggest.java:176`). The contract says only "The item types the wardrobe lacks" (`SuggestResult.missing`); a client that shows the list as is would mislead
+
+Decision (without Aika): keep the domain's list; a client words TOP/BOTTOM and DRESS appearing together as
+alternatives («нужен верх и низ или платье»); not taken: changing the contract text now (intake does not take
+`api/openapi.yaml`); undo: delete the test and the bullet. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`. Change no production code; build the request the way the existing
+`domain/src/test/java/wardrobe/domain/suggest/` tests build theirs.

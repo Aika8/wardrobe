@@ -1,0 +1,7 @@
+type: джинсы
+colour: blue
+pattern: plain
+fabric: denim
+seasons: winter, spring, summer, autumn
+formality: casual
+name: Синие джинсы

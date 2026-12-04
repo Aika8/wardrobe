@@ -10,6 +10,9 @@ public record Verdict(boolean goes, String reason, ReasonCode code) {
     public Verdict {
         Objects.requireNonNull(reason, "reason");
         Objects.requireNonNull(code, "code");
+        if (reason.isBlank()) {
+            throw new IllegalArgumentException("a pair verdict needs a reason (invariant 8)");
+        }
     }
 
     /** A verdict without a code ({@link ReasonCode#UNCODED}). */

@@ -4367,3 +4367,97 @@ taken: editing `.github/workflows/automerge.yml` (protected); a new scheduled sw
 minutes). Undo: delete this bullet when `pull_request_target` runs start again.
 
 Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. Change nothing else.
+
+### AUTO-20261204-1 — The avatar call throws the client's one ApiError, with the server's code
+- status: todo
+- size: S
+- paths: `client/src/avatar/api.ts`, `client/test/avatar-api-error.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar.test.mjs test/avatar-api-error.test.mjs && npx tsc --noEmit`
+- expect: green; a 409 `{"code":"IMPOSSIBLE_OUTFIT","message":"two tops"}` makes `dress` reject with an `ApiError` (from `src/api/http.ts`) whose `status` is 409, `code` `IMPOSSIBLE_OUTFIT`, `message` `two tops`; a 404 `UNKNOWN_ITEM` the same with its code; a fetch that rejects gives `code` `NETWORK`; a 2xx answer is still read by `parseDressed`; `avatar.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-04-user.md#1
+- added: 2026-12-04
+
+Why: `POST /avatar/dress` with the white shirt and the striped tee answered `409 IMPOSSIBLE_OUTFIT "the avatar does not draw this outfit: White shirt and Striped T-shirt are both TOP; an outfit has one"`. The screen shows «Не удалось одеть фигуру: the avatar does not draw this outfit: …» (`client/src/screens/Avatar.tsx:58`). `dress` (`client/src/avatar/api.ts:68-76`) throws a plain `Error` with only the message, so the code is lost and AUTO-20261201-7's Russian table can never word it
+
+Decision (without Aika): `dress` calls `request(baseUrl, 'POST', '/avatar/dress', request, fetchFn)` of
+`client/src/api/http.ts` and passes the result to `parseDressed`; not taken: a Russian table inside the avatar;
+undo: restore the inline `fetch`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Keep the `dress(baseUrl, request, fetchFn)` signature. This also does what AUTO-20261126-3 asks for `dress` (one
+error reader); if that task already changed `dress`, replace its helper call with `request`. Do not touch
+`Avatar.tsx`, `errorText.ts` or `api.ts`. New test file only; build responses with `new Response(...)` as
+`avatar.test.mjs:145` does.
+
+### AUTO-20261204-2 — The avatar screen says which items of its link are not in the wardrobe
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/src/screens/Avatar.tsx`, `client/test/avatar-missing.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar.test.mjs test/avatar-missing.test.mjs test/screens.test.mjs && npx tsc --noEmit`
+- expect: green; `missingIds(items, 'white-shirt,nope,nope,,x')` is `['nope', 'x']` when only `white-shirt` exists; `missingIds(items, undefined)` and `missingIds(items, '')` are `[]`; `outfitRequest` is unchanged (its request still has only `measurements` and `items`); existing tests unchanged and green
+- source: docs/backlog/proposals/2026-12-04-user.md#2
+- added: 2026-12-04
+
+Why: `outfitRequest` (`client/src/avatar/outfit.ts:41`) drops ids it does not find, without a word. A link `#/me/white-shirt,navy-trousrs` (one typo) shows the shirt alone; `#/me/nope` shows «Вещей нет — фигура без одежды.» (`Avatar.tsx:74`) — the person reads that she asked for nothing
+
+Decision (without Aika): a pure `missingIds(items, param): string[]` (ids of the param not among the items, in
+order, each once, empty parts skipped) and, on the screen, one line «Нет в гардеробе: <ids>» when it is not empty;
+not taken: refusing the whole link; undo: remove the function and the line. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `Avatar.tsx`, render the line inside the fit card above the rows with the existing `styles.note`; add no style,
+component or layout (draft — вид проверяет Aika; say so in the PR). Do not add a field to the request: the server
+refuses unknown fields. New test file only.
+
+### AUTO-20261204-3 — Read the client's own words «торжественный» and «джинса» on a card
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/RussianClientWordsTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.parse("formality: торжественный")` gives FORMAL with no doubt, so do `торжественная`, `торжественное`, `торжественные`; `fabric: джинса` gives DENIM; `деним` and `официальный` still read as before; `в цветочек` is not added; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-04-user.md#3
+- added: 2026-12-04
+
+Why: the item card shows FORMAL as «торжественный» and DENIM as «джинса» (`client/src/labels.ts:57,76`), but `RussianWords.java:71,85` read only «деним» and «официальный». A person who copies a word from her own card into a saved answer (or a model told to use the app's words) gets `formality: торжественный UNREADABLE` — the app does not understand the word it taught her
+
+Decision (without Aika): add «торжественный, торжественная, торжественное, торжественные» → FORMAL and «джинса» →
+DENIM; not taken: changing the client's words (chosen in WR-024, DECISIONS.md); «в цветочек» (AUTO-20261203-1 pins
+it as unknown); undo: remove the entries. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)` and the words to the Russian table of `docs/cards.md`.
+
+Exact words only, lower-cased, «ё» read as «е», as WR-013 says. If AUTO-20261203-1 has not landed, add only these
+entries; `Map.ofEntries` refuses a duplicate key. New test file only.
+
+### AUTO-20261204-4 — A why line about an unknown colour names the item
+- status: todo
+- size: S
+- paths: `client/src/why.ts`, `client/test/why-unknown-colour.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/why.test.mjs test/why-unknown-colour.test.mjs && npx tsc --noEmit`
+- expect: green; for a line `UNKNOWN_COLOUR` with items `shirt` (colour UNKNOWN, name «Рубашка») and `jeans` (BLUE, «Джинсы») the text is `Рубашка и Джинсы: у вещи «Рубашка» не указан цвет, поручиться нельзя`; both UNKNOWN → `…: у обеих вещей не указан цвет, поручиться нельзя`; when the client knows neither item, or neither known item is UNKNOWN, the text is today's; the mark stays the server's `goes`; `why.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-04-user.md#4
+- added: 2026-12-04
+
+Why: `WHY_TEMPLATE.UNKNOWN_COLOUR` (`client/src/why.ts:76`) says «у одной из вещей не указан цвет, поручиться нельзя». Which one? The person has to open both cards to find the one to fix; the client already holds the colour it shows on the details screen
+
+Decision (without Aika): name the item(s) whose colour the client has as `UNKNOWN`; not taken: today's text; undo:
+the old template. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+The verdict stays the server's: the client only reads `items[i]?.colour === 'UNKNOWN'` to pick the words, as other
+templates read colour and pattern. New test file only.
+
+### AUTO-20261204-5 — A coat sleeve may be a little longer than a shirt sleeve
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Fit.java`, `domain/src/test/java/wardrobe/domain/avatar/FitOuterwearSleeveTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && ./gradlew :app:test --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; on an arm of 560: an OUTERWEAR sleeve of 620 gives no sleeve note, 621 gives SLEEVE_LONG, 529 gives SLEEVE_SHORT; a TOP or DRESS sleeve of 591 still gives SLEEVE_LONG; `Fit.OUTERWEAR_SLEEVE_ALLOWANCE == 30`; `FitTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-04-user.md#5
+- added: 2026-12-04
+
+Why: the beige coat with a 600 mm sleeve on a 560 mm arm came back `{"kind":"SLEEVE_LONG","part":"SLEEVE"}` — «рукав длиннее». A coat sleeve that covers a shirt cuff by 2–3 cm is the normal coat; `Fit.length` (`Fit.java:92`) uses one `SLEEVE_TOLERANCE` (30) for every type
+
+Decision (without Aika): `OUTERWEAR_SLEEVE_ALLOWANCE = 30` mm added to the long side only, for OUTERWEAR only;
+not taken: leaving it; a wider tolerance for all types; undo: set the constant to 0. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, beside the WR-018 eases (starting values for Aika to tune).
+
+Integer millimetres. The short side and every other type stay as they are. If AUTO-20261202-9 already added an
+OUTERWEAR girth ease, keep it and place this constant beside it. New test file only.

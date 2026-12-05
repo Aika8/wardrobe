@@ -4512,3 +4512,108 @@ made only of accessories (an empty set) is always kept. Filtering a list that is
 the score order and «non-empty when something passed» in `SuggestPropertiesTest` still hold. Do not count the
 dropped twins as a `Rejection`, because a new check name would need a contract change. Leave `candidatesTried` as
 it is. New test file only; run `make test`.
+
+### AUTO-20261204-6 — Pin that the last-word rule of garment words reads `type` only
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/card/CardParserLastWordScopeTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.CardParserLastWordScopeTest'`
+- expect: green on the current code and after WR-114: `colour: dark blue`, `colour: темно синий`, `colour: light grey`, `fabric: stretch denim`, `fabric: натуральная кожа`, `pattern: small checked`, `formality: very casual`, `seasons: late autumn` each leave the field unknown (UNKNOWN / empty) with one `Doubt` of that key, the raw value as written and `UNREADABLE`; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-04-analyst.md#1
+- added: 2026-12-04
+
+Why: `docs/cards.md:94` («Several words: the last word decides») sits in the «Garment words» section but does not say it is for `type` only, and `CardParser.java:114-121` reads every key through one `word(...)` helper; WR-114 (queued next, «For multi-word values follow what `docs/cards.md` says») can put the last-word step into that shared helper. Then «темно синий» (no hyphen) reads its last word «синий» → BLUE although it means NAVY, and "dark blue" → BLUE: a guessed colour, against intent 01 invariant 5 and CLAUDE.md "never guess it"
+
+Decision (without Aika): the last-word rule is for `type` only; not taken: a last-word lookup for every key;
+undo: delete the test and the bullet. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, pointing at the WR-106 bullet it narrows.
+
+New test file only, plain JUnit like `CardParserDoubtsTest`: for each case call `CardParser.read("<key>: <value>")`
+and assert the draft's field is unknown and `doubts()` holds `new Doubt(key, value, Doubt.Why.UNREADABLE)` for that
+key. One `@ParameterizedTest` with the eight cases above is enough. Do not change main code or existing tests. If a
+case is read as a value on merged code (WR-114 already merged with a shared last-word step), do not weaken the test:
+park with the case named.
+
+### AUTO-20261204-7 — Every word of the «Garment words» table reads as its type
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/GarmentWordsDocTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.GarmentWordsDocTest'`
+- expect: green; at least 80 words are read from the table of `docs/cards.md`; each one, as written and capitalised, gives `type` = the row's `ItemType` with no `type` doubt; each word of the «Ambiguous words stay unknown» list gives an empty `type` with a `type` doubt `UNREADABLE`; the multi-word examples of that section (`ankle boots`, `trench coat`, `denim jumpsuit`, `кожаные ботинки`, `верхняя одежда`) read as the section says; the failure message names the word and the row
+- source: docs/backlog/proposals/2026-12-04-analyst.md#2
+- added: 2026-12-04
+- depends: WR-114
+
+Why: `docs/cards.md:71-100` is the specification of WR-114, about 90 words, but WR-114's own test reads only the ten fixtures of `card-kinds/` (QUEUE.md, WR-114: "reads every `card-kinds/*.txt`"), so a missed or misspelt word («кроссовок», "trenches", «тренчи») passes CI. CLAUDE.md "One rule lives in one place": the doc and the word table can drift apart silently
+
+Needs WR-114 merged (the parser knows garment words). New plain JUnit test (no Spring context), as
+`ClientFixtureStatusTest` reads client files: read `../docs/cards.md` relative to the Gradle project directory of
+`app` (`Path.of(System.getProperty("user.dir")).resolve("../docs/cards.md").normalize()`; fail clearly when
+missing). Take the lines between `## Garment words` and the next `## `; in each table row `| … | … | `TYPE` |`
+(skip the header and the `|---|` line) split the first two cells on commas, trim, and map each word to the third
+cell's enum. The ambiguous words are the comma list after the colon of the paragraph starting
+`**Ambiguous words stay unknown**`, up to its first full stop. Call `CardParser.read("type: " + word)` (and with the
+first letter upper-cased). Do not edit main code, the doc or existing tests. If a word fails on merged code, park
+with the word named — do not change the table.
+
+### AUTO-20261204-8 — No photo and no key anywhere in the repository, fixtures text only
+- status: todo
+- size: S
+- paths: `client/test/repo-no-photos.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/repo-no-photos.test.mjs`
+- expect: green on the current tree; the test lists tracked files with `git ls-files -z` from the repository root and fails on: a photo extension (`.jpg .jpeg .heic .heif .webp .gif .bmp .tif .tiff .dng`, any case) anywhere; a `.png` outside `docs/backlog/reports/screens/` and `client/`; a file with a NUL byte under `domain/src/test/resources/` or `app/src/test/resources/`; a key-like string (the `KEY_PATTERNS` of `client/test/no-secrets.test.mjs`) in any tracked text file outside the excluded task texts; small unit cases on invented paths and contents show each problem is reported
+- source: docs/backlog/proposals/2026-12-04-analyst.md#3
+- added: 2026-12-04
+
+Why: CLAUDE.md:34-36 says no key "in the client, in the repository, or in a fixture" and photos are "never committed … Fixtures are text", but the only check, `client/test/no-secrets.test.mjs:8-17`, walks `client/` alone (and knows only `.jpg .jpeg .heic`); a photo or key added to `domain/src/test/resources/`, `docs/` or `app/` passes `make test`
+
+New test file only. Repository root: `resolve(fileURLToPath(new URL('../..', import.meta.url)))`; run
+`execFileSync('git', ['ls-files', '-z'], { cwd: root })` and fail with a clear message if git is not there. Skip for
+the key check only: this file, `client/test/no-secrets.test.mjs`, `docs/backlog/QUEUE.md`, `docs/backlog/intake-log.md`,
+`docs/backlog/proposals/**`, `docs/backlog/tech-debt/**` (task texts quote the patterns) and binary files (a NUL
+byte). Build the patterns so this file does not match itself (e.g. copy them from the other test as written there,
+and skip self). Keep one pure `problems(path, bytes)` function and test it on invented inputs (`x/Photo.JPG`, a
+fixture with a NUL byte, a text with a key-like line, a screenshot under `docs/backlog/reports/screens/` that is
+allowed). Do not change `no-secrets.test.mjs` or any other file. If the tree fails on merged code, park with the
+file named.
+
+### AUTO-20261204-9 — Read the words the app shows as card values
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `app/src/test/java/wardrobe/app/ClientLabelsReadBackTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ClientLabelsReadBackTest' && ./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; for every entry of `TYPE_LABEL`, `COLOUR_LABEL`, `PATTERN_LABEL`, `FABRIC_LABEL`, `SEASON_LABEL`, `FORMALITY_LABEL` in `client/src/labels.ts` except `UNKNOWN` and the one listed exception `PATTERN_LABEL.FLORAL` («в цветочек», kept unknown by AUTO-20261203-1), `CardParser.read("<key>: <label>")` gives that enum constant with no doubt for the key; `торжественная`, `торжественное`, `торжественные` → FORMAL too; the test failed before the change on «джинса» and «торжественный»; every existing card test stays green
+- source: docs/backlog/proposals/2026-12-04-analyst.md#4
+- added: 2026-12-04
+
+Why: the Russian word for an enum value is written twice with different words: `client/src/labels.ts:57` shows DENIM as «джинса» and `:76` FORMAL as «торжественный», while `RussianWords.java:71` reads only «деним» and `:85` only «официальный» for them. A model asked in Russian, or a person copying the word the card screen shows, gets `fabric: UNKNOWN` and `formality: empty` for a value the app itself names that way
+
+Decision (without Aika): `RussianWords` gains «джинса» → DENIM and «торжественный, торжественная, торжественное,
+торжественные» → FORMAL; «в цветочек» stays unknown (AUTO-20261203-1 pins it); not taken: changing the client's
+labels (an existing client test pins «джинса»), leaving the vocabularies apart; undo: remove the five entries and
+the test. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at the WR-013
+bullet it extends.
+
+Add the five `Map.entry` lines in the Fabric and Formality blocks (`Map.ofEntries` refuses a duplicate key, so a
+clash with another task's words fails loudly; if one does, park). New plain JUnit test in `app` (no Spring
+context): read `../client/src/labels.ts` as `ClientFixtureStatusTest` reads the fixtures; for each of the six
+`export const <NAME>: Record<…> = { … };` blocks take every `KEY: 'word'` line; map the table to its card key
+(`type`, `colour`, `pattern`, `fabric`, `seasons`, `formality`) and enum class; assert as in `expect`. Assert at
+least 40 labels were read. Do not edit client files or existing tests.
+
+### AUTO-20261204-10 — Every `Pattern:` header names an ADR that exists
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/PatternHeaderTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.PatternHeaderTest'`
+- expect: green on the current code (at least 3 headers found: `WholeRule`, `Combination`, `CombinationRule`); every Java file under `domain/src/main/java` and `app/src/main/java` whose Javadoc has a line `* Pattern: <name> — <why>` has `See docs/adr/NNNN-<slug>.md` within that comment and the file exists under `docs/adr/`; a second test method on an inline header without `See docs/adr/…` (and one naming `docs/adr/9999-none.md`) shows it is reported; the failure message names the class and the ADR path
+- source: docs/backlog/proposals/2026-12-04-analyst.md#5
+- added: 2026-12-04
+
+Why: CLAUDE.md:21 "A class implementing a named pattern starts with `Pattern: <name> — <why>. See docs/adr/NNNN-….md`" is a rule a test can check (CLAUDE.md: what a test can check is checked there), but nothing checks it; `Combination.java:9-10` and `CombinationRule.java:6-7` carry the header over two lines, so a hand check by grep misses the ADR line
+
+New test file only, plain JUnit: walk both source trees from `Path.of(System.getProperty("user.dir"))` (`src/main/java`
+and `../domain/src/main/java`, normalised), read each `.java` file, for every `/** … */` block join its lines
+(strip leading `*`), and where it contains `Pattern: ` require the regex `See (docs/adr/\d{4}-[a-z0-9-]+\.md)` in the
+same block and `Files.exists(root.resolve(match))`. Keep the check in a static method so the second test can feed
+it inline text. Do not edit main code or existing tests.

@@ -4461,3 +4461,54 @@ not taken: leaving it; a wider tolerance for all types; undo: set the constant t
 
 Integer millimetres. The short side and every other type stay as they are. If AUTO-20261202-9 already added an
 OUTERWEAR girth ease, keep it and place this constant beside it. New test file only.
+
+### AUTO-20261205-1 — Blue jeans go with any colour of top
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/match/ColourRule.java`, `domain/src/test/java/wardrobe/domain/match/ColourRuleDenimTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.match.*' --tests 'wardrobe.domain.outfit.*' && ./gradlew :app:test --tests 'wardrobe.app.MatchesApiTest' --tests 'wardrobe.app.SuggestionsApiTest'`
+- expect: green. A BLUE DENIM bottom with a GREEN cotton top goes, with code `NEUTRAL` and reason `blue denim goes with any colour`, and the same holds in both orders and with a RED or PURPLE top. A BLUE COTTON top with a GREEN top is still `NOT_FRIENDS`. BLUE DENIM with an UNKNOWN colour is still `UNKNOWN_COLOUR`. BLUE DENIM with YELLOW is still `FRIENDS`, and with WHITE it is still `NEUTRAL` with reason `WHITE is neutral and goes with any colour`. Every existing test is unchanged and green.
+- source: docs/backlog/proposals/2026-12-05-user.md#1
+- added: 2026-12-05
+
+Why: on the sample wardrobe, `POST /outfits/check {"items":["weekend-green-linen-shirt","weekend-blue-jeans","weekend-white-sneakers"]}` answered `"ok": false` and `CLASH Sage linen shirt and Mid blue jeans do not go: GREEN and BLUE do not go together`. A green shirt with jeans is one of the most ordinary weekend outfits, and a person would not believe this answer. A red top with jeans is refused the same way. The cause is `ColourRule.java:32`: only `Colour.neutral()` counts as neutral, and BLUE is not neutral, whatever the fabric.
+
+Decision (without Aika): blue denim counts as neutral in `ColourRule` only; not taken: GREEN/BLUE and RED/BLUE in
+`FRIENDS`, any-colour denim, changing `AccentRule`; undo: remove the denim branch. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`. Say in the bullet that `AccentRule` still counts blue jeans
+as an accent, so the ranking's `AT_MOST_ONE_ACCENT` can disagree with the pair verdict.
+
+Read `ColourRule.java` and `ColourRuleTest.java` first. In `judge`, keep the current order: same item, then unknown
+colour, then a neutral colour, then the same colour, then friends. Between the friends check and the final
+`NOT_FRIENDS`, add one branch: if either item has `colour() == Colour.BLUE` and `fabric() == Fabric.DENIM`, return
+`Verdict.yes(ReasonCode.NEUTRAL, "blue denim goes with any colour")`. Because the branch comes this late, the
+existing answers stay the same: unknown, a real neutral, same colour and friends all still win first. Update the
+class Javadoc in one sentence. Do not add a `ReasonCode` (the contract lists the codes), and do not touch
+`Colour.java`, `AccentRule` or any client file. The client's `NEUTRAL` sentence («…: нейтральный цвет подходит к
+любому», `client/src/why.ts:72`) already fits. Build items in the new test with
+`new Item(new ItemId(…), …, Fabric.DENIM, …)`, as `ColourItems.java` does with `Fabric.COTTON`. Run `make test`.
+
+### AUTO-20261205-2 — Today's three outfits are not the same clothes with a different accessory
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java`, `domain/src/main/java/wardrobe/domain/suggest/RepeatCheck.java`, `domain/src/test/java/wardrobe/domain/suggest/SuggestAccessoryTwinTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.*' && ./gradlew :app:test --tests 'wardrobe.app.SuggestionsApiTest' --tests 'wardrobe.app.TodayApiTest' --tests 'wardrobe.app.SuggestionContractTest'`
+- expect: green. For a catalogue of a shirt, trousers, shoes and a belt (all clean, one formality, one season), the suggestions with limit 3 never hold both `[shirt, trousers, shoes]` and `[shirt, trousers, shoes, belt]`, and the one kept is the one that ranked higher. With a second top in the catalogue, the second slot goes to an outfit with other clothes. Two outfits that differ only in shoes are both still offered. `SuggestPropertiesTest` and every existing test are unchanged and green.
+- source: docs/backlog/proposals/2026-12-05-user.md#2
+- added: 2026-12-05
+
+Why: on the sample wardrobe, `GET /outfits/today?occasion=OFFICE&celsius=4` answered outfit 1 as `office-white-cotton-shirt, office-navy-wool-trousers, office-camel-wool-coat, office-black-loafers` and outfit 2 as the same four plus `office-brown-leather-belt`. A morning gets only three outfits, and one of them is spent on «the same, with a belt». After `POST /wear` of outfit 1, the next answer repeated the pattern: the ankle-boots version, then the ankle-boots version with the belt. The cause is in `Suggest.java:147`: `Diversify.pick` limits only how often a main piece repeats (`MAX_PER_MAIN = 2`), and an accessory-only twin shares that main piece.
+
+Decision (without Aika): drop accessory-only twins before `Diversify`, keeping the higher-ranked one; not taken:
+folding shoe-only differences, doing it inside `Diversify`; undo: remove the filter. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `Suggest.java` (around lines 130–155), `RepeatCheck.java` and `SuggestPropertiesTest.java` first. In
+`RepeatCheck`, extract the existing «non-accessory ids as a set» step into a package-private
+`static Set<ItemId> clothes(List<Item> items)` and use it in `judge`, without changing its behaviour. That keeps one
+definition of «the same clothes». In `Suggest`, after `Ranking.rank(passed)` and before `Diversify.pick`, walk the
+ranked list in order and keep a candidate only if its `RepeatCheck.clothes(...)` was not already seen. An outfit
+made only of accessories (an empty set) is always kept. Filtering a list that is already sorted keeps the order, so
+the score order and «non-empty when something passed» in `SuggestPropertiesTest` still hold. Do not count the
+dropped twins as a `Rejection`, because a new check name would need a contract change. Leave `candidatesTried` as
+it is. New test file only; run `make test`.

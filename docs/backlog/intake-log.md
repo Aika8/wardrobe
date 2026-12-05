@@ -80,3 +80,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-3 ← docs/backlog/proposals/2026-12-04-user.md#3 «Read the client's own words «торжественный» and «джинса» on a card»
 - accepted: AUTO-20261204-4 ← docs/backlog/proposals/2026-12-04-user.md#4 «A why line about an unknown colour names the item»
 - accepted: AUTO-20261204-5 ← docs/backlog/proposals/2026-12-04-user.md#5 «A coat sleeve may be a little longer than a shirt sleeve»
+
+## 2026-12-05
+- accepted: AUTO-20261205-1 ← docs/backlog/proposals/2026-12-05-user.md#1 «Blue jeans go with any colour of top»
+- accepted: AUTO-20261205-2 ← docs/backlog/proposals/2026-12-05-user.md#2 «Today's three outfits are not the same clothes with a different accessory»

@@ -3,6 +3,7 @@
 import type { Item } from '../items.ts';
 import { TYPE_LABEL, type ItemType } from '../labels.ts';
 import { drawnAs } from './fit.ts';
+import { mmToCmText } from '../units.ts';
 import type { DressRequest, FitNote, Layer, Measurements } from './types.ts';
 
 /** The one invented figure of version 1 (the mockup's: 168 cm; chest 88, waist 70, hips 96, arm 58, inseam 78). */
@@ -18,7 +19,7 @@ export const INVENTED_FIGURE: Measurements = {
 
 /** The measurements shown beside the doll, in the mockup's order: a word and centimetres for the person. */
 export function measureRows(m: Measurements): Array<{ label: string; value: string }> {
-  const cm = (mm: number) => `${Math.round(mm / 10)} см`;
+  const cm = (mm: number) => `${mmToCmText(mm)} см`;
   return [
     { label: 'Рост', value: cm(m.height) },
     { label: 'Плечи', value: cm(m.shoulders) },

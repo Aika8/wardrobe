@@ -46,7 +46,7 @@ async function toApiError(r: Response): Promise<ApiError> {
 /**
  * Calls `method path` on the server. Sends `body` as JSON when given. Returns the parsed JSON of a 2xx answer, or
  * `undefined` for 204 or an empty body; throws `ApiError` otherwise (status 0, code `NETWORK` when `fetchFn`
- * rejects). No retries, no timers.
+ * rejects or a 2xx body cannot be read in full). No retries, no timers.
  */
 export async function request(
   baseUrl: string,
@@ -68,7 +68,13 @@ export async function request(
   }
   if (!r.ok) throw await toApiError(r);
   if (r.status === 204) return undefined;
-  const text = await r.text();
+  let text: string;
+  try {
+    text = await r.text();
+  } catch (e) {
+    // The answer started but was not fully received: as unreachable as a rejected fetch.
+    throw new ApiError(0, 'NETWORK', `The server's answer was cut off: ${e instanceof Error ? e.message : String(e)}`);
+  }
   if (text.trim() === '') return undefined;
   try {
     return JSON.parse(text);

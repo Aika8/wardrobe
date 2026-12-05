@@ -80,3 +80,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-3 ← docs/backlog/proposals/2026-12-04-user.md#3 «Read the client's own words «торжественный» and «джинса» on a card»
 - accepted: AUTO-20261204-4 ← docs/backlog/proposals/2026-12-04-user.md#4 «A why line about an unknown colour names the item»
 - accepted: AUTO-20261204-5 ← docs/backlog/proposals/2026-12-04-user.md#5 «A coat sleeve may be a little longer than a shirt sleeve»
+
+## 2026-12-05
+- accepted: AUTO-20261205-1 ← docs/backlog/proposals/2026-12-05-user.md#1 «Blue jeans go with any colour of top»
+- accepted: AUTO-20261205-2 ← docs/backlog/proposals/2026-12-05-user.md#2 «Today's three outfits are not the same clothes with a different accessory»
+- accepted: AUTO-20261204-6 ← docs/backlog/proposals/2026-12-04-analyst.md#1 «Pin that the last-word rule of garment words reads `type` only»
+- accepted: AUTO-20261204-7 ← docs/backlog/proposals/2026-12-04-analyst.md#2 «Every word of the «Garment words» table reads as its type»
+- accepted: AUTO-20261204-8 ← docs/backlog/proposals/2026-12-04-analyst.md#3 «No photo and no key anywhere in the repository, fixtures text only»
+- accepted: AUTO-20261204-9 ← docs/backlog/proposals/2026-12-04-analyst.md#4 «Read the words the app shows as card values»
+- accepted: AUTO-20261204-10 ← docs/backlog/proposals/2026-12-04-analyst.md#5 «Every `Pattern:` header names an ADR that exists»

@@ -16,4 +16,27 @@ public interface ItemCatalog {
      * Throws {@link UnknownItem} when no item has that id; the catalogue is then unchanged.
      */
     void replace(Item item);
+
+    /**
+     * Moves the active item with this id to the archive, keeping its status: it leaves {@link #all()} and
+     * {@link #find(ItemId)} but is never deleted. Allowed in any status. Throws {@link UnknownItem} when no active
+     * item has that id. A catalogue that cannot change throws {@link UnsupportedOperationException}.
+     */
+    default Item archive(ItemId id) {
+        throw new UnsupportedOperationException("read-only catalogue");
+    }
+
+    /**
+     * Brings the archived item with this id back to the end of {@link #all()}, with the status it had. Throws
+     * {@link UnknownItem} when no archived item has that id. A catalogue that cannot change throws
+     * {@link UnsupportedOperationException}.
+     */
+    default Item restore(ItemId id) {
+        throw new UnsupportedOperationException("read-only catalogue");
+    }
+
+    /** Archived items, in the order they were archived. */
+    default List<Item> archived() {
+        throw new UnsupportedOperationException("read-only catalogue");
+    }
 }

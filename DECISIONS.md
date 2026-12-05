@@ -651,3 +651,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   («0300» → 3000); a separator needs a digit on both sides («,5» and «165,» are refused). Not taken: case-sensitive
   suffix (refuses what a phone keyboard's auto-capitalisation types) or accepting «,5» (one more shape to explain).
   Undo: change the `CM_TEXT` regex and the matching cases in `client/test/units.test.mjs`.
+- AUTO-20261201-11 (decision on #155): a 2xx answer whose body cannot be read in full throws `ApiError` status 0,
+  code `NETWORK` (the answer was not received, as with a rejected fetch); a body read in full but not JSON stays
+  `BAD_JSON`. The fix ships without its test: the task's only test path is an existing, append-only file; the test
+  comes as its own task in a new file. Not taken: a new code (`CUT_OFF`) screens would have to learn. Undo: remove
+  the try/catch around `r.text()` in `client/src/api/http.ts`.

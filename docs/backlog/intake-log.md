@@ -89,3 +89,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261204-8 ← docs/backlog/proposals/2026-12-04-analyst.md#3 «No photo and no key anywhere in the repository, fixtures text only»
 - accepted: AUTO-20261204-9 ← docs/backlog/proposals/2026-12-04-analyst.md#4 «Read the words the app shows as card values»
 - accepted: AUTO-20261204-10 ← docs/backlog/proposals/2026-12-04-analyst.md#5 «Every `Pattern:` header names an ADR that exists»
+- accepted: AUTO-20261205-3 ← docs/backlog/proposals/2026-12-05-analyst.md#1 «Test that a 2xx body that fails to read becomes ApiError NETWORK (re-proposed)»
+- accepted: AUTO-20261205-4 ← docs/backlog/proposals/2026-12-05-analyst.md#2 «Record why a proposal can miss the queue and why the executor waits on proposal PRs»
+- accepted: AUTO-20261205-5 ← docs/backlog/proposals/2026-12-05-analyst.md#3 «Every fit note the contract allows has Russian words on the avatar screen»

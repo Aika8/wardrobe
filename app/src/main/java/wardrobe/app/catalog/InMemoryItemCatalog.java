@@ -26,7 +26,8 @@ import wardrobe.domain.UnknownItem;
  * when Aika's own items come in — that is an ADR, not a quiet change.
  *
  * <p>Safe for concurrent requests: one lock guards an insertion-ordered map, so the seed order is kept and
- * {@link #all()} returns a snapshot that later changes do not touch.
+ * {@link #all()} returns a snapshot that later changes do not touch. Nothing is ever deleted: an archived item
+ * moves to a second map and comes back on restore.
  *
  * <p>Not a component: {@link CatalogConfig} picks the seed by Spring profile.
  */
@@ -50,6 +51,8 @@ public class InMemoryItemCatalog implements ItemCatalog {
 
     private final Object lock = new Object();
     private final Map<ItemId, Item> items = new LinkedHashMap<>();
+    /** Archived items, in archiving order; an id is in at most one of the two maps. */
+    private final Map<ItemId, Item> archive = new LinkedHashMap<>();
 
     public InMemoryItemCatalog() {
         this(SEED);
@@ -88,6 +91,37 @@ public class InMemoryItemCatalog implements ItemCatalog {
                 throw new UnknownItem(item.id());
             }
             items.put(item.id(), item); // an existing key keeps its place in a LinkedHashMap
+        }
+    }
+
+    @Override
+    public Item archive(ItemId id) {
+        synchronized (lock) {
+            Item item = items.remove(id);
+            if (item == null) {
+                throw new UnknownItem(id);
+            }
+            archive.put(id, item);
+            return item;
+        }
+    }
+
+    @Override
+    public Item restore(ItemId id) {
+        synchronized (lock) {
+            Item item = archive.remove(id);
+            if (item == null) {
+                throw new UnknownItem(id);
+            }
+            items.put(id, item); // a new key goes to the end of the LinkedHashMap
+            return item;
+        }
+    }
+
+    @Override
+    public List<Item> archived() {
+        synchronized (lock) {
+            return List.copyOf(archive.values());
         }
     }
 }

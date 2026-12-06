@@ -660,6 +660,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ItemId` (so no `UnknownItem`); chosen: 400 `BAD_REQUEST`, the same answer `GET /items/{id}/history` already gives,
   declared in the contract. An encoded but non-blank id (`white%20shirt`) is a 404 `UNKNOWN_ITEM` as asked. Not taken:
   a 404 built outside `ApiErrors` (a second mapping). Undo: drop the blank check in `ItemController` and its 400.
+- WR-108: archiving is allowed in any status (an item on a trip or in the wash can be archived) and keeps the
+  status, which comes back on restore. Not taken: archive only clean items — it would block tidying a lost item
+  that is still marked "on a trip". Undo: a status check at the top of `InMemoryItemCatalog.archive`.
 - WR-107: collection names are unique ignoring case (`Офис` and ` ОФИС ` clash after trimming; lower case by
   `Locale.ROOT`) → `DuplicateCollectionName`; a collection may be renamed to its own name in another case. Name length
   is counted in code points after trimming. Not taken: case-sensitive names (two «офис» in the list read as a bug).

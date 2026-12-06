@@ -660,3 +660,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ItemId` (so no `UnknownItem`); chosen: 400 `BAD_REQUEST`, the same answer `GET /items/{id}/history` already gives,
   declared in the contract. An encoded but non-blank id (`white%20shirt`) is a 404 `UNKNOWN_ITEM` as asked. Not taken:
   a 404 built outside `ApiErrors` (a second mapping). Undo: drop the blank check in `ItemController` and its 400.
+- WR-107: collection names are unique ignoring case (`Офис` and ` ОФИС ` clash after trimming; lower case by
+  `Locale.ROOT`) → `DuplicateCollectionName`; a collection may be renamed to its own name in another case. Name length
+  is counted in code points after trimming. Not taken: case-sensitive names (two «офис» in the list read as a bug).
+  Undo: `ItemCollection.nameKey`.
+- WR-107: adding an item already in a collection, or removing one that is not there, changes nothing and does not
+  write to the store (no error). Not taken: an error, which a double tap on the client would show. Undo:
+  `CollectionBook.addItem`/`removeItem`.
+- WR-107: `CollectionBook.view` skips item ids the catalogue no longer has (archived or gone) but keeps them in the
+  stored collection, so an item that comes back reappears. Not taken: pruning the stored ids on view (a read that
+  writes). Undo: `CollectionBook.view`. `delete` of an unknown collection throws `UnknownCollection`, like every
+  other operation.

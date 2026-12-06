@@ -93,3 +93,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261205-4 ← docs/backlog/proposals/2026-12-05-analyst.md#2 «Record why a proposal can miss the queue and why the executor waits on proposal PRs»
 - accepted: AUTO-20261205-5 ← docs/backlog/proposals/2026-12-05-analyst.md#3 «Every fit note the contract allows has Russian words on the avatar screen»
 - accepted: AUTO-20261205-6 ← issue#173#1 «Answer container-rejected item ids with the contract's JSON Error, not Tomcat's HTML page»
+- not taken (not a small checkable task; the summary re-proposes it): issue#179#1 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261205-7 ← issue#180#1 «Answer a query string with invalid percent-encoding with the contract's Error, not Spring Boot's default body»

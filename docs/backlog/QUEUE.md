@@ -4617,3 +4617,72 @@ and `../domain/src/main/java`, normalised), read each `.java` file, for every `/
 (strip leading `*`), and where it contains `Pattern: ` require the regex `See (docs/adr/\d{4}-[a-z0-9-]+\.md)` in the
 same block and `Files.exists(root.resolve(match))`. Keep the check in a static method so the second test can feed
 it inline text. Do not edit main code or existing tests.
+
+### AUTO-20261205-3 — Test that a 2xx body that fails to read becomes ApiError NETWORK (re-proposed)
+- status: todo
+- size: S
+- paths: `client/test/api-http-body.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/api-http-body.test.mjs && npx tsc --noEmit`
+- expect: green; the new file has a test where the fake fetch returns a 200 `Response` whose body stream errors (`new ReadableStream({ start(c) { c.error(new Error('drop')) } })`) and expects an `ApiError` with status 0 and code `NETWORK`, and a test that a 200 body read in full but not JSON stays `BAD_JSON`; reverting the try/catch around `r.text()` in `http.ts` makes the first test fail; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-05-analyst.md#1
+- added: 2026-12-05
+
+Why: `client/src/api/http.ts:71-77` (merged in #162 on 2026-12-05) ships the fix without a test; its PR body and the `DECISIONS.md` bullet of AUTO-20261201-11 say "the test comes as its own task", proposed in `docs/backlog/proposals/2026-12-02-summary.md:13`, but `intake-log.md` has no line for that title: the file was merged on 2026-12-04 (#158) and `.github/workflows/intake.yml:47` / `automerge.yml:75` read only yesterday's and today's dates
+
+Decision (without Aika): the test of AUTO-20261201-11 comes as this task, re-proposed because the summary's proposal
+was never taken in; not taken: leaving the fix untested; undo: delete the test file and the bullet. Add this as one
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, after the AUTO-20261201-11 bullet: "AUTO-20261201-11's
+test came as a separate task (issue #155), re-proposed by the analyst of 2026-12-05 because the 2026-12-02 summary
+proposal was merged too late for intake".
+
+Read `client/src/api/http.ts` (`request`, `ApiError`) and `client/test/api-http.test.mjs` (how fetch is faked) first.
+The branch `claude/auto-20261201-11` held a ready version of this test in commit `c758826`
+(`git show c758826:client/test/api-http-body.test.mjs` if the commit is still reachable from
+`origin/claude/auto-20261201-11`; otherwise write it). Keep it to the two cases in `expect`. Check the "fails without
+the fix" part locally by reverting the try/catch, then restore it; do not commit any change to `http.ts`. Do not
+change the existing test file. Change nothing else.
+
+### AUTO-20261205-4 — Record why a proposal can miss the queue and why the executor waits on proposal PRs
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'intake reads only yesterday' DECISIONS.md && grep -c 'count toward the executor' DECISIONS.md`
+- expect: each grep prints at least 1; both bullets are under `## Backlog run (December 2026)`; no other file changes
+- source: docs/backlog/proposals/2026-12-05-analyst.md#2
+- added: 2026-12-05
+
+Why: (a) intake reads only the proposal files dated yesterday and today (`.github/workflows/intake.yml:47`, `.github/workflows/automerge.yml:75`), so a proposals or summary PR merged two UTC days after its date is never taken in — it already happened to `proposals/2026-12-02-summary.md` (merged 2026-12-04 by #158), and proposal PRs now wait 15–28 hours (#158, #159, #161) instead of minutes (#151: 13 min); (b) `decide_executor` and `next` (`scripts/backlog/backlog.py:870-888`, `:991-995`) count every open `claude/` PR of a known kind, proposals and summary PRs included, against `MAX_OPEN_AGENT_PRS = 3` (`:43`): on 2026-12-05 `backlog.py next` prints `WIP-LIMIT: 3 agent PRs are open (claude/summary-2026-12-04, claude/proposals-analyst-2026-12-04, claude/auto-20261202-14)`, so no task is started while the day's proposal PRs wait; merged tasks fell from 21 on 2026-12-02 to 1 a day since 2026-12-04
+
+Decision (without Aika): agents change nothing in the backlog rules (`scripts/backlog/`, `.github/workflows/` are
+Aika's); the effect is written down, and the analyst run re-proposes any proposal whose title is missing from
+`docs/backlog/intake-log.md`; not taken: widening intake's window or leaving proposal PRs out of the WIP count (both
+protected; for Aika when back); undo: delete the two bullets.
+
+Add two bullets to `DECISIONS.md` under `## Backlog run (December 2026)`:
+1. "Analyst 2026-12-05: intake reads only yesterday's and today's proposal files (`intake.yml`, `automerge.yml`), so a
+   proposals or summary PR merged two UTC days after its date is lost (2026-12-02 summary, issue #155's test); the
+   analyst run re-proposes any title missing from `intake-log.md`. For Aika: read every date not yet taken, or the
+   dates of proposal files added since the last intake. Undo: delete this bullet."
+2. "Analyst 2026-12-05: proposals and summary PRs count toward the executor's limit of 3 open agent PRs
+   (`decide_executor`, `next` in `backlog.py`), so while the day's proposal PRs wait for a sweep no task starts. For
+   Aika: count only task branches. Undo: delete this bullet."
+Keep the wording close to this, with the file and function names. Touch no other file.
+
+### AUTO-20261205-5 — Every fit note the contract allows has Russian words on the avatar screen
+- status: todo
+- size: S
+- paths: `client/test/fit-words.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/fit-words.test.mjs`
+- expect: green on the current code; the test reads the `kind` and `part` enums of schema `FitNote` from `api/openapi.yaml` (at least 6 kinds and 5 parts); for every kind, with the parts the server sends it with (TOO_TIGHT/TOO_LOOSE: CHEST, WAIST, HIPS; SLEEVE_SHORT/SLEEVE_LONG: SLEEVE; LEG_SHORT/LEG_LONG: INSEAM), `noteText` gives a non-empty text with Cyrillic letters and no Latin letters; a kind written in the contract with no case in `noteText` fails with the kind named; the existing fallback case (`noteText({ kind: 'NEW', part: 'NECK' })` → `NEW NECK`) is not changed
+- source: docs/backlog/proposals/2026-12-05-analyst.md#3
+- added: 2026-12-05
+
+Why: the server words nothing for the screen; the client puts each `FitNote` into Russian in `client/src/avatar/outfit.ts:55-71` (`noteText`, `GIRTH`) and falls back to the raw `KIND PART` for anything else. `client/test/why.test.mjs:34-50` pins every `WhyLine` code of the contract to a Russian sentence, but nothing pins `FitNote.kind`/`part` (`api/openapi.yaml:1028-1029`, the domain's `FitNote.Kind`/`Part`, `domain/src/main/java/wardrobe/domain/avatar/FitNote.java:8-26`): a kind added on the server (queued AUTO-20261202-9 and AUTO-20261204-5 touch the fit rules) or a girth part outside `GIRTH` would show «TOO_TIGHT SLEEVE» to Aika while every test stays green
+
+New test file only, in the style of `client/test/why.test.mjs`: read `../../api/openapi.yaml` with `readFileSync`, take
+the lines of `    FitNote:` up to the next schema (four-space indentation), and from them the `enum: [ … ]` of `kind` and of
+`part`. Import `noteText` from `../src/avatar/outfit.ts`. Assert each kind of the contract is one of the six named in
+`expect` (so a new kind fails with its name: it needs a Russian case before the server may send it), then the text
+checks above (`/[а-яё]/i` present, `/[a-z]/i` absent). Also assert every part of the contract appears in at least one
+of the kind→parts lists of `expect`. Do not change `outfit.ts`, `types.ts` or existing tests. If a check fails on
+merged code, park with the kind and part named — do not weaken it.

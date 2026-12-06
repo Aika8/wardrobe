@@ -4686,3 +4686,16 @@ the lines of `    FitNote:` up to the next schema (four-space indentation), and 
 checks above (`/[а-яё]/i` present, `/[a-z]/i` absent). Also assert every part of the contract appears in at least one
 of the kind→parts lists of `expect`. Do not change `outfit.ts`, `types.ts` or existing tests. If a check fails on
 merged code, park with the kind and part named — do not weaken it.
+
+### AUTO-20261205-6 — Answer container-rejected item ids with the contract's JSON Error, not Tomcat's HTML page
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/main/resources/application.properties`, `app/src/test/java/wardrobe/app/RejectedPathApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.RejectedPathApiTest'`
+- expect: green; `GET /items/%2F`, `/items/a%2Fb/history`, `/items/%5C`, `/items/%00`, `/items/%FF` answer 400 with a body valid against `Error` (code `BAD_REQUEST`); the new test failed before the fix (HTML body)
+- source: issue#173#1
+- added: 2026-12-05
+
+Why: Tomcat refuses an encoded `/`, `\`, NUL or invalid UTF-8 in the path before Spring sees the request and answers `400` with an HTML page (`<h1>HTTP Status 400 – Bad Request</h1>`). The contract (`api/openapi.yaml`, every `/items/{id}…` path) promises an `Error` JSON body, so the client gets a body it cannot parse. Same behaviour on main for `/items/{id}/history` before WR-109; found by WR-109 review (deep), reviewer, 2026-12-06
+
+Make the container's own 400 answer as `Error {code: BAD_REQUEST, message}`. One way: a Tomcat error page / `ErrorPageRegistrar` for 400 routed to a small error controller that writes `ErrorView`, or the Spring Boot `server.error` settings with a JSON `ErrorController`. Do not allow encoded slashes as ids (ids have no `/`). Test over real HTTP with `java.net.http.HttpClient` (it sends the raw encoded path) and validate the body against `#/components/schemas/Error`.

@@ -92,3 +92,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261205-3 ← docs/backlog/proposals/2026-12-05-analyst.md#1 «Test that a 2xx body that fails to read becomes ApiError NETWORK (re-proposed)»
 - accepted: AUTO-20261205-4 ← docs/backlog/proposals/2026-12-05-analyst.md#2 «Record why a proposal can miss the queue and why the executor waits on proposal PRs»
 - accepted: AUTO-20261205-5 ← docs/backlog/proposals/2026-12-05-analyst.md#3 «Every fit note the contract allows has Russian words on the avatar screen»
+- accepted: AUTO-20261205-6 ← issue#173#1 «Answer container-rejected item ids with the contract's JSON Error, not Tomcat's HTML page»

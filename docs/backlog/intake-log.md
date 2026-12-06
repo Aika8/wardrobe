@@ -104,3 +104,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261206-5 ← docs/backlog/proposals/2026-12-06-analyst.md#5 «Every error code the server sends is in the contract, and every contract code is sent»
 - accepted: AUTO-20261206-6 ← docs/backlog/proposals/2026-12-06-analyst.md#6 «Every HTTP method the contract uses passes the web build's CORS preflight»
 - not taken (not a small checkable task; the summary re-proposes it): issue#179#1 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»: description empty or longer than ~1500 tokens; same title as a queued task
+- accepted: AUTO-20261206-7 ← docs/backlog/proposals/2026-12-06-user.md#1 «The word "unknown" in a card answer leaves the field unknown with a doubt»
+- accepted: AUTO-20261206-8 ← docs/backlog/proposals/2026-12-06-user.md#2 «One pair of quotes around a card value is not part of it»
+- accepted: AUTO-20261206-9 ← docs/backlog/proposals/2026-12-06-user.md#3 «Read «all seasons» and «демисезонный» as the seasons they name»
+- accepted: AUTO-20261206-10 ← docs/backlog/proposals/2026-12-06-user.md#4 «Read Russian keys of a card answer»
+- accepted: AUTO-20261206-11 ← docs/backlog/proposals/2026-12-06-user.md#5 «Read polyester, acrylic and nylon as synthetic fabric»
+- accepted: AUTO-20261206-12 ← docs/backlog/proposals/2026-12-06-user.md#6 «Pin that a sleeve or inseam left out of a size gives no fit note, and record it for the size form»

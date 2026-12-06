@@ -4824,3 +4824,133 @@ Why: `app/src/main/java/wardrobe/app/web/CorsConfig.java:14` lists the methods b
 New test file only, real HTTP as `WriteCorsTest` does (copy its setup). Collect operations from the YAML: path keys
 (`^  /[^:]+:$`) and the method keys under them (`^    (get|put|post|patch|delete):$`), noting `requestBody` inside
 an operation. Do not change `CorsConfig` or existing tests; if a preflight is refused on merged code, park naming it.
+
+### AUTO-20261206-7 — The word "unknown" in a card answer leaves the field unknown with a doubt
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserUnknownWordTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("colour: unknown")` gives colour UNKNOWN **and** a doubt `colour`, raw `unknown`, UNREADABLE; the same for `pattern: Unknown` and `fabric: UNKNOWN`; `type: unknown`, `formality: unknown`, `seasons: unknown` give UNREADABLE doubts as before; `name: unknown` is still the name `unknown` (docs/cards.md allows it); `colour: white` is still WHITE with no doubt; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#1
+- added: 2026-12-06
+- priority: bug
+
+Why: the answer `type: top / colour: unknown / pattern: unknown / fabric: Unknown / seasons: winter / formality: casual / name: Tee` gave a draft with colour, pattern and fabric UNKNOWN and `doubts=[]`. `CardParser.read`'s Javadoc promises "for each field left unknown, a Doubt"; `CardParser.word` (`CardParser.java`, the loop over `getEnumConstants()`) matches the enum constant `UNKNOWN` by name, so the field is "read" as unknown and no reason is given. In the same answer `type: unknown` gives `UNREADABLE`. A person confirming the card sees three empty fields and no word why; `ConfirmCard` then refuses them (WR-015)
+
+Decision (without Aika): in `CardParser.word`, skip a constant whose name is `UNKNOWN`, so the word falls through to
+`RussianWords` and, unread there, gives `UNREADABLE` with the raw value; not taken: a new `Doubt.Why`, `MISSING`;
+undo: drop the skip. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at
+the WR-014 bullet it completes.
+
+Read `CardParser.java`, `Doubt.java` and `CardParserDoubtsTest.java` first. Change only `word`: inside the loop,
+`if (constant.name().equals("UNKNOWN")) continue;`. `ItemType` and `Formality` have no `UNKNOWN`, so nothing else
+moves. Do not touch `ConfirmCard`, `Corrections` or any fixture. New test file only; run `make test`.
+
+### AUTO-20261206-8 — One pair of quotes around a card value is not part of it
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserQuotesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `name: "White tee"` → name `White tee`; `name: «Белая футболка»` → `Белая футболка`; `name: 'Navy jeans'`, `name: “Coat”`, `name: „Пальто“` likewise; `colour: "white"` → WHITE with no doubt; `seasons: "winter, spring"` → WINTER, SPRING; `name: Пальто "Осень"` keeps its quotes (they do not wrap the whole value); `name: "Осень" и "Зима"` is kept as written (a quote inside); `name: ""` → MISSING doubt; `name: "` (one quote) is kept as `"`; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#2
+- added: 2026-12-06
+
+Why: `name: "White tee"` gave the name `"White tee"` with the quotes, and `name: «Белая футболка»` gave `«Белая футболка»` — a card shown forever with quote marks around its name. `colour: "white"` gave colour UNKNOWN, doubt raw `"white"` UNREADABLE, though the word is right. Models often quote a name. `CardParser.valuesByKey` keeps everything after the colon, trimmed
+
+Decision (without Aika): after trimming a value, drop one pair of quotes that wraps the whole value — `"…"`, `'…'`,
+`«…»`, `“…”`, `„…“` — only when the opening and closing marks are a pair and the inside has no further mark of that
+pair; trim again. Not taken: removing quotes inside a value; leaving them. Undo: remove the helper. Add this as one
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, and one line to the list under «What real answers
+look like around it» in `docs/cards.md` («a value in quotes, `name: "White tee"` — the quotes are dropped»).
+
+Add a `private static String unquote(String value)` to `CardParser` and apply it to the value in `valuesByKey`
+(after `strip()`), so the conflict check and the doubts see the unquoted text. If AUTO-20261203-2 has landed and
+strips `*`/`_` at the ends of a value in the same place, unquote after that stripping. Change nothing else; fixtures
+are append-only and none is needed. New test file only; run `make test`.
+
+### AUTO-20261206-9 — Read «all seasons» and «демисезонный» as the seasons they name
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSeasonPhrasesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `seasons: all`, `All seasons`, `all-season`, `year-round`, `круглый год`, `все сезоны`, `всесезонный`, `всесезонная`, `всесезонное`, `всесезонные` each give WINTER, SPRING, SUMMER, AUTUMN with no doubt for `seasons`; `демисезонный`, `демисезонная`, `демисезонное`, `демисезонные` give SPRING, AUTUMN; `seasons: winter, all` and `зима и осень` stay unknown with an UNREADABLE doubt; `seasons: зима, весна` and every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#3
+- added: 2026-12-06
+
+Why: `seasons: all` → doubt `seasons: all UNREADABLE`; the same for `all seasons`, `круглый год`, `демисезонный`. A model looking at a cotton tee or a pair of jeans says exactly this, and «демисезонный» is the ordinary Russian label on a spring-and-autumn coat. Each time the person fills four seasons by hand for an answer that already said them; `CardParser.seasons` only splits on commas and reads each part as one season
+
+Decision (without Aika): a whole-value phrase table for seasons, looked up before the comma split — English phrases
+in `CardParser`, Russian in `RussianWords` (the one Russian file); not taken: leaving them unknown; new separators;
+undo: remove the two phrase tables. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+and the phrases as one sentence under the format table of `docs/cards.md`.
+
+In `RussianWords`, add a second, separate `Map<String, Set<Season>>` (`SEASON_PHRASES`) and
+`static Optional<Set<Season>> seasonPhrase(String value)`, normalised like `lookup` (trim, lower case, «ё» → «е»);
+do not put sets into the existing `WORDS` map. In `CardParser.seasons`, first look up the whole value in the English
+phrases (lower-cased, a small `private static final Map`) and then `RussianWords.seasonPhrase`; if found, return it;
+otherwise split on commas exactly as today. A phrase never mixes with other words (`winter, all` stays unknown).
+New test file only; run `make test`.
+
+### AUTO-20261206-10 — Read Russian keys of a card answer
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserRussianKeysTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `тип: верх / цвет: белый / узор: однотонный / ткань: хлопок / сезоны: лето / формальность: повседневный / название: Футболка` gives TOP, WHITE, PLAIN, COTTON, SUMMER, CASUAL, `Футболка` and no doubt; `Цвет:` (capital) works; `рисунок` → pattern, `материал` → fabric, `сезон` → seasons; `цвет: белый` and `colour: black` in one answer → colour UNKNOWN, doubt key `colour`, raw `белый | black`, CONFLICTING; `стиль: деловой` is skipped (formality MISSING); doubts keep the English keys; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#4
+- added: 2026-12-06
+
+Why: an answer written wholly in Russian — `тип: верх / цвет: белый / узор: однотонный / ткань: хлопок / сезоны: лето / формальность: повседневный / название: Футболка` — gave an empty card and seven `MISSING` doubts. MISSING says the answer has no line for the key (`Doubt.java`), which is untrue: every line was there. The values were all words the parser knows (`RussianWords`); only the keys were Russian, and `CardParser.valuesByKey` compares the key with the English `KEYS` set
+
+Decision (without Aika): Russian keys `тип` → type, `цвет` → colour, `узор`, `рисунок` → pattern, `ткань`,
+`материал` → fabric, `сезон`, `сезоны` → seasons, `формальность` → formality, `название` → name, lines collected
+under the English key; not taken: `стиль` (ambiguous), `имя`; undo: remove the key table. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)` and one line to «What real answers look like around it» in
+`docs/cards.md`.
+
+In `RussianWords` add a separate `Map<String, String> KEYS` and `static Optional<String> key(String word)`
+(normalised like `lookup`); keep `RussianWords` the only Russian table. In `valuesByKey`, after lower-casing the key,
+map it through `RussianWords.key(...)` when it is not already an English key. If AUTO-20261203-3 has landed with a
+`color` → `colour` alias in the same place, keep both: one normalising step, English aliases in `CardParser`,
+Russian in `RussianWords`. New test file only; run `make test`.
+
+### AUTO-20261206-11 — Read polyester, acrylic and nylon as synthetic fabric
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSyntheticTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `fabric: polyester`, `Acrylic`, `nylon`, `полиэстер`, `акрил`, `нейлон` each give SYNTHETIC with no doubt; `fabric: viscose`, `вискоза`, `cotton, polyester`, `polyester blend` stay UNKNOWN with an UNREADABLE doubt; `fabric: synthetic` and `синтетика` still SYNTHETIC; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#5
+- added: 2026-12-06
+
+Why: `fabric: polyester` → `fabric: полиэстер UNREADABLE`, the same for `nylon`. A label and a model name the fibre, not the class; polyester, acrylic and nylon are synthetic by definition (no guess), yet the person must pick «синтетика» by hand each time. Fabric matters to the weather check (`Fabric` weights), so an unknown fabric costs more than one field
+
+Decision (without Aika): six exact words → `SYNTHETIC` (English in a small `private static final Map` in
+`CardParser`, consulted by `word` for `Fabric` only; Russian in `RussianWords.WORDS`); not taken: viscose (semi-
+synthetic), blends, elastane; undo: remove the six entries. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)` and one sentence under the format table of `docs/cards.md`.
+
+Exact words only, as WR-013 says. If AUTO-20261203-3 has landed with an English word-alias map in `CardParser`, add
+the three English words there instead of a new map. `Map.ofEntries` refuses a duplicate key: check none of the words
+is already in `WORDS`. New test file only; run `make test`.
+
+### AUTO-20261206-12 — Pin that a sleeve or inseam left out of a size gives no fit note, and record it for the size form
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/avatar/FitShortByDesignTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.FitShortByDesignTest'`
+- expect: green on the current code; on `TestFigures.MEDIUM`: a TOP of chest 1000, waist 900, sleeve 200 gives `[SLEEVE_SHORT SLEEVE]`, the same TOP without a sleeve gives `[]`; a BOTTOM of waist 760, hips 1040, inseam 120 gives `[LEG_SHORT INSEAM]`, without the inseam `[]`; a DRESS of chest 1000, waist 800, hips 1060, sleeve 180 gives `[SLEEVE_SHORT SLEEVE]`, without the sleeve `[]`; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-06-user.md#6
+- added: 2026-12-06
+
+Why: `POST /avatar/dress` with the client's invented figure answered the white tee (sleeve 200) `SLEEVE_SHORT`, the running shorts (inseam 120) `LEG_SHORT` and the short-sleeved red dress (sleeve 180) `SLEEVE_SHORT` — on the screen «рукав короче», «по длине коротко» (`client/src/avatar/outfit.ts:60-66`) for clothes that are short by design. `Fit` cannot tell a design from a misfit, and `FitTest.topLooksAtChestWaistAndSleeve` pins a 100 mm sleeve as `SLEEVE_SHORT`; the size a person enters is the only place to say it. No size form exists yet (version 1 sends none), so writing the rule now keeps the later form from asking a sleeve for a tee
+
+Decision (without Aika): keep `Fit`; the size form, when it comes, leaves `sleeve` empty for short sleeves and
+`inseam` empty for shorts, skirts and cropped legs (an absent field gives no note); not taken: a percent threshold in
+`Fit` (breaks pinned `FitTest`), a new `FitNote` kind (contract); undo: delete the test and the bullet. Add this as
+one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at the WR-018 bullet on eases.
+
+Read `Fit.java`, `GarmentSize.java`, `FitTest.java` and `TestFigures.java` first. Build sizes with
+`GarmentSize.empty().withChest(…)…`. Change no production code; if a case fails on merged code (AUTO-20261202-9
+changes the TOP/DRESS waist rule — then drop the waist from those sizes), park with the case named. New test file
+only.

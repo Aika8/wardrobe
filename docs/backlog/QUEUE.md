@@ -4715,3 +4715,112 @@ Why: `api/openapi.yaml` (`GET /items`, 400) promises an `Error` body, but a quer
 Send `GET /items?q=%FF` over real HTTP and see the default error body. Make the container/error path answer with
 `ErrorView` (code `BAD_REQUEST`), probably together with AUTO-20261205-6, which does the same for rejected paths.
 Do not change existing tests.
+
+### AUTO-20261206-1 — A new item or collection id never takes a fixed route word such as `orphans`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Slugs.java`, `domain/src/test/java/wardrobe/domain/SlugsReservedTest.java`, `app/src/test/java/wardrobe/app/ReservedIdsContractTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.SlugsReservedTest' && ./gradlew :app:test --tests 'wardrobe.app.ReservedIdsContractTest'`
+- expect: green; `Slugs.next("Orphans", Set.of())` is `orphans-2`; `Slugs.next("Белая рубашка", Set.of())` is still `belaya-rubashka`; the app test reads `api/openapi.yaml` and fails, naming the word, when a fixed path segment sits beside an `{id}` path of the same parent (today `/items/orphans` beside `/items/{id}`) and is not in `Slugs.RESERVED`
+- source: docs/backlog/proposals/2026-12-06-analyst.md#1
+- added: 2026-12-06
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ItemController.java:13` says "the fixed path `/items/orphans` wins over this one", and `api/openapi.yaml:34` and `:52` declare both; `Slugs.next` (`domain/src/main/java/wardrobe/domain/Slugs.java`) is the one id rule for new items (queued WR-116: `Slugs.next(name or "item", taken)`) and collections (WR-107), and nothing keeps it from giving an item named «Orphans» the id `orphans` — whose `GET /items/orphans` would answer the orphan list, never the item
+
+Decision (without Aika): `Slugs` gets `public static final Set<String> RESERVED = Set.of("orphans")`, and `next`
+treats every reserved word as taken (so the first free suffix is used); not taken: renaming the route (contract
+change) or a check only in `AddItem`; undo: empty `RESERVED`. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `Slugs.java` and its existing test first; do not edit existing tests. In `next`, check `taken.contains(x) ||
+RESERVED.contains(x)` for the base and for every candidate. New `SlugsReservedTest`: the two cases of `expect`, and
+that `orphans-2` taken gives `orphans-3`. New `ReservedIdsContractTest` (plain JUnit, read `openapi.yaml` from the
+test classpath as `ContractEnumsTest` does): collect the path keys (lines matching `^  /[^:]+:$`); for each parent
+that has a child `/{…}` segment (e.g. `/items/{id}`), every literal sibling segment (`/items/orphans`) must be in
+`Slugs.RESERVED`. Also assert every word of `RESERVED` is such a sibling today (no stale words). Change nothing else.
+
+### AUTO-20261206-2 — Pin how an archived item looks to collections, status changes and trips
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/catalog/ArchiveConsumersTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.ArchiveConsumersTest'`
+- expect: green on the current code; with a real `InMemoryItemCatalog`: an archived item is skipped by `CollectionBook.view` but kept in the stored collection and shown again, in its old place, after `restore`; `addItem` of an archived id throws `UnknownItem`; `removeItem` of it works; `ChangeStatus.change` of it throws `UnknownItem` and its status is the same after restore; an item archived while ON_TRIP makes `TripMoves.comeBack` of it plus a second trip item throw `UnknownItem` with nothing moved, and after restore both come back
+- source: docs/backlog/proposals/2026-12-06-analyst.md#2
+- added: 2026-12-06
+
+Why: `DECISIONS.md` (WR-107: "an item that comes back reappears"; WR-108: archiving allowed in any status, status kept) promise cross-feature behaviour that no test checks: `domain/src/test/java/wardrobe/domain/collection/CollectionBookTest.java:205` uses a fake that removes items, not the real archive; `app/src/test/java/wardrobe/app/catalog/ArchiveCatalogTest.java` checks the catalogue alone. Queued WR-118/WR-120/WR-143 build REST and screens on this
+
+New test file only. Read `InMemoryItemCatalog` (archive, restore), `CollectionBook`, `ChangeStatus` (the
+one-argument constructor needs no history) and `TripMoves` first. Use a small in-test `CollectionStore` (a
+`LinkedHashMap`; the domain test's `FakeCollectionStore` is not visible from `app`). Pick seed items by id from
+`InMemoryItemCatalog` (read `SampleWardrobe`/`SEED` for ids and statuses; send two clean items on a trip with
+`TripMoves.depart` first). Do not change main code; if a case fails on merged code, park with the case named.
+
+### AUTO-20261206-3 — Collection names are compared in one Unicode form
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/CollectionNameFormTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.*'`
+- expect: green; «Мой офис» written with a composed «й» (U+0439) and with «и» + U+0306 clash as `DuplicateCollectionName`; the stored name is NFC; a 40-letter name with decomposed «й»/«ё» is accepted (length counted after NFC); every existing collection test still passes
+- source: docs/backlog/proposals/2026-12-06-analyst.md#3
+- added: 2026-12-06
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:38-48` trims and lower-cases (`Locale.ROOT`) but does not normalise, so two names that look identical — iOS and pasted text often give decomposed «й», «ё» — do not clash, and the decomposed one counts more code points against `MAX_NAME`; the ids already ignore the difference (queued AUTO-20261201-10 for `Slugs`), the names would not
+
+Decision (without Aika): `checkedName` normalises with `java.text.Normalizer.normalize(…, Form.NFC)` before
+stripping and counting, so the stored name and the `nameKey` are NFC; not taken: leaving forms distinct; undo: drop
+that line. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, after the WR-107 bullets.
+`java.text` is plain JDK (no I/O, no clock), allowed in `domain/`. New test file only; do not edit existing tests.
+
+### AUTO-20261206-4 — Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED
+- status: todo
+- size: S
+- paths: `client/src/errors.ts`, `client/test/errors-titles.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/errors-titles.test.mjs && npx tsc --noEmit`
+- expect: green; the new test reads the `Error.code` enum from `api/openapi.yaml` (`code: { type: string, enum: [ … ] }` inside `    Error:`) and checks every code has its own entry in `ERROR_TITLES` (not `FALLBACK_TITLE`), with Cyrillic letters; `NOT_FOUND` → «Здесь ничего нет», `METHOD_NOT_ALLOWED` → «Так сделать нельзя»
+- source: docs/backlog/proposals/2026-12-06-analyst.md#4
+- added: 2026-12-06
+- depends: WR-112
+
+Why: issue #179 (not taken by intake: no description). WR-111 (`api/openapi.yaml:1602`) added `NOT_FOUND` and `METHOD_NOT_ALLOWED` to `Error.code` while WR-112 (#176) was open; its `ERROR_TITLES` in `client/src/errors.ts` covers only the five older server codes, so these two show «Что-то пошло не так», though WR-112 asked for a title for every code of the contract
+
+Decision (without Aika): titles «Здесь ничего нет» (NOT_FOUND) and «Так сделать нельзя» (METHOD_NOT_ALLOWED); not
+taken: leaving the fallback; undo: delete the two entries. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`. Add the two entries to `ERROR_TITLES` beside the other server codes; change nothing
+else in `errors.ts`; write the new test file in the style of `client/test/why.test.mjs` (read the YAML with
+`readFileSync`). Do not edit WR-112's own test file. If WR-112 is not merged yet when you start, stop: the task is
+blocked by `depends`.
+
+### AUTO-20261206-5 — Every error code the server sends is in the contract, and every contract code is sent
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ErrorCodesContractTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ErrorCodesContractTest'`
+- expect: green on the current code; the test collects every code string used to build an `ErrorView` in `app/src/main/java/wardrobe/app/web/*.java` and compares the set with `Error.code` in `api/openapi.yaml` both ways; a failure names the code and the file
+- source: docs/backlog/proposals/2026-12-06-analyst.md#5
+- added: 2026-12-06
+
+Why: error codes live as string constants in two classes (`ErrorView.java:11-16`, `SuggestionErrors.java:24`) and the contract's enum (`api/openapi.yaml:1602`); WR-111 added two codes and the client table of the open WR-112 already missed them (issue #179); queued WR-122 adds `INCOMPLETE_CARD` in a controller of its own. Queued AUTO-20261202-2 pins Java enums only, not these strings, and the schema validation of single answers in API tests only checks the answers each test happens to provoke
+
+New plain JUnit test, no Spring context: read the source files under `app/src/main/java/wardrobe/app/web/` (path
+relative to the `app` project dir, as other tests read files; check how `ArchitectureTest` or `ContractEnumsTest`
+locate files) and take (a) values of `static final String NAME = "VALUE"` whose name equals the value, and (b)
+literal first arguments of `new ErrorView("…"`. Read the `Error` schema's `code` enum from `openapi.yaml` on the
+test classpath. Assert both directions. Do not edit main code or existing tests; if it fails on merged code, park
+with the code named.
+
+### AUTO-20261206-6 — Every HTTP method the contract uses passes the web build's CORS preflight
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractCorsTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractCorsTest'`
+- expect: green on the current code; for each operation of `api/openapi.yaml` (path + method), a preflight `OPTIONS` with `Origin: http://localhost:8081`, `Access-Control-Request-Method: <METHOD>` and, for operations with a `requestBody`, `Access-Control-Request-Headers: content-type` is allowed (status 200 and `Access-Control-Allow-Origin` echoed); `{id}` placeholders are filled with `white-shirt`; a failure names the path and method
+- source: docs/backlog/proposals/2026-12-06-analyst.md#6
+- added: 2026-12-06
+
+Why: `app/src/main/java/wardrobe/app/web/CorsConfig.java:14` lists the methods by hand (`GET, PUT, POST, DELETE`), and each feature checks only its own route (`StatusCorsTest`, `WearCorsTest`, `TripCorsTest`, `WriteCorsTest`, …); a later task adding a `PATCH` or a new route under another mapping would work in tests and on the phone but fail only in the Expo web build, where Aika checks screens
+
+New test file only, real HTTP as `WriteCorsTest` does (copy its setup). Collect operations from the YAML: path keys
+(`^  /[^:]+:$`) and the method keys under them (`^    (get|put|post|patch|delete):$`), noting `requestBody` inside
+an operation. Do not change `CorsConfig` or existing tests; if a preflight is refused on merged code, park naming it.

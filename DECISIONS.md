@@ -656,3 +656,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `BAD_JSON`. The fix ships without its test: the task's only test path is an existing, append-only file; the test
   comes as its own task in a new file. Not taken: a new code (`CUT_OFF`) screens would have to learn. Undo: remove
   the try/catch around `r.text()` in `client/src/api/http.ts`.
+- WR-109: `GET /items/%20` (a blank id). The task asks for 404 on URL-encoded ids, but a blank id cannot be an
+  `ItemId` (so no `UnknownItem`); chosen: 400 `BAD_REQUEST`, the same answer `GET /items/{id}/history` already gives,
+  declared in the contract. An encoded but non-blank id (`white%20shirt`) is a 404 `UNKNOWN_ITEM` as asked. Not taken:
+  a 404 built outside `ApiErrors` (a second mapping). Undo: drop the blank check in `ItemController` and its 400.

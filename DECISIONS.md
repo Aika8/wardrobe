@@ -667,3 +667,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   stored collection, so an item that comes back reappears. Not taken: pruning the stored ids on view (a read that
   writes). Undo: `CollectionBook.view`. `delete` of an unknown collection throws `UnknownCollection`, like every
   other operation.
+- WR-111: a 405 also sends the `Allow` header with the methods the path takes, and the message names them
+  ("/items does not take DELETE (it takes GET)"); a 404 for an unknown path says "there is nothing at <path>".
+  `ErrorView` keeps a two-argument constructor so every existing error stays as it was; `fields` is left out of the
+  JSON when empty. Undo: `ApiErrors.wrongMethod`, `ApiErrors.noSuchPath`.

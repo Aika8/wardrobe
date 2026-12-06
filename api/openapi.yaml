@@ -49,6 +49,34 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Orphan' }
+  /items/{id}:
+    get:
+      operationId: getItem
+      summary: One item with its card, status and allowed next statuses
+      description: |
+        The same item as in `GET /items` (schema `Item`, including `next`). An id that is not in the catalogue, URL-encoded
+        characters included (`white%20shirt`), is a 404 with code `UNKNOWN_ITEM`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /items/{id}/status:
     put:
       operationId: changeStatus

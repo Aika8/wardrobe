@@ -95,3 +95,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261205-6 ← issue#173#1 «Answer container-rejected item ids with the contract's JSON Error, not Tomcat's HTML page»
 - not taken (not a small checkable task; the summary re-proposes it): issue#179#1 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261205-7 ← issue#180#1 «Answer a query string with invalid percent-encoding with the contract's Error, not Spring Boot's default body»
+
+## 2026-12-06
+- accepted: AUTO-20261206-1 ← docs/backlog/proposals/2026-12-06-analyst.md#1 «A new item or collection id never takes a fixed route word such as `orphans`»
+- accepted: AUTO-20261206-2 ← docs/backlog/proposals/2026-12-06-analyst.md#2 «Pin how an archived item looks to collections, status changes and trips»
+- accepted: AUTO-20261206-3 ← docs/backlog/proposals/2026-12-06-analyst.md#3 «Collection names are compared in one Unicode form»
+- accepted: AUTO-20261206-4 ← docs/backlog/proposals/2026-12-06-analyst.md#4 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»
+- accepted: AUTO-20261206-5 ← docs/backlog/proposals/2026-12-06-analyst.md#5 «Every error code the server sends is in the contract, and every contract code is sent»
+- accepted: AUTO-20261206-6 ← docs/backlog/proposals/2026-12-06-analyst.md#6 «Every HTTP method the contract uses passes the web build's CORS preflight»
+- not taken (not a small checkable task; the summary re-proposes it): issue#179#1 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»: description empty or longer than ~1500 tokens; same title as a queued task

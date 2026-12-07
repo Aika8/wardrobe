@@ -684,3 +684,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   100 Unicode characters (code points), not bytes, so 100 Cyrillic letters pass. `status` stays a single value; its
   400 now also names `status` in `fields` through a handler inside `ItemsController` (the general advice is
   untouched). Not taken: accepting comma lists (a second syntax nobody asked for). Undo: `ItemsController.names`.
+- WR-112: titles for the codes the task does not name — `IMPOSSIBLE_OUTFIT` «Такой образ не собрать»,
+  `ITEM_NOT_CLEAN` «Вещь сейчас не чистая», and the client-only `BAD_JSON` (WR-102) «Сервер ответил непонятно»,
+  kept out of the contract check with `NETWORK` and `HTTP_*`. `HTTP_<status>` codes get the fallback title (no entry
+  per status). `fields` go into `detail` as `<message> (поля: a, b)`. Not taken: a separate `fields` line in the
+  result (changes the `{ title, detail }` shape the task fixes). Undo: `client/src/errors.ts`.

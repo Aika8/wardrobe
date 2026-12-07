@@ -678,6 +678,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   ("/items does not take DELETE (it takes GET)"); a 404 for an unknown path says "there is nothing at <path>".
   `ErrorView` keeps a two-argument constructor so every existing error stays as it was; `fields` is left out of the
   JSON when empty. Undo: `ApiErrors.wrongMethod`, `ApiErrors.noSuchPath`.
+- WR-113: `type`, `colour` and `season` on `GET /items` are read raw from the query and only repeated parameters are
+  alternatives: `?type=TOP,DRESS` is a 400 naming `type`, as `?status=CLEAN,IN_WASH` already was (Spring's list
+  binding would have split on commas). An empty or blank value is ignored, as an empty `status` is. `q` is limited to
+  100 Unicode characters (code points), not bytes, so 100 Cyrillic letters pass. `status` stays a single value; its
+  400 now also names `status` in `fields` through a handler inside `ItemsController` (the general advice is
+  untouched). Not taken: accepting comma lists (a second syntax nobody asked for). Undo: `ItemsController.names`.
 - WR-112: titles for the codes the task does not name — `IMPOSSIBLE_OUTFIT` «Такой образ не собрать»,
   `ITEM_NOT_CLEAN` «Вещь сейчас не чистая», and the client-only `BAD_JSON` (WR-102) «Сервер ответил непонятно»,
   kept out of the contract check with `NETWORK` and `HTTP_*`. `HTTP_<status>` codes get the fallback title (no entry

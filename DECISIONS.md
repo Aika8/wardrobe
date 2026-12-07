@@ -678,6 +678,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   ("/items does not take DELETE (it takes GET)"); a 404 for an unknown path says "there is nothing at <path>".
   `ErrorView` keeps a two-argument constructor so every existing error stays as it was; `fields` is left out of the
   JSON when empty. Undo: `ApiErrors.wrongMethod`, `ApiErrors.noSuchPath`.
+- **WR-114, where the garment words live** (`wardrobe.domain.card.RussianWords`): the English and Russian garment
+  words of `docs/cards.md` go into the one word table of WR-013 (the task asks not to start a second table), so the
+  class now also holds English words; it keeps its name because queued tasks name `RussianWords.java` in their paths.
+  The ambiguous words are listed in `RussianWords.AMBIGUOUS` and never read. The last-word rule applies to `type`
+  only. Not taken: renaming the class to a neutral name (touches paths of queued tasks), a second table for English
+  garment words. Undo: delete the garment block and `AMBIGUOUS`, and `CardParser.type`.
 - WR-113: `type`, `colour` and `season` on `GET /items` are read raw from the query and only repeated parameters are
   alternatives: `?type=TOP,DRESS` is a 400 naming `type`, as `?status=CLEAN,IN_WASH` already was (Spring's list
   binding would have split on commas). An empty or blank value is ignored, as an empty `status` is. `q` is limited to

@@ -4975,3 +4975,65 @@ both change an existing test, which agent PRs may not do. Undo: add `wearable` t
 
 Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed `WR-110 (issue
 #174):`. Change nothing else.
+
+### AUTO-20261207-1 — Name the packed items that go with none of the packed bottoms
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/trip/PackTrip.java`, `domain/src/main/java/wardrobe/domain/trip/PackingList.java`, `domain/src/test/java/wardrobe/domain/trip/PackTripAloneTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.trip.*' && ./gradlew :app:test --tests 'wardrobe.app.TripPlanApiTest'`
+- expect: green; with a stub rule where only `t1` goes with the packed bottom, `alone()` lists the other packed tops (and any packed shoes or outerwear that go with no bottom) in slot order; with a rule where everything goes, `alone()` is empty; with no bottom packed, `alone()` is empty; `PackTripTest` and `TripPlanApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-07-user.md#1
+- added: 2026-12-07
+
+Why: `POST /trips/plan {"days":4,"minTemp":-15,"maxTemp":-5,"laundry":false}` on the sample wardrobe packs bottoms «Navy wool trousers» and «Grey wool trousers» (BUSINESS) and tops «Grey chunky knit sweater» and «Grey cotton hoodie» (CASUAL); `GET /items/sport-grey-cotton-hoodie/matches` says of each trouser «formality CASUAL and BUSINESS are 2 steps apart (at most 1)». The plan says nothing: a person packs two tops she cannot wear with anything in the bag. `PackTrip.goingWithFirst` (`PackTrip.java:68`) fills a slot with «the rest» silently.
+
+Decision (without Aika): `PackingList` gains `List<Item> alone`; not taken: changing the packing order; undo: remove
+the component. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+`PackingList` gets a fourth component `List<Item> alone` (copied with `List.copyOf`). Its only constructor call is
+`PackTrip.java:48`. In `PackTrip.pack`, after choosing, `alone` = the chosen TOP, SHOES and OUTERWEAR items (in that
+slot order, each slot in its chosen order) for which `rule.judge(item, bottom).goes()` is false for **every** chosen
+bottom; when no bottom was chosen, `alone` is empty. Judge only through the rule passed in (no formality or colour
+here). Update the Javadoc of both classes. Do not touch `TripPlanController` or `api/openapi.yaml` (showing it over
+REST needs a contract change, listed below). New test file built with `TripItems` and small stub rules as
+`PackTripTest` does; do not edit `PackTripTest`.
+
+### AUTO-20261207-2 — Keep the suitable items that are not clean with a short trip slot
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/trip/PackTrip.java`, `domain/src/main/java/wardrobe/domain/trip/PackingList.java`, `domain/src/test/java/wardrobe/domain/trip/PackTripWaitingTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.trip.*' && ./gradlew :app:test --tests 'wardrobe.app.TripPlanApiTest'`
+- expect: green; a winter trip short of tops, with one all-year IN_WASH top and one summer-only IN_REPAIR top, has `waiting().get(TOP)` = only the IN_WASH one; a slot that is not short has no key; `PackTripTest` and `TripPlanApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-07-user.md#2
+- added: 2026-12-07
+
+Why: the same −15…−5 °C plan answers `{"type":"TOP","needed":4,"found":3,"message":"need 4 TOP for this trip, found 3 clean that suit it"}` while «Sky blue cotton shirt» (all four seasons) is in the wash. A person reads «not enough» when washing one shirt would do; the domain knows what is close and drops it.
+
+Decision (without Aika): `PackingList` keeps the suitable-but-not-clean items of every short slot; not taken: a
+longer `Shortage.message()` or a new `Shortage` component (pinned in `PackTripTest`), packing them (invariant 1);
+undo: remove the component. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+`PackingList` gets a component `Map<ItemType, List<Item>> waiting` (EnumMap copy, unmodifiable, lists copied): for
+every slot that has a `Shortage`, the items of that type, in catalogue order, whose status is not CLEAN and whose
+seasons would otherwise suit the trip — the same test `PackTrip.suitable` uses (OUTERWEAR against the coldest
+seasons). Reuse it, do not copy it: split `suitable` so the season test is one private method used by both. Slots
+without a shortage have no key. Do not change `Shortage`. If `PackingList` already has an `alone` component (the
+proposal above), keep it and add this one after it. Do not touch `TripPlanController` or `api/openapi.yaml`. New test
+file; do not edit `PackTripTest`.
+
+### AUTO-20261207-3 — An outfit around an item in the wash names the item and says where it is
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/ItemNotClean.java`, `domain/src/main/java/wardrobe/domain/suggest/OutfitGenerator.java`, `domain/src/main/java/wardrobe/domain/suggest/Suggest.java`, `domain/src/test/java/wardrobe/domain/suggest/ItemNotCleanMessageTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.*' && ./gradlew :app:test --tests 'wardrobe.app.SuggestionsApiTest'`
+- expect: green; the message for a shirt named «Sky blue cotton shirt» in IN_WASH is exactly `Sky blue cotton shirt is in the wash; outfits are built only from clean items` (IN_REPAIR → `is in repair`, ON_TRIP → `is away on a trip`); it contains neither the id nor an enum name; the old two-argument constructor still works
+- source: docs/backlog/proposals/2026-12-07-user.md#3
+- added: 2026-12-07
+
+Why: `GET /items/office-blue-cotton-shirt/outfits` after putting the shirt in the wash answered `409 {"code":"ITEM_NOT_CLEAN","message":"item office-blue-cotton-shirt is IN_WASH, only a CLEAN item can be worn"}` — an id and two enum names where the trip departure for the same shirt says «Sky blue cotton shirt is IN_WASH: only clean items go on a trip». Text built in `ItemNotClean.java:13`.
+
+Add a constructor `ItemNotClean(ItemId id, String name, ItemStatus status)` whose message is
+`<name> is <where>; outfits are built only from clean items`, with `<where>` = `in the wash` / `in repair` / `away
+on a trip` (the same words the queued `OutfitProblem.NotClean` task uses; if that task has landed and exposes those
+words, reuse them instead of a second table). Keep the two-argument constructor (tests may call it). Call the new one
+from `OutfitGenerator.java:41` and `Suggest.java:100` with `a.name()`. `id()` and `status()` unchanged. New test file.

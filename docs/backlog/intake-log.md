@@ -111,3 +111,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261206-11 ← docs/backlog/proposals/2026-12-06-user.md#5 «Read polyester, acrylic and nylon as synthetic fabric»
 - accepted: AUTO-20261206-12 ← docs/backlog/proposals/2026-12-06-user.md#6 «Pin that a sleeve or inseam left out of a size gives no fit note, and record it for the size form»
 - accepted: AUTO-20261206-13 ← docs/backlog/proposals/2026-12-06-summary.md#1 «Record that wearable is sent always but not required by the schema (WR-110)»
+
+## 2026-12-07
+- accepted: AUTO-20261207-1 ← docs/backlog/proposals/2026-12-07-user.md#1 «Name the packed items that go with none of the packed bottoms»
+- accepted: AUTO-20261207-2 ← docs/backlog/proposals/2026-12-07-user.md#2 «Keep the suitable items that are not clean with a short trip slot»
+- accepted: AUTO-20261207-3 ← docs/backlog/proposals/2026-12-07-user.md#3 «An outfit around an item in the wash names the item and says where it is»

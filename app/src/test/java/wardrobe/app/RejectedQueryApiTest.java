@@ -1,6 +1,7 @@
 package wardrobe.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.networknt.schema.Error;
@@ -59,6 +60,35 @@ class RejectedQueryApiTest {
     void validEncodingStillWorks() throws Exception {
         HttpResponse<String> response = get("/items?q=%D1%88%D0%B0%D1%80%D1%84");
         assertEquals(200, response.statusCode(), response.body());
+    }
+
+    @Test
+    void oversizedFormBodyKeepsTheContainersStatus() throws Exception {
+        String body = "a=" + "x".repeat(3 * 1024 * 1024);
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/wear"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(413, response.statusCode(), response.body());
+        List<Error> errors = ERROR.validate(response.body(), InputFormat.JSON);
+        assertTrue(errors.isEmpty(), errors + " in " + response.body());
+        JsonNode json = this.json.readTree(response.body());
+        assertFalse(json.get("message").asString().contains("query string"), json.toString());
+    }
+
+    @Test
+    void badlyEncodedFormBodyDoesNotBlameTheQueryString() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/wear"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("a=%FF"))
+                .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(400, response.statusCode(), response.body());
+        List<Error> errors = ERROR.validate(response.body(), InputFormat.JSON);
+        assertTrue(errors.isEmpty(), errors + " in " + response.body());
+        JsonNode json = this.json.readTree(response.body());
+        assertFalse(json.get("message").asString().contains("query string"), json.toString());
     }
 
     private HttpResponse<String> get(String path) throws Exception {

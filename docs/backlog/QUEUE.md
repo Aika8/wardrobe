@@ -4954,3 +4954,24 @@ Read `Fit.java`, `GarmentSize.java`, `FitTest.java` and `TestFigures.java` first
 `GarmentSize.empty().withChest(…)…`. Change no production code; if a case fails on merged code (AUTO-20261202-9
 changes the TOP/DRESS waist rule — then drop the waist from those sizes), park with the case named. New test file
 only.
+
+### AUTO-20261206-13 — Record that wearable is sent always but not required by the schema (WR-110)
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'WR-110' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names `wearable`, `required`, `SuggestionContractTest` and issue #174
+- source: docs/backlog/proposals/2026-12-06-summary.md#1
+- added: 2026-12-06
+
+Why: issue #174 parked WR-110: a required `wearable` makes `SuggestionContractTest > goodExamplesValidate()` fail (its `SHIRT` / `TROUSERS` Item examples have no `wearable`), and that file is an existing test agents may not change
+
+Decision (without Aika): `wearable` is in the `Item` schema of `api/openapi.yaml` as an optional boolean that the
+server always sends (`ItemView`, from `item.availableForOutfit()`); `WearableApiTest` pins that every item of
+`GET /items` carries it, so the client may rely on it from this server. Not taken: adding
+`app/src/test/java/wardrobe/app/SuggestionContractTest.java` to WR-110's paths, or a task that edits its examples —
+both change an existing test, which agent PRs may not do. Undo: add `wearable` to `required` of `Item` and
+`"wearable": true` to the `SHIRT` and `TROUSERS` examples of `SuggestionContractTest` in one commit (Aika's change).
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed `WR-110 (issue
+#174):`. Change nothing else.

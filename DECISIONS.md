@@ -684,3 +684,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   The ambiguous words are listed in `RussianWords.AMBIGUOUS` and never read. The last-word rule applies to `type`
   only. Not taken: renaming the class to a neutral name (touches paths of queued tasks), a second table for English
   garment words. Undo: delete the garment block and `AMBIGUOUS`, and `CardParser.type`.
+- WR-112: titles for the codes the task does not name — `IMPOSSIBLE_OUTFIT` «Такой образ не собрать»,
+  `ITEM_NOT_CLEAN` «Вещь сейчас не чистая», and the client-only `BAD_JSON` (WR-102) «Сервер ответил непонятно»,
+  kept out of the contract check with `NETWORK` and `HTTP_*`. `HTTP_<status>` codes get the fallback title (no entry
+  per status). `fields` go into `detail` as `<message> (поля: a, b)`. Not taken: a separate `fields` line in the
+  result (changes the `{ title, detail }` shape the task fixes). Undo: `client/src/errors.ts`.

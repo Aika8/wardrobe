@@ -110,11 +110,15 @@ public final class CardParser {
 
     /**
      * The enum constant named by the word, ignoring case ({@code smart_casual} names {@code SMART_CASUAL}), or by its
-     * Russian word in {@link RussianWords}; a word in neither language is empty.
+     * Russian word in {@link RussianWords}; a word in neither language is empty. The constant {@code UNKNOWN} is never
+     * named by a word: "unknown" leaves the field unknown with an {@code UNREADABLE} doubt, as any other unread word.
      */
     private static <E extends Enum<E>> Optional<E> word(Class<E> type, String word) {
         String wanted = word.strip().toUpperCase(Locale.ROOT);
         for (E constant : type.getEnumConstants()) {
+            if (constant.name().equals("UNKNOWN")) {
+                continue; // "unknown" is not a reading: the field stays unknown with a doubt (DECISIONS.md)
+            }
             if (constant.name().equals(wanted)) {
                 return Optional.of(constant);
             }

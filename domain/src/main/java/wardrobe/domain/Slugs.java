@@ -13,6 +13,11 @@ public final class Slugs {
     public static final int MAX_LENGTH = 40;
     /** The id of a name with nothing usable in it. */
     public static final String FALLBACK = "item";
+    /**
+     * Fixed route words that sit beside an {@code {id}} path in {@code api/openapi.yaml} ({@code /items/orphans}
+     * beside {@code /items/{id}}): never given as an id, since the fixed route would always win.
+     */
+    public static final Set<String> RESERVED = Set.of("orphans");
 
     /** One transliteration table: Russian and Kazakh Cyrillic, lower case. A simple table, not a standard. */
     private static final Map<Character, String> CYRILLIC = Map.ofEntries(
@@ -34,20 +39,25 @@ public final class Slugs {
 
     /**
      * The id for {@code name}: its slug, or, if that is taken, the slug with the first free suffix {@code -2},
-     * {@code -3}, … (the base is cut so the whole id stays within {@value #MAX_LENGTH} characters).
+     * {@code -3}, … (the base is cut so the whole id stays within {@value #MAX_LENGTH} characters). A word of
+     * {@link #RESERVED} counts as taken.
      */
     public static String next(String name, Set<String> taken) {
         String base = slug(name);
-        if (!taken.contains(base)) {
+        if (isFree(base, taken)) {
             return base;
         }
         for (int n = 2; ; n++) {
             String suffix = "-" + n;
             String candidate = cut(base, MAX_LENGTH - suffix.length()) + suffix;
-            if (!taken.contains(candidate)) {
+            if (isFree(candidate, taken)) {
                 return candidate;
             }
         }
+    }
+
+    private static boolean isFree(String id, Set<String> taken) {
+        return !taken.contains(id) && !RESERVED.contains(id);
     }
 
     private static String slug(String name) {

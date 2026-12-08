@@ -909,7 +909,7 @@ components:
     Item:
       type: object
       additionalProperties: false
-      required: [id, name, type, colour, pattern, fabric, seasons, formality, status, next, wearable]
+      required: [id, name, type, colour, pattern, fabric, seasons, formality, status, next]
       properties:
         id: { type: string, minLength: 1 }
         name: { type: string, minLength: 1 }
@@ -938,7 +938,7 @@ components:
           type: boolean
           description: >-
             Whether the item can be worn today (offered for an outfit); from the server's rule; the client never
-            derives it from status.
+            derives it from status. This server always sends it; not in `required` (see DECISIONS.md, WR-110).
     ItemStatus:
       type: string
       enum: [CLEAN, IN_WASH, IN_REPAIR, ON_TRIP]

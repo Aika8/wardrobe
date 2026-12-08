@@ -116,3 +116,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261207-1 ← docs/backlog/proposals/2026-12-07-user.md#1 «Name the packed items that go with none of the packed bottoms»
 - accepted: AUTO-20261207-2 ← docs/backlog/proposals/2026-12-07-user.md#2 «Keep the suitable items that are not clean with a short trip slot»
 - accepted: AUTO-20261207-3 ← docs/backlog/proposals/2026-12-07-user.md#3 «An outfit around an item in the wash names the item and says where it is»
+- accepted: AUTO-20261207-4 ← docs/backlog/proposals/2026-12-07-analyst.md#1 «A single-valued query parameter given twice is a 400, not its first value»
+- accepted: AUTO-20261207-5 ← docs/backlog/proposals/2026-12-07-analyst.md#2 «Search words find a name written with decomposed «й» or «ё»»
+- accepted: AUTO-20261207-6 ← docs/backlog/proposals/2026-12-07-analyst.md#3 «Client: ask the server for a filtered item list»
+- accepted: AUTO-20261207-7 ← docs/backlog/proposals/2026-12-07-analyst.md#4 «The contract's `q` length is the controller's `MAX_TEXT`»

@@ -5037,3 +5037,91 @@ Add a constructor `ItemNotClean(ItemId id, String name, ItemStatus status)` whos
 on a trip` (the same words the queued `OutfitProblem.NotClean` task uses; if that task has landed and exposes those
 words, reuse them instead of a second table). Keep the two-argument constructor (tests may call it). Call the new one
 from `OutfitGenerator.java:41` and `Suggest.java:100` with `a.name()`. `id()` and `status()` unchanged. New test file.
+
+### AUTO-20261207-4 — A single-valued query parameter given twice is a 400, not its first value
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/SingleQueryValues.java`, `app/src/test/java/wardrobe/app/RepeatedQueryApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.RepeatedQueryApiTest' && ./gradlew :app:test --tests 'wardrobe.app.FilterApiTest' --tests 'wardrobe.app.SearchApiTest'`
+- expect: green; over real HTTP `/weather/needs?celsius=20&celsius=-10`, `/items?status=CLEAN&status=IN_WASH`, `/items?q=navy&q=shirt`, `/outfits/suggestions?limit=1&limit=3` and `/stats/stuck?days=1&days=30` answer 400 with a body valid against `Error`, code `BAD_REQUEST`, `fields` = [that parameter]; `/items?type=TOP&type=DRESS`, `/items?colour=NAVY&colour=WHITE`, `/items?season=WINTER&season=SPRING` still answer 200; a second test method reads `api/openapi.yaml` and shows the repeatable set of `SingleQueryValues` equals the query parameters declared `type: array` there (today `type`, `colour`, `season` of `GET /items`)
+- source: docs/backlog/proposals/2026-12-07-analyst.md#1
+- added: 2026-12-07
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ItemsController.java:47-48` binds `status` and `q` as single `@RequestParam`s; Spring converts a repeated value to the target by taking the first element (enums, integers) or by joining with commas (strings). Probed on merged `main`: `GET /weather/needs?celsius=20&celsius=-10` → band `WARM` (the −10 is dropped), `GET /items?status=CLEAN&status=IN_WASH` → 4 clean items, `?status=IN_WASH&status=CLEAN` → 1 item; `?q=navy&q=shirt` → `[]`. A silent «the first one wins» is what `CardParser` forbids for card keys (`domain/src/main/java/wardrobe/domain/card/CardParser.java` javadoc, intent 01 invariant 5), and WR-113 (`DECISIONS.md`, WR-113 bullet) decided `status` stays single-valued without saying what a repeat does
+
+Decision (without Aika): a query parameter that is not declared repeatable and arrives more than once is refused with
+400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint; not
+taken: last value wins, first value wins (today's accident), making `status` repeatable (a contract change); undo:
+delete `SingleQueryValues`. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `ItemsController`, `StrictQuery` and `ErrorView` first. Write one new class `SingleQueryValues` in
+`wardrobe.app.web`: a `@Configuration` implementing `WebMvcConfigurer` that adds a `HandlerInterceptor`, plus (in the
+same file, e.g. a nested `@RestControllerAdvice` class or the same class annotated with both) an `@ExceptionHandler`
+for its own exception building `new ErrorView(ErrorView.BAD_REQUEST, message, List.of(name))` with status 400.
+Exceptions thrown in `preHandle` go through `@ExceptionHandler`s like controller exceptions. Count names of the
+**query string only** (split `request.getQueryString()` on `&`; the name is before the first `=`; decode it with
+`URLDecoder` in UTF-8; a name that fails to decode is skipped, so the percent-encoding path of open PR #183 /
+AUTO-20261205-7 still answers it). `REPEATABLE`: a `Map<String, Set<String>>` from `"GET /items"` to `type`,
+`colour`, `season`; any other name seen twice for that method and path → the 400. Do not touch `ApiErrors.java` (PR
+#183 changes it), `ItemsController`, the contract, or existing tests. The contract test: collect query parameters
+with `type: array` per path and method from `openapi.yaml` (test classpath, read as text as `ContractEnumsTest`
+does) and compare with `REPEATABLE`. Validate error bodies against `#/components/schemas/Error` as
+`StrictQueryApiTest` does.
+
+### AUTO-20261207-5 — Search words find a name written with decomposed «й» or «ё»
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ItemQuery.java`, `domain/src/test/java/wardrobe/domain/ItemQueryUnicodeTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.ItemQuery*'`
+- expect: green; a name «Тёмно-синие брюки» written with «е» + U+0308 is found by `темно` and by `тёмно` (composed); a name «Мой серый свитер» with a composed «й» is found by the text `мой` written «и» + U+0306, and the reverse; `тмно` still finds nothing (no fuzzy match); every case of `ItemQueryTest` still passes untouched
+- source: docs/backlog/proposals/2026-12-07-analyst.md#2
+- added: 2026-12-07
+
+Why: `domain/src/main/java/wardrobe/domain/ItemQuery.java:66-67` lower-cases and replaces the composed «ё» (U+0451) only; a decomposed «ё» stays «е» + U+0308 and a decomposed «й» stays «и» + U+0306, so `GET /items?q=темно` (WR-113, `api/openapi.yaml:54-57`: «ё» read as «е») misses a name pasted from iOS or a model answer in decomposed form, though the same text looks identical on screen. Ids (queued AUTO-20261201-10) and collection names (queued AUTO-20261206-3) already ignore the difference; the search would be the one place that does not
+
+Decision (without Aika): `normalise` first applies `java.text.Normalizer.normalize(value, Normalizer.Form.NFC)`, then
+lower-cases and reads «ё» as «е», on both the text and the name; not taken: leaving forms distinct; undo: drop the
+`Normalizer` call. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, after the WR-097 text
+rule. `java.text` is plain JDK (no I/O, no clock), allowed in `domain/`. Build the decomposed strings with explicit
+`̆` / `̈` escapes in the test so they survive editors. New test file only; do not edit `ItemQueryTest` or
+`QueryItems`.
+
+### AUTO-20261207-6 — Client: ask the server for a filtered item list
+- status: todo
+- size: S
+- paths: `client/src/api/items.ts`, `client/test/items-query.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/items-query.test.mjs && npx tsc --noEmit`
+- expect: green; `listItems(base, fetch)` still calls `GET /items` with no query; `listItems(base, fetch, { types: ['TOP', 'DRESS'], seasons: ['WINTER'], q: 'тёмно синие' })` calls `/items?type=TOP&type=DRESS&season=WINTER&q=…` (each value its own repeated parameter, never joined with commas; `q` URL-encoded so the server decodes it back to the same text); empty arrays and a blank `q` add no parameter; `status` is sent once when given; the answer is read by `parseItems` as before
+- source: docs/backlog/proposals/2026-12-07-analyst.md#3
+- added: 2026-12-07
+- depends: WR-113
+
+Why: WR-113 (`api/openapi.yaml:9-58`) made the server decide what a filter means (`ItemQuery`, WR-097: «the rule of what a filter means lives here once»), but `client/src/api/items.ts:6` can only ask for every item, so a search screen (mockup «Шкаф», WR-097's stated reason) would have to filter in the client — the re-implementation CLAUDE.md forbids («the client shows the answer and never re-implements it»); WR-113's decision (`DECISIONS.md`, WR-113 bullet) makes `?type=TOP,DRESS` a 400, so a client that joins with commas would fail
+
+Add to `client/src/api/items.ts` an exported type `ItemFilter = { status?: string; types?: string[]; colours?:
+string[]; seasons?: string[]; q?: string }` and an optional last parameter `filter?: ItemFilter` of `listItems`,
+after `fetchFn` (which stays second, defaulting to `fetch`), so existing callers `(base)` and `(base, fetchFn)` are
+unchanged. Build the query with
+`URLSearchParams.append` once per value, in the order status, type, colour, season, q; skip empty arrays and a `q`
+that is blank after trimming (send `q` as given otherwise — trimming and word splitting are the server's). No
+validation of the enum words in the client (the server answers 400; the caller shows it with `errorText`). New test
+file with a fake `fetch` recording the URL (copy the `fakeFetch` of `client/test/api.test.mjs`); decode the recorded
+URL with `new URL(...).searchParams.getAll(...)` to check values. Do not edit existing tests or screens.
+
+### AUTO-20261207-7 — The contract's `q` length is the controller's `MAX_TEXT`
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractTextLimitTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractTextLimitTest'`
+- expect: green on the current code; the test reads the `maxLength` of the `q` parameter of `GET /items` from `api/openapi.yaml` and asserts it equals `ItemsController.MAX_TEXT` (referenced by name, not as `100`); a second method feeds the extractor a small inline YAML with `maxLength: 50` and shows the mismatch is reported with the line
+- source: docs/backlog/proposals/2026-12-07-analyst.md#4
+- added: 2026-12-07
+
+Why: WR-113 wrote the limit twice — `api/openapi.yaml:58` (`maxLength: 100`) and `app/src/main/java/wardrobe/app/web/ItemsController.java:38` (`MAX_TEXT = 100`) — and nothing compares them; queued AUTO-20261202-3 («numeric bounds are the domain's constants») lists its places by hand and predates this one. A change to one side alone makes the server refuse what the contract allows, while `SearchApiTest` (which sends 101 «ё») stays green if both sides move or only the test's own literal does
+
+New plain JUnit test (no Spring context) in package `wardrobe.app` — `MAX_TEXT` is package-private in
+`wardrobe.app.web`, so read it by reflection (`ItemsController.class.getDeclaredField("MAX_TEXT")`, `setAccessible`)
+rather than changing main code. Find the `q` parameter block under `  /items:` → `    get:` → `parameters` and take
+its `maxLength:`. Do not edit main code, the contract or existing tests; if the values differ on merged code, park
+with both named.

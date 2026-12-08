@@ -93,3 +93,30 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261205-4 ← docs/backlog/proposals/2026-12-05-analyst.md#2 «Record why a proposal can miss the queue and why the executor waits on proposal PRs»
 - accepted: AUTO-20261205-5 ← docs/backlog/proposals/2026-12-05-analyst.md#3 «Every fit note the contract allows has Russian words on the avatar screen»
 - accepted: AUTO-20261205-6 ← issue#173#1 «Answer container-rejected item ids with the contract's JSON Error, not Tomcat's HTML page»
+- not taken (not a small checkable task; the summary re-proposes it): issue#179#1 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261205-7 ← issue#180#1 «Answer a query string with invalid percent-encoding with the contract's Error, not Spring Boot's default body»
+
+## 2026-12-06
+- accepted: AUTO-20261206-1 ← docs/backlog/proposals/2026-12-06-analyst.md#1 «A new item or collection id never takes a fixed route word such as `orphans`»
+- accepted: AUTO-20261206-2 ← docs/backlog/proposals/2026-12-06-analyst.md#2 «Pin how an archived item looks to collections, status changes and trips»
+- accepted: AUTO-20261206-3 ← docs/backlog/proposals/2026-12-06-analyst.md#3 «Collection names are compared in one Unicode form»
+- accepted: AUTO-20261206-4 ← docs/backlog/proposals/2026-12-06-analyst.md#4 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»
+- accepted: AUTO-20261206-5 ← docs/backlog/proposals/2026-12-06-analyst.md#5 «Every error code the server sends is in the contract, and every contract code is sent»
+- accepted: AUTO-20261206-6 ← docs/backlog/proposals/2026-12-06-analyst.md#6 «Every HTTP method the contract uses passes the web build's CORS preflight»
+- not taken (not a small checkable task; the summary re-proposes it): issue#179#1 «Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED»: description empty or longer than ~1500 tokens; same title as a queued task
+- accepted: AUTO-20261206-7 ← docs/backlog/proposals/2026-12-06-user.md#1 «The word "unknown" in a card answer leaves the field unknown with a doubt»
+- accepted: AUTO-20261206-8 ← docs/backlog/proposals/2026-12-06-user.md#2 «One pair of quotes around a card value is not part of it»
+- accepted: AUTO-20261206-9 ← docs/backlog/proposals/2026-12-06-user.md#3 «Read «all seasons» and «демисезонный» as the seasons they name»
+- accepted: AUTO-20261206-10 ← docs/backlog/proposals/2026-12-06-user.md#4 «Read Russian keys of a card answer»
+- accepted: AUTO-20261206-11 ← docs/backlog/proposals/2026-12-06-user.md#5 «Read polyester, acrylic and nylon as synthetic fabric»
+- accepted: AUTO-20261206-12 ← docs/backlog/proposals/2026-12-06-user.md#6 «Pin that a sleeve or inseam left out of a size gives no fit note, and record it for the size form»
+- accepted: AUTO-20261206-13 ← docs/backlog/proposals/2026-12-06-summary.md#1 «Record that wearable is sent always but not required by the schema (WR-110)»
+
+## 2026-12-07
+- accepted: AUTO-20261207-1 ← docs/backlog/proposals/2026-12-07-user.md#1 «Name the packed items that go with none of the packed bottoms»
+- accepted: AUTO-20261207-2 ← docs/backlog/proposals/2026-12-07-user.md#2 «Keep the suitable items that are not clean with a short trip slot»
+- accepted: AUTO-20261207-3 ← docs/backlog/proposals/2026-12-07-user.md#3 «An outfit around an item in the wash names the item and says where it is»
+- accepted: AUTO-20261207-4 ← docs/backlog/proposals/2026-12-07-analyst.md#1 «A single-valued query parameter given twice is a 400, not its first value»
+- accepted: AUTO-20261207-5 ← docs/backlog/proposals/2026-12-07-analyst.md#2 «Search words find a name written with decomposed «й» or «ё»»
+- accepted: AUTO-20261207-6 ← docs/backlog/proposals/2026-12-07-analyst.md#3 «Client: ask the server for a filtered item list»
+- accepted: AUTO-20261207-7 ← docs/backlog/proposals/2026-12-07-analyst.md#4 «The contract's `q` length is the controller's `MAX_TEXT`»

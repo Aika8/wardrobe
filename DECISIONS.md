@@ -656,6 +656,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `BAD_JSON`. The fix ships without its test: the task's only test path is an existing, append-only file; the test
   comes as its own task in a new file. Not taken: a new code (`CUT_OFF`) screens would have to learn. Undo: remove
   the try/catch around `r.text()` in `client/src/api/http.ts`.
+- WR-109: `GET /items/%20` (a blank id). The task asks for 404 on URL-encoded ids, but a blank id cannot be an
+  `ItemId` (so no `UnknownItem`); chosen: 400 `BAD_REQUEST`, the same answer `GET /items/{id}/history` already gives,
+  declared in the contract. An encoded but non-blank id (`white%20shirt`) is a 404 `UNKNOWN_ITEM` as asked. Not taken:
+  a 404 built outside `ApiErrors` (a second mapping). Undo: drop the blank check in `ItemController` and its 400.
+- WR-108: archiving is allowed in any status (an item on a trip or in the wash can be archived) and keeps the
+  status, which comes back on restore. Not taken: archive only clean items — it would block tidying a lost item
+  that is still marked "on a trip". Undo: a status check at the top of `InMemoryItemCatalog.archive`.
 - WR-107: collection names are unique ignoring case (`Офис` and ` ОФИС ` clash after trimming; lower case by
   `Locale.ROOT`) → `DuplicateCollectionName`; a collection may be renamed to its own name in another case. Name length
   is counted in code points after trimming. Not taken: case-sensitive names (two «офис» in the list read as a bug).
@@ -667,3 +674,32 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   stored collection, so an item that comes back reappears. Not taken: pruning the stored ids on view (a read that
   writes). Undo: `CollectionBook.view`. `delete` of an unknown collection throws `UnknownCollection`, like every
   other operation.
+- WR-111: a 405 also sends the `Allow` header with the methods the path takes, and the message names them
+  ("/items does not take DELETE (it takes GET)"); a 404 for an unknown path says "there is nothing at <path>".
+  `ErrorView` keeps a two-argument constructor so every existing error stays as it was; `fields` is left out of the
+  JSON when empty. Undo: `ApiErrors.wrongMethod`, `ApiErrors.noSuchPath`.
+- **WR-114, where the garment words live** (`wardrobe.domain.card.RussianWords`): the English and Russian garment
+  words of `docs/cards.md` go into the one word table of WR-013 (the task asks not to start a second table), so the
+  class now also holds English words; it keeps its name because queued tasks name `RussianWords.java` in their paths.
+  The ambiguous words are listed in `RussianWords.AMBIGUOUS` and never read. The last-word rule applies to `type`
+  only. Not taken: renaming the class to a neutral name (touches paths of queued tasks), a second table for English
+  garment words. Undo: delete the garment block and `AMBIGUOUS`, and `CardParser.type`.
+- WR-113: `type`, `colour` and `season` on `GET /items` are read raw from the query and only repeated parameters are
+  alternatives: `?type=TOP,DRESS` is a 400 naming `type`, as `?status=CLEAN,IN_WASH` already was (Spring's list
+  binding would have split on commas). An empty or blank value is ignored, as an empty `status` is. `q` is limited to
+  100 Unicode characters (code points), not bytes, so 100 Cyrillic letters pass. `status` stays a single value; its
+  400 now also names `status` in `fields` through a handler inside `ItemsController` (the general advice is
+  untouched). Not taken: accepting comma lists (a second syntax nobody asked for). Undo: `ItemsController.names`.
+- WR-112: titles for the codes the task does not name — `IMPOSSIBLE_OUTFIT` «Такой образ не собрать»,
+  `ITEM_NOT_CLEAN` «Вещь сейчас не чистая», and the client-only `BAD_JSON` (WR-102) «Сервер ответил непонятно»,
+  kept out of the contract check with `NETWORK` and `HTTP_*`. `HTTP_<status>` codes get the fallback title (no entry
+  per status). `fields` go into `detail` as `<message> (поля: a, b)`. Not taken: a separate `fields` line in the
+  result (changes the `{ title, detail }` shape the task fixes). Undo: `client/src/errors.ts`.
+- AUTO-20261206-7 (completes the WR-014 doubts bullet): `CardParser.word` skips an enum constant named `UNKNOWN`, so
+  `colour: unknown` (any case; same for `pattern`, `fabric`) is not "read" as `UNKNOWN` with no doubt but falls
+  through to `RussianWords` and, unread there, gives an `UNREADABLE` doubt with the raw value. `name: unknown` stays
+  a name. Not taken: a new `Doubt.Why`, `MISSING`. Undo: drop the skip in `CardParser.word`.
+- AUTO-20261206-1: an item named «Orphans» could get the id `orphans`, shadowed by the fixed route `/items/orphans`.
+  `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
+  `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the
+  id rule). Undo: empty `Slugs.RESERVED`. `ReservedIdsContractTest` keeps `RESERVED` in step with `api/openapi.yaml`.

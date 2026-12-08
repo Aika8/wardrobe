@@ -3,6 +3,7 @@ package wardrobe.domain.card;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import wardrobe.domain.Colour;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
@@ -18,6 +19,10 @@ import wardrobe.domain.Season;
  * <p>Colours are listed in the four forms an adjective takes (masculine, feminine, neuter, plural), since a model
  * may agree the colour with the item («синяя рубашка»). A word belongs to one enum only: {@link Map#ofEntries}
  * refuses a duplicate key, so the table cannot quietly read one word two ways.
+ *
+ * <p>The table also holds the garment words of {@code docs/cards.md} («Garment words», WR-114), English and Russian
+ * («skirt», «худи» → {@link ItemType}): one word table for the card, not a second one. The ambiguous garment words
+ * («jumpsuit», «костюм») are in no reading and stay unknown; {@link #AMBIGUOUS} names them so nobody adds them.
  */
 final class RussianWords {
 
@@ -29,6 +34,54 @@ final class RussianWords {
             Map.entry("верхняя одежда", ItemType.OUTERWEAR),
             Map.entry("обувь", ItemType.SHOES),
             Map.entry("аксессуар", ItemType.ACCESSORY),
+            // ItemType: garment words of docs/cards.md («платье» is above; "dress", "shoes" are enum words)
+            Map.entry("shirt", ItemType.TOP), Map.entry("shirts", ItemType.TOP),
+            Map.entry("blouse", ItemType.TOP), Map.entry("blouses", ItemType.TOP),
+            Map.entry("t-shirt", ItemType.TOP), Map.entry("t-shirts", ItemType.TOP),
+            Map.entry("sweater", ItemType.TOP), Map.entry("sweaters", ItemType.TOP),
+            Map.entry("jumper", ItemType.TOP), Map.entry("jumpers", ItemType.TOP),
+            Map.entry("hoodie", ItemType.TOP), Map.entry("hoodies", ItemType.TOP),
+            Map.entry("cardigan", ItemType.TOP), Map.entry("cardigans", ItemType.TOP),
+            Map.entry("рубашка", ItemType.TOP), Map.entry("рубашки", ItemType.TOP),
+            Map.entry("блузка", ItemType.TOP), Map.entry("блузки", ItemType.TOP),
+            Map.entry("футболка", ItemType.TOP), Map.entry("футболки", ItemType.TOP),
+            Map.entry("свитер", ItemType.TOP), Map.entry("свитера", ItemType.TOP),
+            Map.entry("джемпер", ItemType.TOP), Map.entry("джемперы", ItemType.TOP),
+            Map.entry("худи", ItemType.TOP),
+            Map.entry("кардиган", ItemType.TOP), Map.entry("кардиганы", ItemType.TOP),
+            Map.entry("trousers", ItemType.BOTTOM), Map.entry("jeans", ItemType.BOTTOM),
+            Map.entry("skirt", ItemType.BOTTOM), Map.entry("skirts", ItemType.BOTTOM),
+            Map.entry("shorts", ItemType.BOTTOM),
+            Map.entry("брюки", ItemType.BOTTOM), Map.entry("джинсы", ItemType.BOTTOM),
+            Map.entry("юбка", ItemType.BOTTOM), Map.entry("юбки", ItemType.BOTTOM),
+            Map.entry("шорты", ItemType.BOTTOM),
+            Map.entry("dresses", ItemType.DRESS),
+            Map.entry("платья", ItemType.DRESS),
+            Map.entry("coat", ItemType.OUTERWEAR), Map.entry("coats", ItemType.OUTERWEAR),
+            Map.entry("jacket", ItemType.OUTERWEAR), Map.entry("jackets", ItemType.OUTERWEAR),
+            Map.entry("trench", ItemType.OUTERWEAR), Map.entry("trenches", ItemType.OUTERWEAR),
+            Map.entry("raincoat", ItemType.OUTERWEAR), Map.entry("raincoats", ItemType.OUTERWEAR),
+            Map.entry("пальто", ItemType.OUTERWEAR),
+            Map.entry("куртка", ItemType.OUTERWEAR), Map.entry("куртки", ItemType.OUTERWEAR),
+            Map.entry("тренч", ItemType.OUTERWEAR), Map.entry("тренчи", ItemType.OUTERWEAR),
+            Map.entry("плащ", ItemType.OUTERWEAR), Map.entry("плащи", ItemType.OUTERWEAR),
+            Map.entry("shoe", ItemType.SHOES),
+            Map.entry("boot", ItemType.SHOES), Map.entry("boots", ItemType.SHOES),
+            Map.entry("sneaker", ItemType.SHOES), Map.entry("sneakers", ItemType.SHOES),
+            Map.entry("sandal", ItemType.SHOES), Map.entry("sandals", ItemType.SHOES),
+            Map.entry("туфля", ItemType.SHOES), Map.entry("туфли", ItemType.SHOES),
+            Map.entry("ботинок", ItemType.SHOES), Map.entry("ботинки", ItemType.SHOES),
+            Map.entry("кроссовка", ItemType.SHOES), Map.entry("кроссовки", ItemType.SHOES),
+            Map.entry("кроссовок", ItemType.SHOES),
+            Map.entry("сапог", ItemType.SHOES), Map.entry("сапоги", ItemType.SHOES),
+            Map.entry("bag", ItemType.ACCESSORY), Map.entry("bags", ItemType.ACCESSORY),
+            Map.entry("scarf", ItemType.ACCESSORY), Map.entry("scarves", ItemType.ACCESSORY),
+            Map.entry("belt", ItemType.ACCESSORY), Map.entry("belts", ItemType.ACCESSORY),
+            Map.entry("hat", ItemType.ACCESSORY), Map.entry("hats", ItemType.ACCESSORY),
+            Map.entry("сумка", ItemType.ACCESSORY), Map.entry("сумки", ItemType.ACCESSORY),
+            Map.entry("шарф", ItemType.ACCESSORY), Map.entry("шарфы", ItemType.ACCESSORY),
+            Map.entry("ремень", ItemType.ACCESSORY), Map.entry("ремни", ItemType.ACCESSORY),
+            Map.entry("шапка", ItemType.ACCESSORY), Map.entry("шапки", ItemType.ACCESSORY),
             // Colour
             Map.entry("черный", Colour.BLACK), Map.entry("черная", Colour.BLACK),
             Map.entry("черное", Colour.BLACK), Map.entry("черные", Colour.BLACK),
@@ -84,12 +137,22 @@ final class RussianWords {
             Map.entry("деловой", Formality.BUSINESS),
             Map.entry("официальный", Formality.FORMAL));
 
+    /**
+     * Garment words that may name one item or two (a top and a bottom): never read, so {@code type} stays unknown
+     * and the parser reports the raw value as a doubt ({@code docs/cards.md}, «Garment words»).
+     */
+    static final Set<String> AMBIGUOUS = Set.of(
+            "jumpsuit", "jumpsuits", "overalls", "set", "sets", "комбинезон", "комбинезоны", "костюм", "костюмы");
+
     private RussianWords() {
     }
 
-    /** The constant of {@code type} the Russian word names, if the table has exactly this word for that enum. */
+    /** The constant of {@code type} the word names, if the table has exactly this word for that enum. */
     static <E extends Enum<E>> Optional<E> lookup(Class<E> type, String word) {
         String key = word.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
+        if (AMBIGUOUS.contains(key)) {
+            return Optional.empty();
+        }
         Enum<?> found = WORDS.get(key);
         return type.isInstance(found) ? Optional.of(type.cast(found)) : Optional.empty();
     }

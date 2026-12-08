@@ -4699,3 +4699,429 @@ merged code, park with the kind and part named — do not weaken it.
 Why: Tomcat refuses an encoded `/`, `\`, NUL or invalid UTF-8 in the path before Spring sees the request and answers `400` with an HTML page (`<h1>HTTP Status 400 – Bad Request</h1>`). The contract (`api/openapi.yaml`, every `/items/{id}…` path) promises an `Error` JSON body, so the client gets a body it cannot parse. Same behaviour on main for `/items/{id}/history` before WR-109; found by WR-109 review (deep), reviewer, 2026-12-06
 
 Make the container's own 400 answer as `Error {code: BAD_REQUEST, message}`. One way: a Tomcat error page / `ErrorPageRegistrar` for 400 routed to a small error controller that writes `ErrorView`, or the Spring Boot `server.error` settings with a JSON `ErrorController`. Do not allow encoded slashes as ids (ids have no `/`). Test over real HTTP with `java.net.http.HttpClient` (it sends the raw encoded path) and validate the body against `#/components/schemas/Error`.
+
+### AUTO-20261205-7 — Answer a query string with invalid percent-encoding with the contract's Error, not Spring Boot's default body
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/main/resources/application.properties`, `app/src/test/java/wardrobe/app/RejectedQueryApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.RejectedQueryApiTest'`
+- expect: green; `GET /items?q=%FF`, `/items?q=%ED%A0%80`, `/items?status=%FF` answer 400 with a body valid against `Error` (code `BAD_REQUEST`); the new test failed before the fix
+- source: issue#180#1
+- added: 2026-12-05
+- priority: bug
+
+Why: `api/openapi.yaml` (`GET /items`, 400) promises an `Error` body, but a query with invalid UTF-8 percent-encoding is rejected before the controller and answers Spring Boot's `{"timestamp","status","error","path"}` instead. Same on main for `?status=%FF`; found by WR-113 review (deep), reviewer, 2026-12-06
+
+Send `GET /items?q=%FF` over real HTTP and see the default error body. Make the container/error path answer with
+`ErrorView` (code `BAD_REQUEST`), probably together with AUTO-20261205-6, which does the same for rejected paths.
+Do not change existing tests.
+
+### AUTO-20261206-1 — A new item or collection id never takes a fixed route word such as `orphans`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Slugs.java`, `domain/src/test/java/wardrobe/domain/SlugsReservedTest.java`, `app/src/test/java/wardrobe/app/ReservedIdsContractTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.SlugsReservedTest' && ./gradlew :app:test --tests 'wardrobe.app.ReservedIdsContractTest'`
+- expect: green; `Slugs.next("Orphans", Set.of())` is `orphans-2`; `Slugs.next("Белая рубашка", Set.of())` is still `belaya-rubashka`; the app test reads `api/openapi.yaml` and fails, naming the word, when a fixed path segment sits beside an `{id}` path of the same parent (today `/items/orphans` beside `/items/{id}`) and is not in `Slugs.RESERVED`
+- source: docs/backlog/proposals/2026-12-06-analyst.md#1
+- added: 2026-12-06
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ItemController.java:13` says "the fixed path `/items/orphans` wins over this one", and `api/openapi.yaml:34` and `:52` declare both; `Slugs.next` (`domain/src/main/java/wardrobe/domain/Slugs.java`) is the one id rule for new items (queued WR-116: `Slugs.next(name or "item", taken)`) and collections (WR-107), and nothing keeps it from giving an item named «Orphans» the id `orphans` — whose `GET /items/orphans` would answer the orphan list, never the item
+
+Decision (without Aika): `Slugs` gets `public static final Set<String> RESERVED = Set.of("orphans")`, and `next`
+treats every reserved word as taken (so the first free suffix is used); not taken: renaming the route (contract
+change) or a check only in `AddItem`; undo: empty `RESERVED`. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `Slugs.java` and its existing test first; do not edit existing tests. In `next`, check `taken.contains(x) ||
+RESERVED.contains(x)` for the base and for every candidate. New `SlugsReservedTest`: the two cases of `expect`, and
+that `orphans-2` taken gives `orphans-3`. New `ReservedIdsContractTest` (plain JUnit, read `openapi.yaml` from the
+test classpath as `ContractEnumsTest` does): collect the path keys (lines matching `^  /[^:]+:$`); for each parent
+that has a child `/{…}` segment (e.g. `/items/{id}`), every literal sibling segment (`/items/orphans`) must be in
+`Slugs.RESERVED`. Also assert every word of `RESERVED` is such a sibling today (no stale words). Change nothing else.
+
+### AUTO-20261206-2 — Pin how an archived item looks to collections, status changes and trips
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/catalog/ArchiveConsumersTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.ArchiveConsumersTest'`
+- expect: green on the current code; with a real `InMemoryItemCatalog`: an archived item is skipped by `CollectionBook.view` but kept in the stored collection and shown again, in its old place, after `restore`; `addItem` of an archived id throws `UnknownItem`; `removeItem` of it works; `ChangeStatus.change` of it throws `UnknownItem` and its status is the same after restore; an item archived while ON_TRIP makes `TripMoves.comeBack` of it plus a second trip item throw `UnknownItem` with nothing moved, and after restore both come back
+- source: docs/backlog/proposals/2026-12-06-analyst.md#2
+- added: 2026-12-06
+
+Why: `DECISIONS.md` (WR-107: "an item that comes back reappears"; WR-108: archiving allowed in any status, status kept) promise cross-feature behaviour that no test checks: `domain/src/test/java/wardrobe/domain/collection/CollectionBookTest.java:205` uses a fake that removes items, not the real archive; `app/src/test/java/wardrobe/app/catalog/ArchiveCatalogTest.java` checks the catalogue alone. Queued WR-118/WR-120/WR-143 build REST and screens on this
+
+New test file only. Read `InMemoryItemCatalog` (archive, restore), `CollectionBook`, `ChangeStatus` (the
+one-argument constructor needs no history) and `TripMoves` first. Use a small in-test `CollectionStore` (a
+`LinkedHashMap`; the domain test's `FakeCollectionStore` is not visible from `app`). Pick seed items by id from
+`InMemoryItemCatalog` (read `SampleWardrobe`/`SEED` for ids and statuses; send two clean items on a trip with
+`TripMoves.depart` first). Do not change main code; if a case fails on merged code, park with the case named.
+
+### AUTO-20261206-3 — Collection names are compared in one Unicode form
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/CollectionNameFormTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.*'`
+- expect: green; «Мой офис» written with a composed «й» (U+0439) and with «и» + U+0306 clash as `DuplicateCollectionName`; the stored name is NFC; a 40-letter name with decomposed «й»/«ё» is accepted (length counted after NFC); every existing collection test still passes
+- source: docs/backlog/proposals/2026-12-06-analyst.md#3
+- added: 2026-12-06
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:38-48` trims and lower-cases (`Locale.ROOT`) but does not normalise, so two names that look identical — iOS and pasted text often give decomposed «й», «ё» — do not clash, and the decomposed one counts more code points against `MAX_NAME`; the ids already ignore the difference (queued AUTO-20261201-10 for `Slugs`), the names would not
+
+Decision (without Aika): `checkedName` normalises with `java.text.Normalizer.normalize(…, Form.NFC)` before
+stripping and counting, so the stored name and the `nameKey` are NFC; not taken: leaving forms distinct; undo: drop
+that line. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, after the WR-107 bullets.
+`java.text` is plain JDK (no I/O, no clock), allowed in `domain/`. New test file only; do not edit existing tests.
+
+### AUTO-20261206-4 — Client: Russian titles for NOT_FOUND and METHOD_NOT_ALLOWED
+- status: todo
+- size: S
+- paths: `client/src/errors.ts`, `client/test/errors-titles.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/errors-titles.test.mjs && npx tsc --noEmit`
+- expect: green; the new test reads the `Error.code` enum from `api/openapi.yaml` (`code: { type: string, enum: [ … ] }` inside `    Error:`) and checks every code has its own entry in `ERROR_TITLES` (not `FALLBACK_TITLE`), with Cyrillic letters; `NOT_FOUND` → «Здесь ничего нет», `METHOD_NOT_ALLOWED` → «Так сделать нельзя»
+- source: docs/backlog/proposals/2026-12-06-analyst.md#4
+- added: 2026-12-06
+- depends: WR-112
+
+Why: issue #179 (not taken by intake: no description). WR-111 (`api/openapi.yaml:1602`) added `NOT_FOUND` and `METHOD_NOT_ALLOWED` to `Error.code` while WR-112 (#176) was open; its `ERROR_TITLES` in `client/src/errors.ts` covers only the five older server codes, so these two show «Что-то пошло не так», though WR-112 asked for a title for every code of the contract
+
+Decision (without Aika): titles «Здесь ничего нет» (NOT_FOUND) and «Так сделать нельзя» (METHOD_NOT_ALLOWED); not
+taken: leaving the fallback; undo: delete the two entries. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`. Add the two entries to `ERROR_TITLES` beside the other server codes; change nothing
+else in `errors.ts`; write the new test file in the style of `client/test/why.test.mjs` (read the YAML with
+`readFileSync`). Do not edit WR-112's own test file. If WR-112 is not merged yet when you start, stop: the task is
+blocked by `depends`.
+
+### AUTO-20261206-5 — Every error code the server sends is in the contract, and every contract code is sent
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ErrorCodesContractTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ErrorCodesContractTest'`
+- expect: green on the current code; the test collects every code string used to build an `ErrorView` in `app/src/main/java/wardrobe/app/web/*.java` and compares the set with `Error.code` in `api/openapi.yaml` both ways; a failure names the code and the file
+- source: docs/backlog/proposals/2026-12-06-analyst.md#5
+- added: 2026-12-06
+
+Why: error codes live as string constants in two classes (`ErrorView.java:11-16`, `SuggestionErrors.java:24`) and the contract's enum (`api/openapi.yaml:1602`); WR-111 added two codes and the client table of the open WR-112 already missed them (issue #179); queued WR-122 adds `INCOMPLETE_CARD` in a controller of its own. Queued AUTO-20261202-2 pins Java enums only, not these strings, and the schema validation of single answers in API tests only checks the answers each test happens to provoke
+
+New plain JUnit test, no Spring context: read the source files under `app/src/main/java/wardrobe/app/web/` (path
+relative to the `app` project dir, as other tests read files; check how `ArchitectureTest` or `ContractEnumsTest`
+locate files) and take (a) values of `static final String NAME = "VALUE"` whose name equals the value, and (b)
+literal first arguments of `new ErrorView("…"`. Read the `Error` schema's `code` enum from `openapi.yaml` on the
+test classpath. Assert both directions. Do not edit main code or existing tests; if it fails on merged code, park
+with the code named.
+
+### AUTO-20261206-6 — Every HTTP method the contract uses passes the web build's CORS preflight
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractCorsTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractCorsTest'`
+- expect: green on the current code; for each operation of `api/openapi.yaml` (path + method), a preflight `OPTIONS` with `Origin: http://localhost:8081`, `Access-Control-Request-Method: <METHOD>` and, for operations with a `requestBody`, `Access-Control-Request-Headers: content-type` is allowed (status 200 and `Access-Control-Allow-Origin` echoed); `{id}` placeholders are filled with `white-shirt`; a failure names the path and method
+- source: docs/backlog/proposals/2026-12-06-analyst.md#6
+- added: 2026-12-06
+
+Why: `app/src/main/java/wardrobe/app/web/CorsConfig.java:14` lists the methods by hand (`GET, PUT, POST, DELETE`), and each feature checks only its own route (`StatusCorsTest`, `WearCorsTest`, `TripCorsTest`, `WriteCorsTest`, …); a later task adding a `PATCH` or a new route under another mapping would work in tests and on the phone but fail only in the Expo web build, where Aika checks screens
+
+New test file only, real HTTP as `WriteCorsTest` does (copy its setup). Collect operations from the YAML: path keys
+(`^  /[^:]+:$`) and the method keys under them (`^    (get|put|post|patch|delete):$`), noting `requestBody` inside
+an operation. Do not change `CorsConfig` or existing tests; if a preflight is refused on merged code, park naming it.
+
+### AUTO-20261206-7 — The word "unknown" in a card answer leaves the field unknown with a doubt
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserUnknownWordTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("colour: unknown")` gives colour UNKNOWN **and** a doubt `colour`, raw `unknown`, UNREADABLE; the same for `pattern: Unknown` and `fabric: UNKNOWN`; `type: unknown`, `formality: unknown`, `seasons: unknown` give UNREADABLE doubts as before; `name: unknown` is still the name `unknown` (docs/cards.md allows it); `colour: white` is still WHITE with no doubt; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#1
+- added: 2026-12-06
+- priority: bug
+
+Why: the answer `type: top / colour: unknown / pattern: unknown / fabric: Unknown / seasons: winter / formality: casual / name: Tee` gave a draft with colour, pattern and fabric UNKNOWN and `doubts=[]`. `CardParser.read`'s Javadoc promises "for each field left unknown, a Doubt"; `CardParser.word` (`CardParser.java`, the loop over `getEnumConstants()`) matches the enum constant `UNKNOWN` by name, so the field is "read" as unknown and no reason is given. In the same answer `type: unknown` gives `UNREADABLE`. A person confirming the card sees three empty fields and no word why; `ConfirmCard` then refuses them (WR-015)
+
+Decision (without Aika): in `CardParser.word`, skip a constant whose name is `UNKNOWN`, so the word falls through to
+`RussianWords` and, unread there, gives `UNREADABLE` with the raw value; not taken: a new `Doubt.Why`, `MISSING`;
+undo: drop the skip. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at
+the WR-014 bullet it completes.
+
+Read `CardParser.java`, `Doubt.java` and `CardParserDoubtsTest.java` first. Change only `word`: inside the loop,
+`if (constant.name().equals("UNKNOWN")) continue;`. `ItemType` and `Formality` have no `UNKNOWN`, so nothing else
+moves. Do not touch `ConfirmCard`, `Corrections` or any fixture. New test file only; run `make test`.
+
+### AUTO-20261206-8 — One pair of quotes around a card value is not part of it
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserQuotesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `name: "White tee"` → name `White tee`; `name: «Белая футболка»` → `Белая футболка`; `name: 'Navy jeans'`, `name: “Coat”`, `name: „Пальто“` likewise; `colour: "white"` → WHITE with no doubt; `seasons: "winter, spring"` → WINTER, SPRING; `name: Пальто "Осень"` keeps its quotes (they do not wrap the whole value); `name: "Осень" и "Зима"` is kept as written (a quote inside); `name: ""` → MISSING doubt; `name: "` (one quote) is kept as `"`; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#2
+- added: 2026-12-06
+
+Why: `name: "White tee"` gave the name `"White tee"` with the quotes, and `name: «Белая футболка»` gave `«Белая футболка»` — a card shown forever with quote marks around its name. `colour: "white"` gave colour UNKNOWN, doubt raw `"white"` UNREADABLE, though the word is right. Models often quote a name. `CardParser.valuesByKey` keeps everything after the colon, trimmed
+
+Decision (without Aika): after trimming a value, drop one pair of quotes that wraps the whole value — `"…"`, `'…'`,
+`«…»`, `“…”`, `„…“` — only when the opening and closing marks are a pair and the inside has no further mark of that
+pair; trim again. Not taken: removing quotes inside a value; leaving them. Undo: remove the helper. Add this as one
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, and one line to the list under «What real answers
+look like around it» in `docs/cards.md` («a value in quotes, `name: "White tee"` — the quotes are dropped»).
+
+Add a `private static String unquote(String value)` to `CardParser` and apply it to the value in `valuesByKey`
+(after `strip()`), so the conflict check and the doubts see the unquoted text. If AUTO-20261203-2 has landed and
+strips `*`/`_` at the ends of a value in the same place, unquote after that stripping. Change nothing else; fixtures
+are append-only and none is needed. New test file only; run `make test`.
+
+### AUTO-20261206-9 — Read «all seasons» and «демисезонный» as the seasons they name
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSeasonPhrasesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `seasons: all`, `All seasons`, `all-season`, `year-round`, `круглый год`, `все сезоны`, `всесезонный`, `всесезонная`, `всесезонное`, `всесезонные` each give WINTER, SPRING, SUMMER, AUTUMN with no doubt for `seasons`; `демисезонный`, `демисезонная`, `демисезонное`, `демисезонные` give SPRING, AUTUMN; `seasons: winter, all` and `зима и осень` stay unknown with an UNREADABLE doubt; `seasons: зима, весна` and every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#3
+- added: 2026-12-06
+
+Why: `seasons: all` → doubt `seasons: all UNREADABLE`; the same for `all seasons`, `круглый год`, `демисезонный`. A model looking at a cotton tee or a pair of jeans says exactly this, and «демисезонный» is the ordinary Russian label on a spring-and-autumn coat. Each time the person fills four seasons by hand for an answer that already said them; `CardParser.seasons` only splits on commas and reads each part as one season
+
+Decision (without Aika): a whole-value phrase table for seasons, looked up before the comma split — English phrases
+in `CardParser`, Russian in `RussianWords` (the one Russian file); not taken: leaving them unknown; new separators;
+undo: remove the two phrase tables. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+and the phrases as one sentence under the format table of `docs/cards.md`.
+
+In `RussianWords`, add a second, separate `Map<String, Set<Season>>` (`SEASON_PHRASES`) and
+`static Optional<Set<Season>> seasonPhrase(String value)`, normalised like `lookup` (trim, lower case, «ё» → «е»);
+do not put sets into the existing `WORDS` map. In `CardParser.seasons`, first look up the whole value in the English
+phrases (lower-cased, a small `private static final Map`) and then `RussianWords.seasonPhrase`; if found, return it;
+otherwise split on commas exactly as today. A phrase never mixes with other words (`winter, all` stays unknown).
+New test file only; run `make test`.
+
+### AUTO-20261206-10 — Read Russian keys of a card answer
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserRussianKeysTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `тип: верх / цвет: белый / узор: однотонный / ткань: хлопок / сезоны: лето / формальность: повседневный / название: Футболка` gives TOP, WHITE, PLAIN, COTTON, SUMMER, CASUAL, `Футболка` and no doubt; `Цвет:` (capital) works; `рисунок` → pattern, `материал` → fabric, `сезон` → seasons; `цвет: белый` and `colour: black` in one answer → colour UNKNOWN, doubt key `colour`, raw `белый | black`, CONFLICTING; `стиль: деловой` is skipped (formality MISSING); doubts keep the English keys; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#4
+- added: 2026-12-06
+
+Why: an answer written wholly in Russian — `тип: верх / цвет: белый / узор: однотонный / ткань: хлопок / сезоны: лето / формальность: повседневный / название: Футболка` — gave an empty card and seven `MISSING` doubts. MISSING says the answer has no line for the key (`Doubt.java`), which is untrue: every line was there. The values were all words the parser knows (`RussianWords`); only the keys were Russian, and `CardParser.valuesByKey` compares the key with the English `KEYS` set
+
+Decision (without Aika): Russian keys `тип` → type, `цвет` → colour, `узор`, `рисунок` → pattern, `ткань`,
+`материал` → fabric, `сезон`, `сезоны` → seasons, `формальность` → formality, `название` → name, lines collected
+under the English key; not taken: `стиль` (ambiguous), `имя`; undo: remove the key table. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)` and one line to «What real answers look like around it» in
+`docs/cards.md`.
+
+In `RussianWords` add a separate `Map<String, String> KEYS` and `static Optional<String> key(String word)`
+(normalised like `lookup`); keep `RussianWords` the only Russian table. In `valuesByKey`, after lower-casing the key,
+map it through `RussianWords.key(...)` when it is not already an English key. If AUTO-20261203-3 has landed with a
+`color` → `colour` alias in the same place, keep both: one normalising step, English aliases in `CardParser`,
+Russian in `RussianWords`. New test file only; run `make test`.
+
+### AUTO-20261206-11 — Read polyester, acrylic and nylon as synthetic fabric
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSyntheticTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `fabric: polyester`, `Acrylic`, `nylon`, `полиэстер`, `акрил`, `нейлон` each give SYNTHETIC with no doubt; `fabric: viscose`, `вискоза`, `cotton, polyester`, `polyester blend` stay UNKNOWN with an UNREADABLE doubt; `fabric: synthetic` and `синтетика` still SYNTHETIC; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-06-user.md#5
+- added: 2026-12-06
+
+Why: `fabric: polyester` → `fabric: полиэстер UNREADABLE`, the same for `nylon`. A label and a model name the fibre, not the class; polyester, acrylic and nylon are synthetic by definition (no guess), yet the person must pick «синтетика» by hand each time. Fabric matters to the weather check (`Fabric` weights), so an unknown fabric costs more than one field
+
+Decision (without Aika): six exact words → `SYNTHETIC` (English in a small `private static final Map` in
+`CardParser`, consulted by `word` for `Fabric` only; Russian in `RussianWords.WORDS`); not taken: viscose (semi-
+synthetic), blends, elastane; undo: remove the six entries. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)` and one sentence under the format table of `docs/cards.md`.
+
+Exact words only, as WR-013 says. If AUTO-20261203-3 has landed with an English word-alias map in `CardParser`, add
+the three English words there instead of a new map. `Map.ofEntries` refuses a duplicate key: check none of the words
+is already in `WORDS`. New test file only; run `make test`.
+
+### AUTO-20261206-12 — Pin that a sleeve or inseam left out of a size gives no fit note, and record it for the size form
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/avatar/FitShortByDesignTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.FitShortByDesignTest'`
+- expect: green on the current code; on `TestFigures.MEDIUM`: a TOP of chest 1000, waist 900, sleeve 200 gives `[SLEEVE_SHORT SLEEVE]`, the same TOP without a sleeve gives `[]`; a BOTTOM of waist 760, hips 1040, inseam 120 gives `[LEG_SHORT INSEAM]`, without the inseam `[]`; a DRESS of chest 1000, waist 800, hips 1060, sleeve 180 gives `[SLEEVE_SHORT SLEEVE]`, without the sleeve `[]`; `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-06-user.md#6
+- added: 2026-12-06
+
+Why: `POST /avatar/dress` with the client's invented figure answered the white tee (sleeve 200) `SLEEVE_SHORT`, the running shorts (inseam 120) `LEG_SHORT` and the short-sleeved red dress (sleeve 180) `SLEEVE_SHORT` — on the screen «рукав короче», «по длине коротко» (`client/src/avatar/outfit.ts:60-66`) for clothes that are short by design. `Fit` cannot tell a design from a misfit, and `FitTest.topLooksAtChestWaistAndSleeve` pins a 100 mm sleeve as `SLEEVE_SHORT`; the size a person enters is the only place to say it. No size form exists yet (version 1 sends none), so writing the rule now keeps the later form from asking a sleeve for a tee
+
+Decision (without Aika): keep `Fit`; the size form, when it comes, leaves `sleeve` empty for short sleeves and
+`inseam` empty for shorts, skirts and cropped legs (an absent field gives no note); not taken: a percent threshold in
+`Fit` (breaks pinned `FitTest`), a new `FitNote` kind (contract); undo: delete the test and the bullet. Add this as
+one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at the WR-018 bullet on eases.
+
+Read `Fit.java`, `GarmentSize.java`, `FitTest.java` and `TestFigures.java` first. Build sizes with
+`GarmentSize.empty().withChest(…)…`. Change no production code; if a case fails on merged code (AUTO-20261202-9
+changes the TOP/DRESS waist rule — then drop the waist from those sizes), park with the case named. New test file
+only.
+
+### AUTO-20261206-13 — Record that wearable is sent always but not required by the schema (WR-110)
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -c 'WR-110' DECISIONS.md`
+- expect: at least 1; the new bullet under `## Backlog run (December 2026)` names `wearable`, `required`, `SuggestionContractTest` and issue #174
+- source: docs/backlog/proposals/2026-12-06-summary.md#1
+- added: 2026-12-06
+
+Why: issue #174 parked WR-110: a required `wearable` makes `SuggestionContractTest > goodExamplesValidate()` fail (its `SHIRT` / `TROUSERS` Item examples have no `wearable`), and that file is an existing test agents may not change
+
+Decision (without Aika): `wearable` is in the `Item` schema of `api/openapi.yaml` as an optional boolean that the
+server always sends (`ItemView`, from `item.availableForOutfit()`); `WearableApiTest` pins that every item of
+`GET /items` carries it, so the client may rely on it from this server. Not taken: adding
+`app/src/test/java/wardrobe/app/SuggestionContractTest.java` to WR-110's paths, or a task that edits its examples —
+both change an existing test, which agent PRs may not do. Undo: add `wearable` to `required` of `Item` and
+`"wearable": true` to the `SHIRT` and `TROUSERS` examples of `SuggestionContractTest` in one commit (Aika's change).
+
+Add exactly this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed `WR-110 (issue
+#174):`. Change nothing else.
+
+### AUTO-20261207-1 — Name the packed items that go with none of the packed bottoms
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/trip/PackTrip.java`, `domain/src/main/java/wardrobe/domain/trip/PackingList.java`, `domain/src/test/java/wardrobe/domain/trip/PackTripAloneTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.trip.*' && ./gradlew :app:test --tests 'wardrobe.app.TripPlanApiTest'`
+- expect: green; with a stub rule where only `t1` goes with the packed bottom, `alone()` lists the other packed tops (and any packed shoes or outerwear that go with no bottom) in slot order; with a rule where everything goes, `alone()` is empty; with no bottom packed, `alone()` is empty; `PackTripTest` and `TripPlanApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-07-user.md#1
+- added: 2026-12-07
+
+Why: `POST /trips/plan {"days":4,"minTemp":-15,"maxTemp":-5,"laundry":false}` on the sample wardrobe packs bottoms «Navy wool trousers» and «Grey wool trousers» (BUSINESS) and tops «Grey chunky knit sweater» and «Grey cotton hoodie» (CASUAL); `GET /items/sport-grey-cotton-hoodie/matches` says of each trouser «formality CASUAL and BUSINESS are 2 steps apart (at most 1)». The plan says nothing: a person packs two tops she cannot wear with anything in the bag. `PackTrip.goingWithFirst` (`PackTrip.java:68`) fills a slot with «the rest» silently.
+
+Decision (without Aika): `PackingList` gains `List<Item> alone`; not taken: changing the packing order; undo: remove
+the component. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+`PackingList` gets a fourth component `List<Item> alone` (copied with `List.copyOf`). Its only constructor call is
+`PackTrip.java:48`. In `PackTrip.pack`, after choosing, `alone` = the chosen TOP, SHOES and OUTERWEAR items (in that
+slot order, each slot in its chosen order) for which `rule.judge(item, bottom).goes()` is false for **every** chosen
+bottom; when no bottom was chosen, `alone` is empty. Judge only through the rule passed in (no formality or colour
+here). Update the Javadoc of both classes. Do not touch `TripPlanController` or `api/openapi.yaml` (showing it over
+REST needs a contract change, listed below). New test file built with `TripItems` and small stub rules as
+`PackTripTest` does; do not edit `PackTripTest`.
+
+### AUTO-20261207-2 — Keep the suitable items that are not clean with a short trip slot
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/trip/PackTrip.java`, `domain/src/main/java/wardrobe/domain/trip/PackingList.java`, `domain/src/test/java/wardrobe/domain/trip/PackTripWaitingTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.trip.*' && ./gradlew :app:test --tests 'wardrobe.app.TripPlanApiTest'`
+- expect: green; a winter trip short of tops, with one all-year IN_WASH top and one summer-only IN_REPAIR top, has `waiting().get(TOP)` = only the IN_WASH one; a slot that is not short has no key; `PackTripTest` and `TripPlanApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-07-user.md#2
+- added: 2026-12-07
+
+Why: the same −15…−5 °C plan answers `{"type":"TOP","needed":4,"found":3,"message":"need 4 TOP for this trip, found 3 clean that suit it"}` while «Sky blue cotton shirt» (all four seasons) is in the wash. A person reads «not enough» when washing one shirt would do; the domain knows what is close and drops it.
+
+Decision (without Aika): `PackingList` keeps the suitable-but-not-clean items of every short slot; not taken: a
+longer `Shortage.message()` or a new `Shortage` component (pinned in `PackTripTest`), packing them (invariant 1);
+undo: remove the component. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+`PackingList` gets a component `Map<ItemType, List<Item>> waiting` (EnumMap copy, unmodifiable, lists copied): for
+every slot that has a `Shortage`, the items of that type, in catalogue order, whose status is not CLEAN and whose
+seasons would otherwise suit the trip — the same test `PackTrip.suitable` uses (OUTERWEAR against the coldest
+seasons). Reuse it, do not copy it: split `suitable` so the season test is one private method used by both. Slots
+without a shortage have no key. Do not change `Shortage`. If `PackingList` already has an `alone` component (the
+proposal above), keep it and add this one after it. Do not touch `TripPlanController` or `api/openapi.yaml`. New test
+file; do not edit `PackTripTest`.
+
+### AUTO-20261207-3 — An outfit around an item in the wash names the item and says where it is
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/ItemNotClean.java`, `domain/src/main/java/wardrobe/domain/suggest/OutfitGenerator.java`, `domain/src/main/java/wardrobe/domain/suggest/Suggest.java`, `domain/src/test/java/wardrobe/domain/suggest/ItemNotCleanMessageTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.*' && ./gradlew :app:test --tests 'wardrobe.app.SuggestionsApiTest'`
+- expect: green; the message for a shirt named «Sky blue cotton shirt» in IN_WASH is exactly `Sky blue cotton shirt is in the wash; outfits are built only from clean items` (IN_REPAIR → `is in repair`, ON_TRIP → `is away on a trip`); it contains neither the id nor an enum name; the old two-argument constructor still works
+- source: docs/backlog/proposals/2026-12-07-user.md#3
+- added: 2026-12-07
+
+Why: `GET /items/office-blue-cotton-shirt/outfits` after putting the shirt in the wash answered `409 {"code":"ITEM_NOT_CLEAN","message":"item office-blue-cotton-shirt is IN_WASH, only a CLEAN item can be worn"}` — an id and two enum names where the trip departure for the same shirt says «Sky blue cotton shirt is IN_WASH: only clean items go on a trip». Text built in `ItemNotClean.java:13`.
+
+Add a constructor `ItemNotClean(ItemId id, String name, ItemStatus status)` whose message is
+`<name> is <where>; outfits are built only from clean items`, with `<where>` = `in the wash` / `in repair` / `away
+on a trip` (the same words the queued `OutfitProblem.NotClean` task uses; if that task has landed and exposes those
+words, reuse them instead of a second table). Keep the two-argument constructor (tests may call it). Call the new one
+from `OutfitGenerator.java:41` and `Suggest.java:100` with `a.name()`. `id()` and `status()` unchanged. New test file.
+
+### AUTO-20261207-4 — A single-valued query parameter given twice is a 400, not its first value
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/SingleQueryValues.java`, `app/src/test/java/wardrobe/app/RepeatedQueryApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.RepeatedQueryApiTest' && ./gradlew :app:test --tests 'wardrobe.app.FilterApiTest' --tests 'wardrobe.app.SearchApiTest'`
+- expect: green; over real HTTP `/weather/needs?celsius=20&celsius=-10`, `/items?status=CLEAN&status=IN_WASH`, `/items?q=navy&q=shirt`, `/outfits/suggestions?limit=1&limit=3` and `/stats/stuck?days=1&days=30` answer 400 with a body valid against `Error`, code `BAD_REQUEST`, `fields` = [that parameter]; `/items?type=TOP&type=DRESS`, `/items?colour=NAVY&colour=WHITE`, `/items?season=WINTER&season=SPRING` still answer 200; a second test method reads `api/openapi.yaml` and shows the repeatable set of `SingleQueryValues` equals the query parameters declared `type: array` there (today `type`, `colour`, `season` of `GET /items`)
+- source: docs/backlog/proposals/2026-12-07-analyst.md#1
+- added: 2026-12-07
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ItemsController.java:47-48` binds `status` and `q` as single `@RequestParam`s; Spring converts a repeated value to the target by taking the first element (enums, integers) or by joining with commas (strings). Probed on merged `main`: `GET /weather/needs?celsius=20&celsius=-10` → band `WARM` (the −10 is dropped), `GET /items?status=CLEAN&status=IN_WASH` → 4 clean items, `?status=IN_WASH&status=CLEAN` → 1 item; `?q=navy&q=shirt` → `[]`. A silent «the first one wins» is what `CardParser` forbids for card keys (`domain/src/main/java/wardrobe/domain/card/CardParser.java` javadoc, intent 01 invariant 5), and WR-113 (`DECISIONS.md`, WR-113 bullet) decided `status` stays single-valued without saying what a repeat does
+
+Decision (without Aika): a query parameter that is not declared repeatable and arrives more than once is refused with
+400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint; not
+taken: last value wins, first value wins (today's accident), making `status` repeatable (a contract change); undo:
+delete `SingleQueryValues`. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `ItemsController`, `StrictQuery` and `ErrorView` first. Write one new class `SingleQueryValues` in
+`wardrobe.app.web`: a `@Configuration` implementing `WebMvcConfigurer` that adds a `HandlerInterceptor`, plus (in the
+same file, e.g. a nested `@RestControllerAdvice` class or the same class annotated with both) an `@ExceptionHandler`
+for its own exception building `new ErrorView(ErrorView.BAD_REQUEST, message, List.of(name))` with status 400.
+Exceptions thrown in `preHandle` go through `@ExceptionHandler`s like controller exceptions. Count names of the
+**query string only** (split `request.getQueryString()` on `&`; the name is before the first `=`; decode it with
+`URLDecoder` in UTF-8; a name that fails to decode is skipped, so the percent-encoding path of open PR #183 /
+AUTO-20261205-7 still answers it). `REPEATABLE`: a `Map<String, Set<String>>` from `"GET /items"` to `type`,
+`colour`, `season`; any other name seen twice for that method and path → the 400. Do not touch `ApiErrors.java` (PR
+#183 changes it), `ItemsController`, the contract, or existing tests. The contract test: collect query parameters
+with `type: array` per path and method from `openapi.yaml` (test classpath, read as text as `ContractEnumsTest`
+does) and compare with `REPEATABLE`. Validate error bodies against `#/components/schemas/Error` as
+`StrictQueryApiTest` does.
+
+### AUTO-20261207-5 — Search words find a name written with decomposed «й» or «ё»
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ItemQuery.java`, `domain/src/test/java/wardrobe/domain/ItemQueryUnicodeTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.ItemQuery*'`
+- expect: green; a name «Тёмно-синие брюки» written with «е» + U+0308 is found by `темно` and by `тёмно` (composed); a name «Мой серый свитер» with a composed «й» is found by the text `мой` written «и» + U+0306, and the reverse; `тмно` still finds nothing (no fuzzy match); every case of `ItemQueryTest` still passes untouched
+- source: docs/backlog/proposals/2026-12-07-analyst.md#2
+- added: 2026-12-07
+
+Why: `domain/src/main/java/wardrobe/domain/ItemQuery.java:66-67` lower-cases and replaces the composed «ё» (U+0451) only; a decomposed «ё» stays «е» + U+0308 and a decomposed «й» stays «и» + U+0306, so `GET /items?q=темно` (WR-113, `api/openapi.yaml:54-57`: «ё» read as «е») misses a name pasted from iOS or a model answer in decomposed form, though the same text looks identical on screen. Ids (queued AUTO-20261201-10) and collection names (queued AUTO-20261206-3) already ignore the difference; the search would be the one place that does not
+
+Decision (without Aika): `normalise` first applies `java.text.Normalizer.normalize(value, Normalizer.Form.NFC)`, then
+lower-cases and reads «ё» as «е», on both the text and the name; not taken: leaving forms distinct; undo: drop the
+`Normalizer` call. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, after the WR-097 text
+rule. `java.text` is plain JDK (no I/O, no clock), allowed in `domain/`. Build the decomposed strings with explicit
+`̆` / `̈` escapes in the test so they survive editors. New test file only; do not edit `ItemQueryTest` or
+`QueryItems`.
+
+### AUTO-20261207-6 — Client: ask the server for a filtered item list
+- status: todo
+- size: S
+- paths: `client/src/api/items.ts`, `client/test/items-query.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/items-query.test.mjs && npx tsc --noEmit`
+- expect: green; `listItems(base, fetch)` still calls `GET /items` with no query; `listItems(base, fetch, { types: ['TOP', 'DRESS'], seasons: ['WINTER'], q: 'тёмно синие' })` calls `/items?type=TOP&type=DRESS&season=WINTER&q=…` (each value its own repeated parameter, never joined with commas; `q` URL-encoded so the server decodes it back to the same text); empty arrays and a blank `q` add no parameter; `status` is sent once when given; the answer is read by `parseItems` as before
+- source: docs/backlog/proposals/2026-12-07-analyst.md#3
+- added: 2026-12-07
+- depends: WR-113
+
+Why: WR-113 (`api/openapi.yaml:9-58`) made the server decide what a filter means (`ItemQuery`, WR-097: «the rule of what a filter means lives here once»), but `client/src/api/items.ts:6` can only ask for every item, so a search screen (mockup «Шкаф», WR-097's stated reason) would have to filter in the client — the re-implementation CLAUDE.md forbids («the client shows the answer and never re-implements it»); WR-113's decision (`DECISIONS.md`, WR-113 bullet) makes `?type=TOP,DRESS` a 400, so a client that joins with commas would fail
+
+Add to `client/src/api/items.ts` an exported type `ItemFilter = { status?: string; types?: string[]; colours?:
+string[]; seasons?: string[]; q?: string }` and an optional last parameter `filter?: ItemFilter` of `listItems`,
+after `fetchFn` (which stays second, defaulting to `fetch`), so existing callers `(base)` and `(base, fetchFn)` are
+unchanged. Build the query with
+`URLSearchParams.append` once per value, in the order status, type, colour, season, q; skip empty arrays and a `q`
+that is blank after trimming (send `q` as given otherwise — trimming and word splitting are the server's). No
+validation of the enum words in the client (the server answers 400; the caller shows it with `errorText`). New test
+file with a fake `fetch` recording the URL (copy the `fakeFetch` of `client/test/api.test.mjs`); decode the recorded
+URL with `new URL(...).searchParams.getAll(...)` to check values. Do not edit existing tests or screens.
+
+### AUTO-20261207-7 — The contract's `q` length is the controller's `MAX_TEXT`
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractTextLimitTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractTextLimitTest'`
+- expect: green on the current code; the test reads the `maxLength` of the `q` parameter of `GET /items` from `api/openapi.yaml` and asserts it equals `ItemsController.MAX_TEXT` (referenced by name, not as `100`); a second method feeds the extractor a small inline YAML with `maxLength: 50` and shows the mismatch is reported with the line
+- source: docs/backlog/proposals/2026-12-07-analyst.md#4
+- added: 2026-12-07
+
+Why: WR-113 wrote the limit twice — `api/openapi.yaml:58` (`maxLength: 100`) and `app/src/main/java/wardrobe/app/web/ItemsController.java:38` (`MAX_TEXT = 100`) — and nothing compares them; queued AUTO-20261202-3 («numeric bounds are the domain's constants») lists its places by hand and predates this one. A change to one side alone makes the server refuse what the contract allows, while `SearchApiTest` (which sends 101 «ё») stays green if both sides move or only the test's own literal does
+
+New plain JUnit test (no Spring context) in package `wardrobe.app` — `MAX_TEXT` is package-private in
+`wardrobe.app.web`, so read it by reflection (`ItemsController.class.getDeclaredField("MAX_TEXT")`, `setAccessible`)
+rather than changing main code. Find the `q` parameter block under `  /items:` → `    get:` → `parameters` and take
+its `maxLength:`. Do not edit main code, the contract or existing tests; if the values differ on merged code, park
+with both named.

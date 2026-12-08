@@ -19,7 +19,8 @@ import wardrobe.domain.Season;
 /**
  * Reads a model answer in the card format of {@code docs/cards.md} into a {@link CardDraft}: one {@code key: value}
  * per line, keys and values case-insensitive, whitespace trimmed, enum words in English or in the Russian of
- * {@link RussianWords}.
+ * {@link RussianWords}; {@code type} also as a garment word of that table ("skirt", «худи»), the last word deciding
+ * a value of several words ("ankle boots").
  *
  * <p>A value that is not a word of its list, a key that is missing, or a key given twice with different values
  * leaves the field unknown — never guessed, never "the first one wins" (intent 01, invariant 5); {@link #read} says
@@ -54,7 +55,7 @@ public final class CardParser {
     public static ParsedCard read(String answer) {
         Map<String, List<String>> values = valuesByKey(answer == null ? "" : answer);
         List<Doubt> doubts = new ArrayList<>();
-        Optional<ItemType> type = field(values, TYPE, word -> word(ItemType.class, word), doubts);
+        Optional<ItemType> type = field(values, TYPE, CardParser::type, doubts);
         Colour colour = field(values, COLOUR, word -> word(Colour.class, word), doubts).orElse(Colour.UNKNOWN);
         Pattern pattern = field(values, PATTERN, word -> word(Pattern.class, word), doubts).orElse(Pattern.UNKNOWN);
         Fabric fabric = field(values, FABRIC, word -> word(Fabric.class, word), doubts).orElse(Fabric.UNKNOWN);
@@ -109,16 +110,34 @@ public final class CardParser {
 
     /**
      * The enum constant named by the word, ignoring case ({@code smart_casual} names {@code SMART_CASUAL}), or by its
-     * Russian word in {@link RussianWords}; a word in neither language is empty.
+     * Russian word in {@link RussianWords}; a word in neither language is empty. The constant {@code UNKNOWN} is never
+     * named by a word: "unknown" leaves the field unknown with an {@code UNREADABLE} doubt, as any other unread word.
      */
     private static <E extends Enum<E>> Optional<E> word(Class<E> type, String word) {
         String wanted = word.strip().toUpperCase(Locale.ROOT);
         for (E constant : type.getEnumConstants()) {
+            if (constant.name().equals("UNKNOWN")) {
+                continue; // "unknown" is not a reading: the field stays unknown with a doubt (DECISIONS.md)
+            }
             if (constant.name().equals(wanted)) {
                 return Optional.of(constant);
             }
         }
         return RussianWords.lookup(type, word);
+    }
+
+    /**
+     * The item type named by the whole value (an enum word, a Russian word or a garment word of {@code docs/cards.md});
+     * if no table has the whole value and it has several words, by its last word alone ("ankle boots" → boots →
+     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown.
+     */
+    private static Optional<ItemType> type(String value) {
+        Optional<ItemType> whole = word(ItemType.class, value);
+        if (whole.isPresent()) {
+            return whole;
+        }
+        String[] words = value.strip().split("\\s+");
+        return words.length > 1 ? word(ItemType.class, words[words.length - 1]) : Optional.empty();
     }
 
     /** Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. */

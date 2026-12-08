@@ -1,13 +1,19 @@
 package wardrobe.app.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Locale;
+import org.apache.tomcat.util.http.InvalidParameterException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import wardrobe.domain.IllegalStatusChange;
 import wardrobe.domain.UnknownItem;
 
@@ -16,7 +22,12 @@ import wardrobe.domain.UnknownItem;
  * status table refuses → 409, an unreadable body or a status (in the body or the query) that is not one of the four
  * → 400; on {@code POST /avatar/dress} a structurally impossible outfit → 409 {@code IMPOSSIBLE_OUTFIT} and a bad
  * measurement or size → 400 naming the field; on {@code POST /outfits/check} an unreadable body → 400 with an
- * example; a body sent as anything but JSON → 415 with code {@code BAD_REQUEST}. The 409 messages are the domain's
+ * example; a body sent as anything but JSON → 415 with code {@code BAD_REQUEST}; a path the API does not have → 404
+ * {@code NOT_FOUND}; a method a path does not take → 405 {@code METHOD_NOT_ALLOWED}; a query string whose
+ * percent-encoding is not valid UTF-8 (the container refuses it when a parameter is first read) → 400
+ * {@code BAD_REQUEST}; other parameters the container cannot read keep the container's 4xx status (an
+ * {@code application/x-www-form-urlencoded} body over the size limit → 413) with code {@code BAD_REQUEST} and a
+ * message that does not blame the query string. The 409 messages are the domain's
  * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place.
  */
 @RestControllerAdvice
@@ -68,9 +79,52 @@ public class ApiErrors {
                 "the parameter " + e.getName() + " must be one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");
     }
 
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<ErrorView> unreadableParameters(InvalidParameterException e, HttpServletRequest request) {
+        int code = e.getErrorCode();
+        HttpStatus status = code >= 400 && code < 500 && HttpStatus.resolve(code) != null
+                ? HttpStatus.valueOf(code)
+                : HttpStatus.BAD_REQUEST;
+        String message;
+        if (status == HttpStatus.CONTENT_TOO_LARGE) {
+            message = "the body is too large";
+        } else if (status == HttpStatus.BAD_REQUEST && !isFormBody(request)) {
+            message = "the query string must be percent-encoded UTF-8 (for example q=%D1%88%D0%B0%D1%80%D1%84)";
+        } else {
+            message = "the request parameters could not be read";
+        }
+        return new ResponseEntity<>(new ErrorView(ErrorView.BAD_REQUEST, message), status);
+    }
+
+    private static boolean isFormBody(HttpServletRequest request) {
+        String type = request.getContentType();
+        return type != null && type.toLowerCase(Locale.ROOT).startsWith("application/x-www-form-urlencoded");
+    }
+
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
     public ErrorView unsupportedMediaType(HttpMediaTypeNotSupportedException e) {
         return new ErrorView(ErrorView.BAD_REQUEST, "the body must be application/json");
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorView noSuchPath(NoResourceFoundException e, HttpServletRequest request) {
+        return new ErrorView(ErrorView.NOT_FOUND, "there is nothing at " + request.getRequestURI());
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorView> wrongMethod(HttpRequestMethodNotSupportedException e,
+            HttpServletRequest request) {
+        HttpHeaders headers = new HttpHeaders();
+        if (e.getSupportedHttpMethods() != null) {
+            headers.setAllow(e.getSupportedHttpMethods());
+        }
+        String allowed = e.getSupportedMethods() == null
+                ? ""
+                : " (it takes " + String.join(", ", e.getSupportedMethods()) + ")";
+        return new ResponseEntity<>(new ErrorView(ErrorView.METHOD_NOT_ALLOWED,
+                request.getRequestURI() + " does not take " + e.getMethod() + allowed),
+                headers, HttpStatus.METHOD_NOT_ALLOWED);
     }
 }

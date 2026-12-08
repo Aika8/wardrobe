@@ -5139,3 +5139,17 @@ with both named.
 Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java` (and the other `*Errors` advices) return `ErrorView` as JSON only; when the request's `Accept` excludes JSON, writing it throws `HttpMediaTypeNotAcceptableException` inside the `@ExceptionHandler` ("Failure in @ExceptionHandler" in the log) and the client gets a 500 instead of the 4xx. Probed on `make dev PORT=8091`: `curl -H 'Accept: text/plain' /items/nope` → 500, `/weather/needs?celsius=999999` → 500, `/items?q=a&q=b` (PR #190) → 500. Found by AUTO-20261207-4, reviewer (dim=deep), 2026-12-08
 
 Decide in one place (e.g. an advice handling `HttpMediaTypeNotAcceptableException` raised while writing an error, or always writing `ErrorView` as `application/json` regardless of `Accept`) that an error keeps its status; record the choice in `DECISIONS.md`. Do not change the `Error` schema.
+
+### AUTO-20261207-9 — Name the right body in the 400 for an unreadable body on /cards/parse and /items
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/UnreadableBodyMessageTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.UnreadableBodyMessageTest'`
+- expect: green; the new test failed before the fix: `POST /cards/parse` with body `[]` (or `null`, or `{"answer":{}}`) answers 400 `Error` whose message names `answer`, not `status`/`IN_WASH`; the `/avatar/`, `/outfits/` and status messages are unchanged
+- source: issue#194#1
+- added: 2026-12-07
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java` (`unreadable`) — every path except `/avatar/` and `/outfits/` falls through to "the body must be JSON like {"status": "IN_WASH"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP". `curl -X POST -H 'Content-Type: application/json' --data '[]' localhost:8080/cards/parse` answers that status message, which tells whoever pasted a model answer to send a status. Found by WR-115, reviewer (dim=deep), 2026-12-08
+
+In `ApiErrors.unreadable`, add a branch for `/cards/` with a message like `the body must be JSON like {"answer": "type: top\ncolour: blue\n…"}`. Check which other POST/PUT bodies (for example `POST /items`) reach the status fallback, and give each its own example, or keep the status example only for the status path. Pin the messages with a real-HTTP test.

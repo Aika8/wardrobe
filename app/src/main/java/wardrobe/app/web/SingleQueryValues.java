@@ -87,7 +87,9 @@ public class SingleQueryValues implements WebMvcConfigurer {
             }
             Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
             String path = pattern != null ? pattern.toString() : request.getRequestURI();
-            Set<String> repeatable = REPEATABLE.getOrDefault(request.getMethod() + " " + path, Set.of());
+            // Spring serves HEAD with the GET handler, so HEAD takes GET's repeatable parameters.
+            String method = "HEAD".equals(request.getMethod()) ? "GET" : request.getMethod();
+            Set<String> repeatable = REPEATABLE.getOrDefault(method + " " + path, Set.of());
             String name = firstRepeated(request.getQueryString(), repeatable);
             if (name != null) {
                 throw new Repeated(name);

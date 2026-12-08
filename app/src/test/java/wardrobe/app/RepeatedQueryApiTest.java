@@ -89,6 +89,18 @@ class RepeatedQueryApiTest {
         assertEquals(200, response.statusCode(), path + " → " + response.body());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "/items?type=TOP&type=DRESS  | 200",
+            "/items?type=TOP             | 200",
+            "/items?q=a&q=b              | 400"})
+    void headFollowsTheGetRules(String path, int status) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method("HEAD", HttpRequest.BodyPublishers.noBody()).build();
+        HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
+        assertEquals(status, response.statusCode(), "HEAD " + path);
+    }
+
     @Test
     void theRepeatableParametersAreTheContractsArrays() throws IOException {
         assertEquals(arrayQueryParameters(contract()), SingleQueryValues.REPEATABLE);

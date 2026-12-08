@@ -5246,3 +5246,91 @@ Why: AUTO-20261206-7 (`domain/src/main/java/wardrobe/domain/card/CardParser.java
 Test only. `WORDS` is private: read it by reflection in the same package (`RussianWords.class.getDeclaredField("WORDS")`,
 `setAccessible(true)`), iterate its values as `Enum<?>` and check `name()`. Do not change main code or existing
 tests; if the table already has such an entry, park naming it.
+
+### AUTO-20261208-5 — Read the garment words a model uses for ordinary items
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserMoreGarmentsTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("type: <word>")` gives the type below with no doubt for `type`, for every added word; `type: black leather loafers` → SHOES and `type: running jacket` → OUTERWEAR (last word, as today); `type: jumpsuit`, `type: костюм`, `type: vest` stay unknown with an UNREADABLE doubt; every existing card test, including the «Garment words» table test, unchanged and green
+- source: docs/backlog/proposals/2026-12-08-user.md#1
+- added: 2026-12-08
+
+Why: `CardParser.read("type: loafers")` → `type=Optional.empty`, doubt `type: loafers UNREADABLE`; the same for `heels`, `trainers`, `blazer`, `leggings`, `joggers`, `puffer`, `parka`, `tote`, `clutch`, `cap`, `gloves`, `beanie`, and in Russian «лоферы», «кеды», «леггинсы», «пиджак», «жакет», «блейзер», «топ», «водолазка», «пуховик», «шуба», «кепка», «клатч», «перчатки». Half of these name items of the sample wardrobe itself (`office-black-loafers`, `evening-black-heels`, `weekend-black-puffer`, `sport-black-leggings`, `sport-navy-joggers`, `office-grey-checked-blazer`, `evening-pink-silk-clutch`, `weekend-orange-tote`, `sport-grey-knit-beanie`). The «Garment words» table of `docs/cards.md` stops at shirt/trousers/coat/boots/bag, so a person photographing their shoes gets a card without a type most mornings
+
+Decision (without Aika): add the words below to the garment words; a blazer, «пиджак», «жакет», «блейзер» are
+OUTERWEAR, as the sample wardrobe files `office-grey-checked-blazer`; not taken: leaving them unknown; blazer as TOP;
+undo: remove the added entries and table cells. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, pointing at the WR-114 bullet it extends.
+
+Read `docs/cards.md` «Garment words» and the garment block of `RussianWords.WORDS` first. Add, exact words only
+(lower case; «ё» is read as «е» by the lookup): TOP (`top` is already the enum word) — `tops`,
+`tee`, `tees`, `turtleneck`, `turtlenecks`, `топ`, `топы`, `водолазка`, `водолазки`; BOTTOM — `leggings`,
+`joggers`, `леггинсы`, `лосины`; OUTERWEAR — `blazer`, `blazers`, `puffer`, `puffers`, `parka`, `parkas`,
+`пиджак`, `пиджаки`, `жакет`, `жакеты`, `блейзер`, `блейзеры`, `пуховик`, `пуховики`, `шуба`, `шубы`;
+SHOES — `trainers`, `heel`, `heels`, `loafer`, `loafers`, `лоферы`, `кеды`; ACCESSORY — `tote`, `totes`, `clutch`,
+`clutches`, `cap`, `caps`, `beanie`, `beanies`, `glove`, `gloves`, `клатч`, `клатчи`, `кепка`, `кепки`,
+`перчатки`. Do not add `vest` (an undershirt or a sleeveless jacket) or anything in `AMBIGUOUS`. `Map.ofEntries`
+refuses a duplicate key, so a word already present fails at start-up — check first. Add the same words to the
+matching rows of the «Garment words» table in `docs/cards.md`, so the table and the parser stay one list. New test
+file only, one parameterised test over the added words and the three unknown ones above. Run `make test`.
+
+### AUTO-20261208-6 — Read the pattern nouns a model uses: stripes, solid, plaid, polka dot
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserPatternNounsTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `pattern: stripes`, `stripe` → STRIPED; `solid` → PLAIN; `plaid`, `check`, `checks`, `checkered`, `chequered` → CHECKED; `polka dot`, `polka dots`, `dots` → DOTTED; `print` and «принт» → PRINTED; each with no doubt for `pattern`; `pattern: small checks`, `pattern: floral print`, `pattern: полоски` stay UNKNOWN with an UNREADABLE doubt; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-08-user.md#2
+- added: 2026-12-08
+
+Why: `CardParser.read("pattern: stripes")` → `pattern=UNKNOWN`, doubt `pattern: stripes UNREADABLE`; the same for `solid` (how a model most often says «plain»), `plaid`, `polka dot`, `checks`, `print`. The Russian phrases are read (`в полоску` → STRIPED, `в горошек` → DOTTED, `с принтом` → PRINTED, `RussianWords.java:114-118`) but the English nouns, which a model writes more often than the adjective the format asks for (`docs/cards.md`: `plain, striped, checked, floral, dotted, printed`), are not. Not a guess: each word names exactly one pattern of the list
+
+Decision (without Aika): read these whole values as the pattern they name, beside the English garment words in
+`RussianWords` (the one word table, WR-114); not taken: leaving them unknown; closest-word matching; undo: remove the
+entries. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)` and one sentence under
+«What real answers look like around it» in `docs/cards.md`.
+
+Whole values only: no last-word rule for patterns (that rule is for `type` only, AUTO-20261204-6), so `floral print`
+and `small checks` stay unknown. Do not add «полоски» or «в цветочек»: AUTO-20261203-1 keeps them unknown. New test
+file only; run `make test`.
+
+### AUTO-20261208-7 — A why line about two patterns says when one pattern is not known
+- status: todo
+- size: S
+- paths: `client/src/why.ts`, `client/test/why-unknown-pattern.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/why.test.mjs test/why-unknown-pattern.test.mjs && npx tsc --noEmit`
+- expect: green; for a line `TWO_PATTERNS` with items `dress` (pattern UNKNOWN, name «Синее платье») and `scarf` (PRINTED, «Шарф») the text is `Синее платье и Шарф: у вещи «Синее платье» не указан узор, поручиться нельзя`; both UNKNOWN → `…: у обеих вещей не указан узор, поручиться нельзя`; when neither known item is UNKNOWN, or the client knows neither item, the text is today's; the mark stays the server's `goes`; `why.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-08-user.md#3
+- added: 2026-12-08
+
+Why: `POST /outfits/check` with `evening-navy-long-dress` (pattern UNKNOWN in the sample wardrobe) and `evening-yellow-silk-scarf` (PRINTED) answers PATTERN ✗ `TWO_PATTERNS`, reason «two patterns: unknown pattern of item evening-navy-long-dress and PRINTED». The client's template (`client/src/why.ts`, `TWO_PATTERNS`) words it «Navy long dress (узор не указан) и Gold printed silk scarf (принт) — два узора спорят». The dress may well be plain: nobody saw two patterns. A person reads «два узора спорят», looks at a plain-looking dress and stops trusting the check. The server's rule is right (an unknown pattern is never vouched for, intent 01 invariant 5); only the words claim more than it knows
+
+Decision (without Aika): when an item of a `TWO_PATTERNS` line has pattern `UNKNOWN` in the client, say the pattern
+is not known and name that item, as AUTO-20261204-4 does for colour; not taken: today's text; undo: the old template.
+Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+The verdict stays the server's: the client only reads `items[i]?.pattern === 'UNKNOWN'` to pick the words, as the
+template already reads the pattern label. If AUTO-20261204-4 has merged, reuse its helper for «у вещи … / у обеих
+вещей» rather than writing a second one. New test file only; `why.test.mjs` stays untouched.
+
+### AUTO-20261208-8 — One trailing full stop on a card value is not part of it
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserFullStopTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; the answer `type: top.` / `colour: white.` / `pattern: plain.` / `fabric: linen.` / `seasons: spring, summer.` / `formality: casual.` / `name: Linen shirt.` gives TOP, WHITE, PLAIN, LINEN, SPRING+SUMMER, CASUAL with no doubts and the name `Linen shirt.` as written; `colour: white..`, `colour: .`, `colour: white!` stay unknown with an UNREADABLE doubt; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-08-user.md#4
+- added: 2026-12-08
+
+Why: that answer, a model writing each line as a sentence, gave `type=Optional.empty, colour=UNKNOWN, pattern=UNKNOWN, fabric=UNKNOWN, seasons=[], formality=Optional.empty` with six `UNREADABLE` doubts (`top.`, `white.` …) — a whole card lost to a full stop. The doubt shows `white.`, and a person would not see why «white.» is not white
+
+Decision (without Aika): strip exactly one trailing `.` (after trimming) from a value before it is read, for every
+key except `name` (free text, kept as written, `docs/cards.md`); not taken: leaving the card unknown; stripping any
+punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt); undo: remove the strip. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)` and one sentence under «What real answers look like around it»
+in `docs/cards.md`.
+
+Do it in one place, where a key's value is taken before the reader is applied (`CardParser.field`), keeping the raw
+value of a doubt as written. For `seasons`, strip the whole value once (`spring, summer.`), not each part. New test
+file only; run `make test`.

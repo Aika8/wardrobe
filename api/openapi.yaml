@@ -862,6 +862,32 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /cards/parse:
+    post:
+      operationId: parseCard
+      summary: Read a model answer, pasted as text, into a card draft and say what stayed unknown
+      description: |
+        Version 1 makes no model call: a person (or a test) pastes the text a model would answer, in the card format of
+        `docs/cards.md`. The server reads it (domain `CardParser.read`, WR-014) and answers the draft and one doubt per
+        field it left unknown, in the key order of `docs/cards.md`. A field the answer lacks or garbles stays unknown;
+        it is never guessed (intent 01, invariant 5). Nothing is stored: a draft becomes an item only through
+        `POST /items`. An empty answer is not an error: every field comes back unknown with a MISSING doubt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardParseRequest' }
+      responses:
+        '200':
+          description: The draft and its doubts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ParsedCard' }
+        '400':
+          description: The body is missing or not JSON, `answer` is absent or null, or longer than 10 000 characters
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -1636,6 +1662,52 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Item' }
+    CardParseRequest:
+      type: object
+      additionalProperties: false
+      required: [answer]
+      properties:
+        answer: { type: string, maxLength: 10000, description: "The model answer as text: one `key: value` per line (docs/cards.md); may be empty." }
+    CardDraft:
+      type: object
+      additionalProperties: false
+      required: [name, type, colour, pattern, fabric, seasons, formality]
+      description: A card read from a model answer, before Aika confirms it. Any field may be unknown.
+      properties:
+        name: { type: [string, 'null'], minLength: 1, description: null when unknown. }
+        type: { type: [string, 'null'], enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY, null], description: null when unknown. }
+        colour:
+          type: string
+          enum: [BLACK, WHITE, GREY, NAVY, BEIGE, BROWN, RED, PINK, ORANGE, YELLOW, GREEN, BLUE, PURPLE, UNKNOWN]
+        pattern: { type: string, enum: [PLAIN, STRIPED, CHECKED, FLORAL, DOTTED, PRINTED, UNKNOWN] }
+        fabric: { type: string, enum: [COTTON, LINEN, WOOL, SILK, DENIM, LEATHER, KNIT, SYNTHETIC, UNKNOWN] }
+        seasons:
+          type: array
+          uniqueItems: true
+          description: In the order WINTER, SPRING, SUMMER, AUTUMN; empty when unknown.
+          items: { $ref: '#/components/schemas/Season' }
+        formality: { type: [string, 'null'], enum: [SPORT, CASUAL, SMART_CASUAL, BUSINESS, FORMAL, null], description: null when unknown. }
+    Doubt:
+      type: object
+      additionalProperties: false
+      required: [key, raw, why]
+      description: Why one field of the draft stayed unknown.
+      properties:
+        key: { type: string, enum: [name, type, colour, pattern, fabric, seasons, formality], description: The card key in lower case. }
+        raw:
+          type: [string, 'null']
+          description: The value as the answer gave it, trimmed; empty when MISSING; every given value joined by " | " when CONFLICTING.
+        why: { type: string, enum: [MISSING, UNREADABLE, CONFLICTING] }
+    ParsedCard:
+      type: object
+      additionalProperties: false
+      required: [draft, doubts]
+      properties:
+        draft: { $ref: '#/components/schemas/CardDraft' }
+        doubts:
+          type: array
+          description: One per field left unknown, in the key order of docs/cards.md; empty when every field was read.
+          items: { $ref: '#/components/schemas/Doubt' }
     Error:
       type: object
       additionalProperties: false

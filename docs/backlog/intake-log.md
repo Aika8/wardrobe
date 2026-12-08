@@ -122,3 +122,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261207-7 ← docs/backlog/proposals/2026-12-07-analyst.md#4 «The contract's `q` length is the controller's `MAX_TEXT`»
 - accepted: AUTO-20261207-8 ← issue#193#1 «An error answer to a request that does not accept JSON is its 4xx, not a 500»
 - accepted: AUTO-20261207-9 ← issue#194#1 «Name the right body in the 400 for an unreadable body on /cards/parse and /items»
+
+## 2026-12-08
+- accepted: AUTO-20261208-1 ← docs/backlog/proposals/2026-12-08-analyst.md#1 «Refuse a query parameter the route does not declare»
+- accepted: AUTO-20261208-2 ← docs/backlog/proposals/2026-12-08-analyst.md#2 «Every route's query parameters are the contract's, name for name»
+- accepted: AUTO-20261208-3 ← docs/backlog/proposals/2026-12-08-analyst.md#3 «The global 400 for a mistyped query value names that parameter's own values»
+- accepted: AUTO-20261208-4 ← docs/backlog/proposals/2026-12-08-analyst.md#4 «No Russian card word reads as an `UNKNOWN` constant»

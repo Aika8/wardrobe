@@ -5125,3 +5125,17 @@ New plain JUnit test (no Spring context) in package `wardrobe.app` — `MAX_TEXT
 rather than changing main code. Find the `q` parameter block under `  /items:` → `    get:` → `parameters` and take
 its `maxLength:`. Do not edit main code, the contract or existing tests; if the values differ on merged code, park
 with both named.
+
+### AUTO-20261207-8 — An error answer to a request that does not accept JSON is its 4xx, not a 500
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/NonJsonAcceptApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.NonJsonAcceptApiTest'`
+- expect: green; over real HTTP with `Accept: text/plain`, `GET /items/nope` answers 404 and `GET /weather/needs?celsius=999999` answers 400 (status kept, as `GET /weather/needs?celsius=abc` already does), never 500; the new test failed before the fix
+- source: issue#193#1
+- added: 2026-12-07
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java` (and the other `*Errors` advices) return `ErrorView` as JSON only; when the request's `Accept` excludes JSON, writing it throws `HttpMediaTypeNotAcceptableException` inside the `@ExceptionHandler` ("Failure in @ExceptionHandler" in the log) and the client gets a 500 instead of the 4xx. Probed on `make dev PORT=8091`: `curl -H 'Accept: text/plain' /items/nope` → 500, `/weather/needs?celsius=999999` → 500, `/items?q=a&q=b` (PR #190) → 500. Found by AUTO-20261207-4, reviewer (dim=deep), 2026-12-08
+
+Decide in one place (e.g. an advice handling `HttpMediaTypeNotAcceptableException` raised while writing an error, or always writing `ErrorView` as `application/json` regardless of `Accept`) that an error keeps its status; record the choice in `DECISIONS.md`. Do not change the `Error` schema.

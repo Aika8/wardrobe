@@ -120,3 +120,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261207-5 ← docs/backlog/proposals/2026-12-07-analyst.md#2 «Search words find a name written with decomposed «й» or «ё»»
 - accepted: AUTO-20261207-6 ← docs/backlog/proposals/2026-12-07-analyst.md#3 «Client: ask the server for a filtered item list»
 - accepted: AUTO-20261207-7 ← docs/backlog/proposals/2026-12-07-analyst.md#4 «The contract's `q` length is the controller's `MAX_TEXT`»
+- accepted: AUTO-20261207-8 ← issue#193#1 «An error answer to a request that does not accept JSON is its 4xx, not a 500»

@@ -82,7 +82,8 @@ public class SingleQueryValues implements WebMvcConfigurer {
         @Override
         public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
             if (request.getDispatcherType() != DispatcherType.REQUEST || !(handler instanceof HandlerMethod)
-                    || CorsUtils.isPreFlightRequest(request)) {
+                    || CorsUtils.isPreFlightRequest(request) || "OPTIONS".equals(request.getMethod())) {
+                // Spring answers a plain OPTIONS itself (Allow header) and reads no query parameter.
                 return true;
             }
             Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);

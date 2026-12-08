@@ -101,6 +101,16 @@ class RepeatedQueryApiTest {
         assertEquals(status, response.statusCode(), "HEAD " + path);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/items?type=TOP&type=DRESS", "/items?q=a&q=b"})
+    void optionsIsLeftToSpring(String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build();
+        HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
+        assertEquals(200, response.statusCode(), "OPTIONS " + path);
+        assertTrue(response.headers().firstValue("Allow").isPresent(), "OPTIONS " + path + " has an Allow header");
+    }
+
     @Test
     void theRepeatableParametersAreTheContractsArrays() throws IOException {
         assertEquals(arrayQueryParameters(contract()), SingleQueryValues.REPEATABLE);

@@ -5153,3 +5153,96 @@ Decide in one place (e.g. an advice handling `HttpMediaTypeNotAcceptableExceptio
 Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java` (`unreadable`) — every path except `/avatar/` and `/outfits/` falls through to "the body must be JSON like {"status": "IN_WASH"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP". `curl -X POST -H 'Content-Type: application/json' --data '[]' localhost:8080/cards/parse` answers that status message, which tells whoever pasted a model answer to send a status. Found by WR-115, reviewer (dim=deep), 2026-12-08
 
 In `ApiErrors.unreadable`, add a branch for `/cards/` with a message like `the body must be JSON like {"answer": "type: top\ncolour: blue\n…"}`. Check which other POST/PUT bodies (for example `POST /items`) reach the status fallback, and give each its own example, or keep the status example only for the status path. Pin the messages with a real-HTTP test.
+
+### AUTO-20261208-1 — Refuse a query parameter the route does not declare
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/KnownQueryParameters.java`, `app/src/test/java/wardrobe/app/UnknownQueryApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.UnknownQueryApiTest' --tests 'wardrobe.app.FilterApiTest' --tests 'wardrobe.app.SearchApiTest' --tests 'wardrobe.app.RepeatedQueryApiTest' --tests 'wardrobe.app.RejectedQueryApiTest'`
+- expect: green; over real HTTP `GET /items?colur=NAVY`, `GET /stats/stuck?day=1` and `GET /occasions?foo=1` answer 400 with a body valid against `Error`, code `BAD_REQUEST`, `fields` = [that name]; `GET /occasions?x=%FF` answers 400 `Error` (today 200: a route that reads no parameter never triggers the container's decoding, the doubt left in PR #183); `GET /items?status=CLEAN&type=TOP&type=DRESS&colour=NAVY&season=WINTER&q=shirt`, `GET /weather/needs?celsius=5&rain=true&snow=false`, `GET /stats/stuck?status=IN_WASH&days=3&asOf=2026-12-01` and `GET /items` answer 200; a CORS preflight `OPTIONS /items?foo=1` is not refused; the new test failed before the change
+- source: docs/backlog/proposals/2026-12-08-analyst.md#1
+- added: 2026-12-08
+- depends: AUTO-20261207-4
+
+Why: `app/src/main/java/wardrobe/app/web/ItemsController.java:47-49` and `StuckController.java:44-45` bind named parameters and Spring drops every other name without a word, so `GET /items?colur=NAVY` returns the whole wardrobe as if filtered; intent 01 invariant 2 and AUTO-20261130-2 (unknown JSON fields refused) choose «rejected, not ignored»; `RejectedQueryApiTest` / PR #183 commit message: «an endpoint that never reads a query parameter … simply ignores a badly encoded query»
+
+Decision (without Aika): a query parameter name the route does not declare is refused with 400 `BAD_REQUEST`, message
+`the parameter <name> is not known here; known: <names, comma-separated, or none>`, `fields: [<name>]`; not taken:
+ignoring it (today); undo: delete `KnownQueryParameters`. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `SingleQueryValues` (AUTO-20261207-4) first and copy its shape: one new `@Configuration` class
+`KnownQueryParameters` in `wardrobe.app.web` implementing `WebMvcConfigurer`, adding a `HandlerInterceptor`, plus an
+`@ExceptionHandler` for its own exception building `ErrorView(ErrorView.BAD_REQUEST, message, List.of(name))`. In
+`preHandle`: skip unless `request.getDispatcherType() == REQUEST`, `handler instanceof HandlerMethod` and the bean
+type's package is `wardrobe.app.web` (so preflight and `/error` pass). For a `GET` first call
+`request.getParameterMap()`: an invalid percent-encoding throws Tomcat's `InvalidParameterException`, which
+`ApiErrors` (PR #183) already answers 400 — do not catch it. The known names of a handler: for every method parameter
+annotated `@RequestParam` whose type is not a `Map`, the annotation's `name()`/`value()` or else
+`MethodParameter.getParameterName()`; plus `SingleQueryValues.REPEATABLE.get("<METHOD> <best matching pattern>")`
+(for `GET /items`: `type`, `colour`, `season`, read through its `MultiValueMap`) — reuse that map, do not write the
+three names again. Make the name collection a package-visible static method `known(HandlerMethod, String key)` (the
+next proposal calls it). Names come from the query string only (split `getQueryString()` on `&`, the name before the
+first `=`, URL-decoded in UTF-8; an empty name is skipped). Do not touch `ItemsController`, `ApiErrors`,
+`SingleQueryValues`, the contract or existing tests; if an existing API test sends an undeclared parameter and goes
+red, park with its name rather than changing it.
+
+### AUTO-20261208-2 — Every route's query parameters are the contract's, name for name
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/QueryNamesContractTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.QueryNamesContractTest'`
+- expect: green on merged code; for every handler method of `RequestMappingHandlerMapping` in `wardrobe.app.web`, the set `KnownQueryParameters.known(...)` equals the `in: query` parameter names `api/openapi.yaml` declares for that path and method (`$ref: '#/components/parameters/…'` resolved); a mismatch fails naming the route and the extra or missing names; a second method shows the comparison reports `GET /x: contract has [a], server has [a, b]` for a small inline case
+- source: docs/backlog/proposals/2026-12-08-analyst.md#2
+- added: 2026-12-08
+- depends: AUTO-20261207-4
+
+Why: once undeclared names are refused (proposal above), a parameter the contract declares but a controller spells differently is a 400 for every client built from the contract; today parameter names are written twice by hand — e.g. `limit`, `occasion`, `celsius`, `rain`, `snow` in `SuggestionsController.java:38-54` and as `components/parameters` in `api/openapi.yaml:866-890` — and queued AUTO-20261201-4 compares routes only, AUTO-20261203-10 defaults only
+
+New `@SpringBootTest` (no web server needed) reading `api/openapi.yaml` from the test classpath with Jackson's
+`YAMLFactory` (on the test classpath through `json-schema-validator`), as a tree: for each path and method, collect
+`parameters` (path-level and operation-level) with `in: query`, following a `$ref` to `components.parameters`. From
+the `RequestMappingHandlerMapping` bean, for every handler whose bean type is in `wardrobe.app.web`, take each pattern
+and HTTP method and call `KnownQueryParameters.known` if that class (the proposal above) is on `main`; if it is not
+yet, compute the same set in the test: `@RequestParam` names of non-`Map` parameters (annotation name, else
+`MethodParameter.getParameterName()`) plus `SingleQueryValues.REPEATABLE` for the route. Compare as sets. Test file only; if a route differs on merged
+code, park naming it.
+
+### AUTO-20261208-3 — The global 400 for a mistyped query value names that parameter's own values
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/main/java/wardrobe/app/web/StatusController.java`, `app/src/main/java/wardrobe/app/web/StuckController.java`, `app/src/test/java/wardrobe/app/TypeMismatchMessageTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.TypeMismatchMessageTest' --tests 'wardrobe.app.StatusApiTest' --tests 'wardrobe.app.StuckApiTest' --tests 'wardrobe.app.BadInputApiTest'`
+- expect: green; a probe controller defined in the test only, with `@RequestParam Occasion occasion` and `@RequestParam int n` and no advice of its own, answers `?occasion=PARTY` with 400 `Error` message `the parameter occasion must be one of <Occasion names>` and `?n=x` with `the parameter n is not valid`, both with `fields` = [the name]; neither message contains `IN_WASH`; every status message (`StatusController`, `StuckController`, the status fallback of `ApiErrors.unreadable`) is byte-for-byte the text it is today, now built from `ItemStatus.values()`
+- source: docs/backlog/proposals/2026-12-08-analyst.md#3
+- added: 2026-12-08
+
+Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java:75-80` answers every `MethodArgumentTypeMismatchException` not caught by a controller's own advice with «must be one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP» — written when only `/items?status` reached it; WR-113 moved that case into `ItemsController.java:69`, so today no route reaches it and the next typed `@RequestParam`/`@PathVariable` without its own advice will tell the client to send a status. The four names are also typed by hand at `ApiErrors.java:66`, `StatusController.java:34` and `StuckController.java:61` (CLAUDE.md: one rule lives in one place)
+
+Decision (without Aika): `ApiErrors.badParameter` builds its message from `e.getRequiredType()` — an enum lists its
+constants in declaration order, anything else is `is not valid` — and adds `fields: [e.getName()]`; not taken:
+leaving the status list; undo: restore the literal. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Add one package-visible helper (e.g. `static String names(Class<? extends Enum<?>>)` in `ApiErrors`, joining with
+`", "`) and use it for all four messages; the status texts must come out identical (enum order is CLEAN, IN_WASH,
+IN_REPAIR, ON_TRIP). The probe controller: a `@RestController` nested static class in the test, mapped under
+`/test-probe/…`, added with `@Import`; real HTTP (`RANDOM_PORT`), bodies validated against
+`#/components/schemas/Error` as `StrictQueryApiTest` does. Do not touch `ItemsController`, `WeatherErrors`,
+`TodayErrors`, `SuggestionErrors` or existing tests. If AUTO-20261207-8 or -9 changed `ApiErrors` first, keep their
+changes.
+
+### AUTO-20261208-4 — No Russian card word reads as an `UNKNOWN` constant
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/card/RussianWordsNoUnknownTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.RussianWordsNoUnknownTest'`
+- expect: green on merged code; the test reads every value of `RussianWords`' word table and asserts none is a constant named `UNKNOWN`, failing with the word if one is; a second method shows `CardParser.read("colour: неизвестный")` gives colour `UNKNOWN` with an `UNREADABLE` doubt, raw `неизвестный`
+- source: docs/backlog/proposals/2026-12-08-analyst.md#4
+- added: 2026-12-08
+
+Why: AUTO-20261206-7 (`domain/src/main/java/wardrobe/domain/card/CardParser.java:119-121`) skips `UNKNOWN` only on the English path of `word`; the Russian path returns whatever `RussianWords.lookup` (`RussianWords.java:151`) finds, and the table is Aika's to extend (`RussianWords.java:17`), so an entry «неизвестный» → `Colour.UNKNOWN` would bring back a field left unknown with no doubt — the hole the task closed (intent 01, invariant 5; `CardParser.read` Javadoc: «for each field left unknown, a Doubt»)
+
+Test only. `WORDS` is private: read it by reflection in the same package (`RussianWords.class.getDeclaredField("WORDS")`,
+`setAccessible(true)`), iterate its values as `Enum<?>` and check `name()`. Do not change main code or existing
+tests; if the table already has such an entry, park naming it.

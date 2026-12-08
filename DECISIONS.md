@@ -699,3 +699,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
   `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the
   id rule). Undo: empty `Slugs.RESERVED`. `ReservedIdsContractTest` keeps `RESERVED` in step with `api/openapi.yaml`.
+- AUTO-20261207-4: a query parameter that is not declared repeatable and arrives more than once is refused with
+  400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint
+  (`SingleQueryValues`, an interceptor counting names of the query string only). Not taken: last value wins, first
+  value wins (today's accident), making `status` repeatable (a contract change). Undo: delete `SingleQueryValues`.
+  `RepeatedQueryApiTest` keeps its repeatable set (`GET /items`: `type`, `colour`, `season`) equal to the contract's
+  `type: array` query parameters.

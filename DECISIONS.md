@@ -695,3 +695,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   kept out of the contract check with `NETWORK` and `HTTP_*`. `HTTP_<status>` codes get the fallback title (no entry
   per status). `fields` go into `detail` as `<message> (поля: a, b)`. Not taken: a separate `fields` line in the
   result (changes the `{ title, detail }` shape the task fixes). Undo: `client/src/errors.ts`.
+- AUTO-20261206-1: an item named «Orphans» could get the id `orphans`, shadowed by the fixed route `/items/orphans`.
+  `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
+  `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the
+  id rule). Undo: empty `Slugs.RESERVED`. `ReservedIdsContractTest` keeps `RESERVED` in step with `api/openapi.yaml`.

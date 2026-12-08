@@ -695,6 +695,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   kept out of the contract check with `NETWORK` and `HTTP_*`. `HTTP_<status>` codes get the fallback title (no entry
   per status). `fields` go into `detail` as `<message> (поля: a, b)`. Not taken: a separate `fields` line in the
   result (changes the `{ title, detail }` shape the task fixes). Undo: `client/src/errors.ts`.
+- AUTO-20261206-7 (completes the WR-014 doubts bullet): `CardParser.word` skips an enum constant named `UNKNOWN`, so
+  `colour: unknown` (any case; same for `pattern`, `fabric`) is not "read" as `UNKNOWN` with no doubt but falls
+  through to `RussianWords` and, unread there, gives an `UNREADABLE` doubt with the raw value. `name: unknown` stays
+  a name. Not taken: a new `Doubt.Why`, `MISSING`. Undo: drop the skip in `CardParser.word`.
 - AUTO-20261206-1: an item named «Orphans» could get the id `orphans`, shadowed by the fixed route `/items/orphans`.
   `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
   `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the

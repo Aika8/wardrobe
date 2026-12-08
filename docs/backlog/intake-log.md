@@ -128,3 +128,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261208-2 ← docs/backlog/proposals/2026-12-08-analyst.md#2 «Every route's query parameters are the contract's, name for name»
 - accepted: AUTO-20261208-3 ← docs/backlog/proposals/2026-12-08-analyst.md#3 «The global 400 for a mistyped query value names that parameter's own values»
 - accepted: AUTO-20261208-4 ← docs/backlog/proposals/2026-12-08-analyst.md#4 «No Russian card word reads as an `UNKNOWN` constant»
+- accepted: AUTO-20261208-5 ← docs/backlog/proposals/2026-12-08-user.md#1 «Read the garment words a model uses for ordinary items»
+- accepted: AUTO-20261208-6 ← docs/backlog/proposals/2026-12-08-user.md#2 «Read the pattern nouns a model uses: stripes, solid, plaid, polka dot»
+- accepted: AUTO-20261208-7 ← docs/backlog/proposals/2026-12-08-user.md#3 «A why line about two patterns says when one pattern is not known»
+- accepted: AUTO-20261208-8 ← docs/backlog/proposals/2026-12-08-user.md#4 «One trailing full stop on a card value is not part of it»

@@ -960,6 +960,11 @@ components:
           uniqueItems: true
           description: The statuses this item may change to now, in the order CLEAN, IN_WASH, IN_REPAIR, ON_TRIP.
           items: { $ref: '#/components/schemas/ItemStatus' }
+        wearable:
+          type: boolean
+          description: >-
+            Whether the item can be worn today (offered for an outfit); from the server's rule; the client never
+            derives it from status. This server always sends it; not in `required` (see DECISIONS.md, WR-110).
     ItemStatus:
       type: string
       enum: [CLEAN, IN_WASH, IN_REPAIR, ON_TRIP]

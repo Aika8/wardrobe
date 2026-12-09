@@ -5612,3 +5612,22 @@ Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java:26` �
 Follow WR-116's pattern (`ItemCatalog.add` refusing a taken id with `DuplicateItem`, `AddItem` retrying): give the
 store an insert that refuses a taken id or name key under its lock, and let `CollectionBook.create` retry with a fresh
 id when the id is taken and throw `DuplicateCollectionName` when the name is.
+
+### AUTO-20261209-16 — Record a status change in the history in the same order the catalogue applied it
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ChangeStatus.java`, `app/src/test/java/wardrobe/app/StatusHistoryOrderTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StatusHistoryOrderTest'`
+- expect: green; with many threads changing one item's status, each history entry's `from` equals the previous entry's `to`
+- source: docs/backlog/tech-debt/2026-12-09-AUTO-20261209-3-1.md#1
+- added: 2026-12-09
+
+Why: `domain/src/main/java/wardrobe/domain/ChangeStatus.java` — after AUTO-20261209-3 the catalogue step is
+
+  atomic, but `history.record(...)` runs after it, outside the catalogue lock, so two concurrent changes of one
+  item can be appended in the opposite order (history reads CLEAN→IN_WASH, CLEAN→IN_REPAIR instead of a chain);
+  found by AUTO-20261209-3, executor, 2026-12-09
+
+Options: record inside the `update` function (the history then runs under the catalogue lock; cheap, but a failing
+record leaves the item changed), or a lock in `ChangeStatus` around update + record. Pick the first only if the
+history adapter cannot throw; add a new test file, do not edit existing tests.

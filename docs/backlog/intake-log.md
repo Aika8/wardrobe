@@ -137,3 +137,19 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-02-summary.md#1 «Test that a 2xx body that fails to read becomes ApiError NETWORK»
 - accepted: AUTO-20261209-2 ← issue#205#1 «A malformed body to POST /cards/parse is answered with a message about the card answer, not about item status»
 - accepted: AUTO-20261209-3 ← issue#210#1 «Make a read-modify-write of one item atomic in the catalogue (status change vs card edit)»
+- accepted: AUTO-20261209-4 ← docs/backlog/proposals/2026-12-09-analyst.md#2 «A full-card edit refuses a field sent as UNKNOWN, in the domain»
+- accepted: AUTO-20261209-5 ← docs/backlog/proposals/2026-12-09-analyst.md#3 «The combination rules never read an item's cut»
+- accepted: AUTO-20261209-6 ← docs/backlog/proposals/2026-12-09-analyst.md#4 «An item keeps its cut through a status change, archive and restore over HTTP»
+- accepted: AUTO-20261209-7 ← docs/backlog/proposals/2026-12-09-analyst.md#5 «The token check also reads the client's .ts files»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-09-analyst.md#1 «An archived item is not wearable and offers no status moves»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261209-8 ← docs/backlog/proposals/2026-12-09-user.md#1 «Draw trousers down to the inseam their size gives»
+- accepted: AUTO-20261209-9 ← docs/backlog/proposals/2026-12-09-user.md#2 «Refuse a garment size key the contract does not know»
+- accepted: AUTO-20261209-10 ← docs/backlog/proposals/2026-12-09-user.md#3 «A garment girth given in centimetres is refused with a hint»
+- accepted: AUTO-20261209-11 ← docs/backlog/proposals/2026-12-09-user.md#4 «Show the cut on the item details when it is known»
+- accepted: AUTO-20261209-12 ← docs/backlog/proposals/2026-12-09-user.md#5 «A why line about strictness does not say «не известно стиль»»
+- accepted: AUTO-20261209-13 ← issue#219#1 «Refuse collection names that are only invisible or control characters»
+- accepted: AUTO-20261209-14 ← docs/backlog/tech-debt/2026-12-09-WR-119-1.md#1 «Give CollectionBook a list of every collection's view»
+- accepted: AUTO-20261209-15 ← docs/backlog/tech-debt/2026-12-09-WR-119-2.md#1 «Make creating a collection atomic, so two concurrent creates cannot overwrite each other»
+- accepted: AUTO-20261209-16 ← docs/backlog/tech-debt/2026-12-09-AUTO-20261209-3-1.md#1 «Record a status change in the history in the same order the catalogue applied it»
+- accepted: AUTO-20261209-17 ← issue#222#1 «Collection names that differ only by a leading/trailing format character do not clash»
+- accepted: AUTO-20261209-18 ← docs/backlog/tech-debt/2026-12-09-AUTO-20261209-15-1.md#1 «Make renaming a collection atomic, so a concurrent create or rename cannot take the same name»

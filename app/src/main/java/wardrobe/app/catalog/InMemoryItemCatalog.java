@@ -8,9 +8,12 @@ import static wardrobe.domain.Season.WINTER;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import wardrobe.domain.Colour;
+import wardrobe.domain.Cut;
 import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
@@ -36,13 +39,13 @@ public class InMemoryItemCatalog implements ItemCatalog {
 
     static final List<Item> SEED = List.of(
             new Item(new ItemId("white-shirt"), "White shirt", ItemType.TOP, Colour.WHITE, Pattern.PLAIN,
-                    Fabric.COTTON, Set.of(SPRING, SUMMER, AUTUMN), Formality.BUSINESS, ItemStatus.CLEAN),
+                    Fabric.COTTON, Set.of(SPRING, SUMMER, AUTUMN), Formality.BUSINESS, ItemStatus.CLEAN, Cut.SHIRT),
             new Item(new ItemId("navy-trousers"), "Navy trousers", ItemType.BOTTOM, Colour.NAVY, Pattern.PLAIN,
                     Fabric.WOOL, Set.of(AUTUMN, WINTER, SPRING), Formality.BUSINESS, ItemStatus.CLEAN),
             new Item(new ItemId("blue-jeans"), "Blue jeans", ItemType.BOTTOM, Colour.BLUE, Pattern.PLAIN,
                     Fabric.DENIM, Set.of(SPRING, SUMMER, AUTUMN, WINTER), Formality.CASUAL, ItemStatus.IN_WASH),
             new Item(new ItemId("striped-tee"), "Striped T-shirt", ItemType.TOP, Colour.WHITE, Pattern.STRIPED,
-                    Fabric.COTTON, Set.of(SUMMER), Formality.CASUAL, ItemStatus.CLEAN),
+                    Fabric.COTTON, Set.of(SUMMER), Formality.CASUAL, ItemStatus.CLEAN, Cut.TEE),
             new Item(new ItemId("beige-coat"), "Beige coat", ItemType.OUTERWEAR, Colour.BEIGE, Pattern.PLAIN,
                     Fabric.WOOL, Set.of(AUTUMN, WINTER), Formality.SMART_CASUAL, ItemStatus.IN_REPAIR),
             new Item(new ItemId("green-dress"), "Green dress", ItemType.DRESS, Colour.GREEN, Pattern.FLORAL,
@@ -92,6 +95,25 @@ public class InMemoryItemCatalog implements ItemCatalog {
                 throw new UnknownItem(item.id());
             }
             items.put(item.id(), item); // an existing key keeps its place in a LinkedHashMap
+        }
+    }
+
+    /** The whole read-modify-write runs under the one lock, so no other change can slip in between. */
+    @Override
+    public Item update(ItemId id, UnaryOperator<Item> change) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(change, "change");
+        synchronized (lock) {
+            Item current = items.get(id);
+            if (current == null) {
+                throw new UnknownItem(id);
+            }
+            Item changed = Objects.requireNonNull(change.apply(current), "changed item");
+            if (!changed.id().equals(id)) {
+                throw new IllegalArgumentException("an update may not change the id " + id + " to " + changed.id());
+            }
+            items.put(id, changed); // an existing key keeps its place in a LinkedHashMap
+            return changed;
         }
     }
 

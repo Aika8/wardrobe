@@ -4,8 +4,21 @@ import { useMemo } from 'react';
 import { SvgXml } from 'react-native-svg';
 import { type GarmentKind, garmentXml, itemFill } from './garments.ts';
 
-/** `colour` is the item's `Colour` from the API (e.g. 'NAVY'); `size` is the side of the square in points. */
-export function ClothingDrawing({ kind, colour, size }: { kind: GarmentKind; colour: string; size: number }) {
-  const xml = useMemo(() => garmentXml(kind, itemFill(colour)), [kind, colour]);
+/**
+ * `colour` is the item's `Colour` from the API (e.g. 'NAVY'); `size` is the side of the square in points; `striped`
+ * draws stripes over the cloth (the item's pattern is STRIPED).
+ */
+export function ClothingDrawing({
+  kind,
+  colour,
+  size,
+  striped = false,
+}: {
+  kind: GarmentKind;
+  colour: string;
+  size: number;
+  striped?: boolean;
+}) {
+  const xml = useMemo(() => garmentXml(kind, itemFill(colour), striped), [kind, colour, striped]);
   return <SvgXml xml={xml} width={size} height={size} />;
 }

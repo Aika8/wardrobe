@@ -728,9 +728,42 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
   and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
   attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.
+- WR-119: `GET /collections` needs every collection, but `CollectionBook` (WR-107) has no list and the task's paths
+  do not include the domain. `CollectionsController` reads only the ids and their order from the `CollectionStore` port
+  and asks `CollectionBook.view` for each, so which items count stays the book's. Not taken: a list in the book (out of
+  this task's paths; proposed in `docs/backlog/tech-debt/2026-12-09-WR-119-1.md`); parking (a REST task blocked by a
+  one-method gap). Undo: `CollectionsController.collections`.
+- WR-119: the seed collections name items of the default catalogue; under the `sample` profile those ids are absent, so
+  the three seeds show `count: 0` there (the book skips unknown ids). Not taken: a second seed per profile. Undo:
+  `InMemoryCollectionStore.SEED`. `POST /collections` answers the new collection in the `Collection` shape (empty
+  `items`), and a bad or missing `name` is a 400 with `fields: ["name"]`; a taken name's 409 also names `name`.
 - WR-118: a blank id on `POST /items/{id}/archive` and `POST /archive/{id}/restore` (`%20`) is a 400 `BAD_REQUEST`,
   as on `GET /items/{id}` and `PUT /items/{id}/status`, and the contract lists that 400. Not taken: 404 `UNKNOWN_ITEM`
   (the other id paths already answer 400). Undo: `ArchiveController.itemId`.
+- **ADR-0005, the item's cut: small choices.** Sample cuts: only the tops whose cut is plain from what they are
+  (three shirts, three T-shirts, the jumper, the knit sweater and the cardigan); blouses, the hoodie, the camisole and
+  the sport tops stay `UNKNOWN` and are drawn as before (the shirt). The client reads a missing `cut` as `UNKNOWN`, as
+  it reads a missing `next`. `cut` is not in `required` of the contract, like `wearable`. Russian words for the
+  cut (`CUT_LABEL`) exist for the label test; no screen shows them yet. Stripes (pattern `STRIPED`): horizontal,
+  8 units apart, 3.2 wide in the 100-unit box, clipped to the garment's cloth outline (its first shape), drawn
+  under the script's shading and seams at 55 % opacity; ink on light cloth (relative luminance above one half), card
+  on dark. The shoes start with a transformed group and stay unstriped. Not taken: stripes inside `garments.py`
+  (Aika's script; a pattern is not a cut of the garment), stripes for the doll (it draws a template shirt). Undo:
+  `withStripes` and `CUT_GARMENT` in `client/src/ui/garments.ts`.
+- AUTO-20261209-3: how does the port get an atomic single-item step without breaking the test fakes that implement
+  `ItemCatalog`? `ItemCatalog.update(id, change)` is a default method doing plain `find` + `replace` (not atomic,
+  enough for one-thread fakes); `InMemoryItemCatalog` overrides it to run the whole step under its lock. A `change`
+  that returns another id is refused with `IllegalArgumentException`, item unchanged. Not taken: an abstract method
+  (every fake would need editing, and existing tests are protected); dropping `replace` (public port method other
+  callers use). The status history is still recorded after the catalogue step, outside the lock.
+  The edited item takes the cut stored at the moment of writing too (`current.cut().keptFor(type)` inside the step).
+- AUTO-20261209-15: creating a collection is atomic. `CollectionStore` got a default `insert` that throws
+  `DuplicateCollectionName` when the name key is taken (wins when both are) and returns `false` when only the id is;
+  `InMemoryCollectionStore` runs it under its lock. Not taken: an abstract method (the domain fake
+  `FakeCollectionStore` is a protected existing test file); a new exception for a taken id (the task's paths allow no
+  new file, and a boolean is enough for the one caller). `CollectionBook.create` retries with the refused id added
+  and, unlike `AddItem`, without a retry limit: each refused id was just inserted by another create, so the loop
+  always ends and a fixed limit would only turn heavy but valid contention into a 500.
 - WR-121: on `POST /items` a value that is not an exact enum name (`SHIRT`, `summer`) is a 400 `BAD_REQUEST` whose
   `fields` names the keys, checked before completeness; absent, null, blank, empty seasons or `UNKNOWN` count as unknown
   and go to `INCOMPLETE_CARD`. Not taken: reading a wrong word as unknown (it would hide a client bug behind

@@ -5389,3 +5389,274 @@ Give the port one atomic step for a single item, e.g. `Item update(ItemId id, Un
 `UnknownItem`; the function runs under the catalogue's lock and may throw to leave the item unchanged), implement it
 in `InMemoryItemCatalog`, and make `ChangeStatus` and `EditCard` use it instead of `find` + `replace`. Keep the
 existing behaviour and tests; add the concurrency test above.
+
+### AUTO-20261209-4 — A full-card edit refuses a field sent as UNKNOWN, in the domain
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/EditCard.java`, `domain/src/test/java/wardrobe/domain/card/EditCardReplaceTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.EditCardReplaceTest' --tests 'wardrobe.domain.card.EditCardTest'`
+- expect: green; `replace` with `colour` `UNKNOWN` throws `IncompleteCard` naming `colour` and the catalogue is unchanged; with all seven fields known it stores them, keeping id, status and (for the same type) cut; `EditCardTest` still green
+- source: docs/backlog/proposals/2026-12-09-analyst.md#2
+- added: 2026-12-09
+
+Why: queued WR-122 (`docs/backlog/QUEUE.md:2398`, `:2403`) expects `PUT /items/{id}/card` with `colour: UNKNOWN` → 400 `INCOMPLETE_CARD` and says the controller calls `EditCard` only; but `EditCard.edit` merges corrections over the stored card, and `Corrections` treats `UNKNOWN` as "not set", so the old colour is kept and no error comes (`DECISIONS.md:721`, `EditCard.java:30`). WR-122 cannot meet its `expect` without a second completeness check in the controller.
+
+Decision (without Aika): `EditCard` gets a second method, `replace(ItemId, Corrections)`, for a full replacement of
+the card: it confirms the corrections over `CardDraft.unknown()` instead of over the stored card, so any field the
+body leaves unknown is named by `ConfirmCard`'s `IncompleteCard` (one rule, one place); not taken: a check in the
+controller, changing `edit`, or dropping WR-122's expectation; undo: delete `replace`. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, and say there that WR-122's controller should call `replace`.
+
+Read `EditCard.java`, `ConfirmCard.java`, `CardDraft.java` (`unknown()`), `Corrections.java` and `EditCardTest.java`
+(reuse its fake catalogue if it is accessible; otherwise use `AddingCatalog` from the same test package). `replace`:
+find the item (or `UnknownItem`), `ConfirmCard.confirm(id, CardDraft.unknown(), corrections)`, then build the stored
+item exactly as `edit` does (status kept, `current.cut().keptFor(type)`) and `catalog.replace` it. Share the build
+step with `edit` through one private method. New `EditCardReplaceTest`: the cases of `expect`, plus `Corrections.none()`
+→ `IncompleteCard` naming all seven keys, and an unknown id → `UnknownItem`. Do not change `EditCardTest`.
+
+### AUTO-20261209-5 — The combination rules never read an item's cut
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/CutIsLookOnlyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CutIsLookOnlyTest'`
+- expect: green on the current code; the rule fails (shown once by hand, not committed) when a class in `wardrobe.domain.match` calls `Item.cut()`
+- source: docs/backlog/proposals/2026-12-09-analyst.md#3
+- added: 2026-12-09
+
+Why: ADR-0005 (`docs/adr/0005-item-cut.md`, "Why this and not the alternatives" and the teaching note) says "the rules read only the type, the drawing reads the cut"; nothing checks it. Today only `Item`, `Cut`, `EditCard` and `app.web.ItemView` read the cut (`grep -rn "cut()" domain/src/main app/src/main`). CLAUDE.md: what a test can check is checked there.
+
+New ArchUnit test in the style of `app/src/test/java/wardrobe/app/ArchitectureTest.java` (`@AnalyzeClasses(packages
+= "wardrobe", importOptions = ImportOption.DoNotIncludeTests.class)`; do not edit that file). One `@ArchTest`: no class
+in `wardrobe.domain.match..`, `.outfit..`, `.suggest..`, `.occasion..`, `.trip..`, `.buy..`, `.wear..`, `.weather..`,
+`.avatar..`, `.collection..` or `.history..` depends on `wardrobe.domain.Cut` or calls `wardrobe.domain.Item.cut()`.
+Javadoc: ADR-0005, the cut is the look and the rules read the type. If a package above does not exist, leave it out
+rather than letting ArchUnit fail on an empty set (or use `allowEmptyShould(true)`).
+
+### AUTO-20261209-6 — An item keeps its cut through a status change, archive and restore over HTTP
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/CutKeptApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CutKeptApiTest'`
+- expect: green on the current code; `striped-tee` answers `cut: TEE` after `PUT /items/striped-tee/status` to `IN_WASH`, in `POST /items/striped-tee/archive`, in `GET /archive`, and after `POST /archive/striped-tee/restore`
+- source: docs/backlog/proposals/2026-12-09-analyst.md#4
+- added: 2026-12-09
+
+Why: ADR-0005 adds `cut` to every item (`domain/src/main/java/wardrobe/domain/Item.java:12`) and keeps a 9-argument constructor that silently gives `UNKNOWN` (`Item.java:35`); `CutTest` pins only `withStatus` in the domain and `ItemsApiTest.java:62` only the seed. A later change that rebuilds an item in the archive path or the status path with the short constructor would quietly turn every T-shirt back into a shirt on screen.
+
+New API test in the style of `ArchiveApiTest` (real HTTP, `@DirtiesContext` after each method). One test per path of
+`expect`, each reading the `cut` field from the answer and, where there is one, from the following list
+(`GET /items` or `GET /archive`). Also `white-shirt` (`SHIRT`) through archive and restore. Do not change existing tests.
+
+### AUTO-20261209-7 — The token check also reads the client's .ts files
+- status: todo
+- size: S
+- paths: `client/test/ui-raw-values-ts.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/ui-raw-values-ts.test.mjs`
+- expect: green on the current code; the self-check shows a literal `'#b00020'` and `fontSize: 12` in `.ts` text are found, while `` `rgba(${r},${g},${b},${a})` `` (computed from a token) and a line inside a `/** … */` comment are not
+- source: docs/backlog/proposals/2026-12-09-analyst.md#5
+- added: 2026-12-09
+
+Why: ADR-0004 (b) makes "no colour literal and no number for a font size … in `src/screens/`, `src/ui/`, `src/avatar/`" a check, but `client/test/ui-raw-values.test.mjs:12` takes only `.tsx` files. `src/ui/garments.ts` (the stripe colours, ADR-0005), `src/ui/status.ts`, `src/avatar/fit.ts` and `src/screens/loadItems.ts` are not read; the stripe colour is right today (`garments.ts:76` takes tokens) but nothing keeps it so.
+
+New test file (do not edit `ui-raw-values.test.mjs`): the same two regexes as there, over every `.ts` file in
+`src/screens`, `src/ui`, `src/avatar`, except `src/ui/tokens.ts` (the one place of values) and
+`src/ui/garments.data.ts` (generated drawing data; say so in a comment). Differences from the `.tsx` check, each
+with a comment: lines that are inside a block comment (start with `/*`, `*` or `*/` after spaces) are skipped, and a
+`rgba(` directly followed by `${` is computed, not a literal. A first test shows the check sees what it should (the
+cases of `expect`); a second asserts no offences, listing `file:line: text` on failure.
+
+### AUTO-20261209-8 — Draw trousers down to the inseam their size gives
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Placement.java`, `domain/src/test/java/wardrobe/domain/avatar/PlacementInseamTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && ./gradlew :app:test --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; on a figure with inseam 760, a BOTTOM with `withInseam(860)` and no length has `bottom == min(figure.crotch() + 860, figure.floor())` and `clamped` true when it passes the floor; `withInseam(700)` gives `bottom == figure.crotch() + 700`, above the floor and below the knee line; `withInseam(700).withLength(900)` still gives `bottom == figure.waist() + 900` (length wins); a BOTTOM with neither stays at `figure.ankle()`; TOP, DRESS and OUTERWEAR with an inseam are unchanged; `PlacementTest` and `AvatarApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-09-user.md#1
+- added: 2026-12-09
+
+Why: `POST /avatar/dress` with navy trousers `{"waist":740,"hips":1020,"inseam":860}` on a 760 mm leg answered `fit: [LEG_LONG INSEAM]` («по длине длинно») and `shape.bottom: 1579` — the ankle, the same as trousers with no size. `Placement.of` (`domain/src/main/java/wardrobe/domain/avatar/Placement.java`, `int hem = size.length().isPresent() ? … : defaultHem(…)`) ignores the inseam, while `Fit.check` judges it, so the doll shows the opposite of the note and the INSEAM marker (`client/src/avatar/fit.ts`, `markerAt`, at `shape.bottom`) sits at the ankle
+
+Decision (without Aika): trousers whose size gives an inseam but no length are drawn to that inseam; length wins
+when given; not taken: the ankle for every trouser without a length, deriving a length for the fit check; undo:
+remove the inseam branch. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `Placement.java` and `Figure.java` (crotch = height − inseam, landmarks in mm from the top of the head). In
+`Placement.of`, for `ItemType.BOTTOM` only, when `size.length()` is empty and `size.inseam()` is present, the hem is
+`figure.crotch() + inseam` (then clamped to the floor exactly as today, setting `clamped`). Update the class
+Javadoc's «Length:» paragraph in one sentence. Integer arithmetic only. New test file only; do not change
+`Fit.java`, the controller or existing tests.
+
+### AUTO-20261209-9 — Refuse a garment size key the contract does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarSizeKeysTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.AvatarSizeKeysTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; `{"chest":980,"sleeves":480}` for `items[0]` answers 400 `BAD_REQUEST` whose message starts with `items[0].size.sleeves:` and names the six keys `chest, waist, hips, length, sleeve, inseam`; a size with only known keys answers 200 as today; an empty size `{}` answers 200; `AvatarApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-09-user.md#2
+- added: 2026-12-09
+
+Why: `POST /avatar/dress` with the white shirt and size `{"chest":980,"sleeves":480}` answered 200 with `fit: []`; the client would show «замечаний нет» for a sleeve 9 cm short. `AvatarController.size` reads only the six names it knows (`optional(at, s, "chest")` …) and drops the rest; `GarmentSize` in `api/openapi.yaml` (line ~1132) has no `additionalProperties: false`, unlike `Figure` and the other answer schemas
+
+Decision (without Aika): a size key the contract does not know is refused with 400 naming it and the six keys;
+not taken: ignoring it, a warning field in the answer; undo: remove the check. Add this bullet to `DECISIONS.md`
+under `## Backlog run (December 2026)`, and say in it that `GarmentSize` in `api/openapi.yaml` should get
+`additionalProperties: false` by a run allowed to edit the contract (do not edit `api/openapi.yaml` here).
+
+In `AvatarController.size`, before reading the fields, refuse any key of the map that is not one
+of the six with `StatusController.BadRequest(at + "." + key + ": not a size field; the fields are chest, waist,
+hips, length, sleeve, inseam")`, the first unknown key in the map's order. Keep the six names in one list constant.
+Do not change the domain. New test file in the style of `AvatarApiTest` (MockMvc; copy its request helpers, do not
+import from it unless they are package-visible).
+
+### AUTO-20261209-10 — A garment girth given in centimetres is refused with a hint
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/GarmentSize.java`, `domain/src/test/java/wardrobe/domain/avatar/GarmentSizePlausibleTest.java`, `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarSizeCentimetresTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && ./gradlew :app:test --tests 'wardrobe.app.AvatarSizeCentimetresTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; `GarmentSize.empty().withChest(98).requirePlausible()` throws `IllegalArgumentException` with message `chest: 98 mm is less than 300 mm for a garment girth; in centimetres? 98 cm is 980 mm`; the same for waist and hips; 300 passes; `withSleeve(60)`, `withInseam(50)`, `withLength(100)` pass; the REST answer to a shirt `{"chest":98}` is 400 `BAD_REQUEST` starting `items[0].size.chest: 98 mm is less than 300 mm`; `FitTest`, `PlacementTest`, `AvatarApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-09-user.md#3
+- added: 2026-12-09
+
+Why: `POST /avatar/dress` with the white shirt `{"chest":98,"sleeve":60}` answered 200 with `TOO_TIGHT CHEST` and `SLEEVE_SHORT` and `shape.topHalfWidth: 15` — «в груди тесно, рукав короче» and a shirt 3 cm wide on the doll. A person thinks in centimetres (the screen shows «Грудь 88 см», `client/src/avatar/outfit.ts`); body measurements get a hint (AUTO-20261202-10), garment sizes get nothing: `GarmentSize` only checks `> 0`
+
+Decision (without Aika): a garment girth below 300 mm is refused at the REST door with a centimetres hint;
+lengths are not checked; the check is a domain method the controller calls, not the constructor; not taken:
+refusing in the constructor (existing tests build 100 mm sizes), a hint without a refusal; undo: remove the call
+in the controller. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `GarmentSize` add `public static final int MIN_GIRTH = 300;` and a method `requirePlausible()` returning `this`
+or throwing `IllegalArgumentException("<field>: <v> mm is less than 300 mm for a garment girth; in centimetres? <v>
+cm is <v*10> mm")` for the first of chest, waist, hips below `MIN_GIRTH` (integer arithmetic). Do not call it from
+the constructor. In `AvatarController.size`, call it on the built size inside the existing `try`, whose `catch`
+already prefixes `at + "."`. New test files only.
+
+### AUTO-20261209-11 — Show the cut on the item details when it is known
+- status: todo
+- size: S
+- paths: `client/src/details.ts`, `client/test/details-cut.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/details.test.mjs test/details-cut.test.mjs && npx tsc --noEmit`
+- expect: green; `describeItem` of a TOP with `cut: 'TEE'` gives a row `{ label: 'Крой', value: 'футболка' }` right after «Тип»; `SHIRT` → «рубашка», `KNIT` → «вязаный верх» (words from `CUT_LABEL`); `cut: 'UNKNOWN'` or no `cut` gives no «Крой» row (the six rows as today); a cut the table lacks (`'POLO'`) is shown as it came; `details.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-09-user.md#4
+- added: 2026-12-09
+
+Why: the details of «Navy striped T-shirt» read «Тип: верх» (`client/src/details.ts`, `describeItem`), while the server sends `cut: TEE`, the list draws it as a T-shirt (`client/src/ui/ItemThumb.tsx`, `garmentKind(item.type, item.cut)`) and `labels.ts` already has `CUT_LABEL` (with `cut` in `LABELS`) that no screen uses. A person sees a T-shirt on the list and «верх» on its card
+
+Decision (without Aika): a «Крой» row after «Тип» when the cut is known, nothing when it is `UNKNOWN`; not taken:
+«Тип: футболка» (type and cut stay apart, ADR-0005), a «крой не указан» row on every item; undo: remove the row.
+Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`. The item details screen is a draft: in the
+PR say «вид проверяет Aika» for the extra row.
+
+In `describeItem`, after the «Тип» row, add `{ label: 'Крой', value: label('cut', item.cut) }` only when
+`item.cut` is a non-empty string other than `'UNKNOWN'`. Keep the comment's list of rows true. Do not touch
+`labels.ts`, the screen file or existing tests. New test file in the style of `details.test.mjs`.
+
+### AUTO-20261209-12 — A why line about strictness does not say «не известно стиль»
+- status: todo
+- size: S
+- paths: `client/src/why.ts`, `client/test/why-steps-unknown.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/why.test.mjs test/why-steps-unknown.test.mjs && npx tsc --noEmit`
+- expect: green; `whyText({ rule: 'FORMALITY', goes: false, code: 'STEPS_APART', items: ['x1', 'x2'], reason: 'x' }, new Map())` gives text `x1 — строгость не известна, x2 — строгость не известна: слишком далеко по строгости`; with both items known the text is as today (`А — спортивный стиль, Б — торжественный: слишком далеко по строгости`); `why.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-09-user.md#5
+- added: 2026-12-09
+
+Why: `WHY_TEMPLATE.STEPS_APART` in `client/src/why.ts` builds `${a(c)} — ${formality(c, 0)} стиль`, and `word()` returns «не известно» for an item the client does not have, so the line reads «x1 — не известно стиль, x2 — не известно: слишком далеко по строгости» — broken Russian; the colour lines say «(не известно)» in brackets, which reads fine and stays
+
+Decision (without Aika): an unknown item's formality in STEPS_APART reads «строгость не известна»; not taken:
+leaving it; undo: restore the template. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `STEPS_APART` only, word each side as `${name} — ${formality} стиль` for the first item and
+`${name} — ${formality}` for the second (as today) when the item is known, and `${name} — строгость не известна`
+when `c.items[i]?.formality` is undefined. Do not change `word()` (the colour test pins «(не известно)») or other
+templates. New test file only.
+
+### AUTO-20261209-13 — Refuse collection names that are only invisible or control characters
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/ItemCollectionTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionTest'`
+- expect: green; new cases — a name of only `\^@`, only `` (zero-width space), or containing a control character is refused with IllegalArgumentException; «Офис» and an emoji name still pass. The new cases failed before the fix.
+- source: issue#219#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:39` — `checkedName` only `strip()`s whitespace, so `POST /collections {"name":"\^@"}` answers 201 (id `item-3`), and a zero-width-space name does too: a collection card with an empty-looking title that cannot be told apart. Found by WR-119, reviewer (dim=deep), 2026-12-09.
+
+In `ItemCollection.checkedName`, after stripping, refuse a name that contains a control character (`Character.isISOControl`) or that has no visible character (every code point is whitespace, a format character `Character.FORMAT`, or a control). Keep the 1–40 code-point length rule. Add the cases to `ItemCollectionTest`; the REST layer already turns the IllegalArgumentException into 400 `BAD_REQUEST` with `fields: [name]`.
+
+### AUTO-20261209-14 — Give CollectionBook a list of every collection's view
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/test/java/wardrobe/domain/collection/CollectionBookListTest.java`, `app/src/main/java/wardrobe/app/web/CollectionsController.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.*' && ./gradlew :app:test --tests 'wardrobe.app.CollectionsApiTest'`
+- expect: green; `CollectionBook.all()` returns every collection's `CollectionView` in the store's order; the controller no longer takes `CollectionStore`
+- source: docs/backlog/tech-debt/2026-12-09-WR-119-1.md#1
+- added: 2026-12-09
+
+Why: `app/src/main/java/wardrobe/app/web/CollectionsController.java` — `GET /collections` reads ids from the `CollectionStore` port because `CollectionBook` has no list; the queue says controllers call `CollectionBook` only. Found by WR-119, executor, 2026-12-09
+
+Add `List<CollectionView> all()` to `CollectionBook` (store order, each built like `view`), test it with the existing
+fakes in a new test file, and make `CollectionsController.collections` call it and drop its `CollectionStore`.
+
+### AUTO-20261209-15 — Make creating a collection atomic, so two concurrent creates cannot overwrite each other
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `app/src/test/java/wardrobe/app/catalog/CollectionStoreConcurrencyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionStoreConcurrencyTest'`
+- expect: green; 8 threads × 50 creates of distinct names give 400 collections; concurrent creates of «Дача» and «дача» give one 201 and one `DuplicateCollectionName`; the test failed before the fix
+- source: docs/backlog/tech-debt/2026-12-09-WR-119-2.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java:26` — `create` checks the name and picks the id from `store.all()`, then `save`s; two concurrent creates whose names slug alike both pass and get the same id, the second `save` silently replaces the first. Found by WR-119, executor, 2026-12-09
+
+Follow WR-116's pattern (`ItemCatalog.add` refusing a taken id with `DuplicateItem`, `AddItem` retrying): give the
+store an insert that refuses a taken id or name key under its lock, and let `CollectionBook.create` retry with a fresh
+id when the id is taken and throw `DuplicateCollectionName` when the name is.
+
+### AUTO-20261209-16 — Record a status change in the history in the same order the catalogue applied it
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ChangeStatus.java`, `app/src/test/java/wardrobe/app/StatusHistoryOrderTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StatusHistoryOrderTest'`
+- expect: green; with many threads changing one item's status, each history entry's `from` equals the previous entry's `to`
+- source: docs/backlog/tech-debt/2026-12-09-AUTO-20261209-3-1.md#1
+- added: 2026-12-09
+
+Why: `domain/src/main/java/wardrobe/domain/ChangeStatus.java` — after AUTO-20261209-3 the catalogue step is
+
+  atomic, but `history.record(...)` runs after it, outside the catalogue lock, so two concurrent changes of one
+  item can be appended in the opposite order (history reads CLEAN→IN_WASH, CLEAN→IN_REPAIR instead of a chain);
+  found by AUTO-20261209-3, executor, 2026-12-09
+
+Options: record inside the `update` function (the history then runs under the catalogue lock; cheap, but a failing
+record leaves the item changed), or a lock in `ChangeStatus` around update + record. Pick the first only if the
+history adapter cannot throw; add a new test file, do not edit existing tests.
+
+### AUTO-20261209-17 — Collection names that differ only by a leading/trailing format character do not clash
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/ItemCollectionEdgeNameTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionEdgeNameTest'`
+- expect: green; `ItemCollection.checkedName(" Офис ")` and `checkedName("Офис")` both return `Офис`; `nameKey("Офис")` equals `nameKey("Офис")`, so a second «Офис» with a hidden zero-width space is a `DUPLICATE_NAME`. The new cases fail before the fix.
+- source: issue#222#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:44` — `strip()` removes only whitespace, so after AUTO-20261209-13 a name like `"Офис"` is still accepted as-is and does not clash with «Офис»: two cards with titles that look identical. Found by AUTO-20261209-13, reviewer (dim=deep), 2026-12-09.
+
+Trim leading and trailing format characters (`Character.FORMAT`) together with whitespace in `checkedName`, before the length rule. Inner format characters (e.g. ZWJ inside an emoji sequence) stay.
+
+### AUTO-20261209-18 — Make renaming a collection atomic, so a concurrent create or rename cannot take the same name
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `app/src/test/java/wardrobe/app/catalog/CollectionRenameConcurrencyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionRenameConcurrencyTest'`
+- expect: green; a rename to «Дача» racing a create of «дача» (and two renames to «Дача» racing each other) leave exactly one collection named «дача» ignoring case, the other call throws `DuplicateCollectionName`; the test failed before the fix
+- source: docs/backlog/tech-debt/2026-12-09-AUTO-20261209-15-1.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` — `rename` still checks the name with `refuseTakenName` over `store.all()` and then `save`s; AUTO-20261209-15 made only `create` atomic (`CollectionStore.insert`). Two requests can both pass the check and leave two collections with one name. Found by AUTO-20261209-15, executor, 2026-12-09
+
+Give the store a rename step that checks the name key and replaces under its lock (default method on the port, as
+`insert`, so the domain fakes keep working), and let `CollectionBook.rename` use it instead of `refuseTakenName` + `save`.

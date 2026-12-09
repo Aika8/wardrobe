@@ -750,3 +750,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   on dark. The shoes start with a transformed group and stay unstriped. Not taken: stripes inside `garments.py`
   (Aika's script; a pattern is not a cut of the garment), stripes for the doll (it draws a template shirt). Undo:
   `withStripes` and `CUT_GARMENT` in `client/src/ui/garments.ts`.
+- AUTO-20261209-3: how does the port get an atomic single-item step without breaking the test fakes that implement
+  `ItemCatalog`? `ItemCatalog.update(id, change)` is a default method doing plain `find` + `replace` (not atomic,
+  enough for one-thread fakes); `InMemoryItemCatalog` overrides it to run the whole step under its lock. A `change`
+  that returns another id is refused with `IllegalArgumentException`, item unchanged. Not taken: an abstract method
+  (every fake would need editing, and existing tests are protected); dropping `replace` (public port method other
+  callers use). The status history is still recorded after the catalogue step, outside the lock.
+  The edited item takes the cut stored at the moment of writing too (`current.cut().keptFor(type)` inside the step).

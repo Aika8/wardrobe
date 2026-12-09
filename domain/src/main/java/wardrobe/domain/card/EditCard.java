@@ -26,12 +26,12 @@ public final class EditCard {
     public Item edit(ItemId id, Corrections corrections) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(corrections, "corrections");
-        Item current = catalog.find(id).orElseThrow(() -> new UnknownItem(id));
-        Item confirmed = ConfirmCard.confirm(id, CardDraft.of(current), corrections);
-        Item edited = new Item(id, confirmed.name(), confirmed.type(), confirmed.colour(), confirmed.pattern(),
-                confirmed.fabric(), confirmed.seasons(), confirmed.formality(), current.status(),
-                current.cut().keptFor(confirmed.type()));
-        catalog.replace(edited);
-        return edited;
+        // One atomic step of the catalogue: the status and the cut kept are the ones stored at the moment of writing.
+        return catalog.update(id, current -> {
+            Item confirmed = ConfirmCard.confirm(id, CardDraft.of(current), corrections);
+            return new Item(id, confirmed.name(), confirmed.type(), confirmed.colour(), confirmed.pattern(),
+                    confirmed.fabric(), confirmed.seasons(), confirmed.formality(), current.status(),
+                    current.cut().keptFor(confirmed.type()));
+        });
     }
 }

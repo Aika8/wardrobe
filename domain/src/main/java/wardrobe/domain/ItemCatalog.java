@@ -18,6 +18,15 @@ public interface ItemCatalog {
     void replace(Item item);
 
     /**
+     * Adds {@code item} at the end of {@link #all()}. Throws {@link DuplicateItem} when an item with its id is
+     * already there, active or archived; the catalogue is then unchanged. A catalogue that cannot change throws
+     * {@link UnsupportedOperationException}.
+     */
+    default void add(Item item) {
+        throw new UnsupportedOperationException("read-only catalogue");
+    }
+
+    /**
      * Moves the active item with this id to the archive, keeping its status: it leaves {@link #all()} and
      * {@link #find(ItemId)} but is never deleted. Allowed in any status. Throws {@link UnknownItem} when no active
      * item has that id. A catalogue that cannot change throws {@link UnsupportedOperationException}.

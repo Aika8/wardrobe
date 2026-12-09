@@ -703,3 +703,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
   `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the
   id rule). Undo: empty `Slugs.RESERVED`. `ReservedIdsContractTest` keeps `RESERVED` in step with `api/openapi.yaml`.
+- **WR-115, `POST /cards/parse` details.** `Doubt.raw` is the domain's string as is: `""` for `MISSING` (the domain
+  never gives null; the contract allows null as the task asks). The 10 000-character limit counts code points, as
+  JSON Schema's `maxLength` does, so the server and the contract agree on emoji. An empty `answer` is valid (every
+  field unknown, seven `MISSING` doubts); a missing or null `answer` is 400. `answer` given as a number is coerced to
+  text by Jackson's default, not refused. Not taken: a strict type check on `answer` (a second body-reading rule).
+  Undo: `CardsController.parse`.

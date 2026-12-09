@@ -731,3 +731,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-118: a blank id on `POST /items/{id}/archive` and `POST /archive/{id}/restore` (`%20`) is a 400 `BAD_REQUEST`,
   as on `GET /items/{id}` and `PUT /items/{id}/status`, and the contract lists that 400. Not taken: 404 `UNKNOWN_ITEM`
   (the other id paths already answer 400). Undo: `ArchiveController.itemId`.
+- WR-121: on `POST /items` a value that is not an exact enum name (`SHIRT`, `summer`) is a 400 `BAD_REQUEST` whose
+  `fields` names the keys, checked before completeness; absent, null, blank, empty seasons or `UNKNOWN` count as unknown
+  and go to `INCOMPLETE_CARD`. Not taken: reading a wrong word as unknown (it would hide a client bug behind
+  `INCOMPLETE_CARD`), or lower-case names (every other path takes exact names only). Undo: `AddItemController.word`.
+- WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
+  `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
+  `AddItemController.unreadable`.

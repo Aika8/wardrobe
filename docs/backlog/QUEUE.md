@@ -5372,3 +5372,95 @@ append-only file". Change nothing else.
 Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java:66-80` — `unreadable` falls back to "the body must be JSON like {"status": "IN_WASH"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP" for every path except `/avatar/` and `/outfits/`, so `curl -X POST -H 'Content-Type: application/json' -d '{bad' /cards/parse` tells the client to send an item status; found by AUTO-20261207-8, reviewer (dim=deep), 2026-12-09
 
 Give `/cards/` its own message in `ApiErrors.unreadable` (like the `/avatar/` and `/outfits/` branches), e.g. "the body must be JSON like {"answer": "..."}", or a `CardsController`-scoped `HttpMessageNotReadableException` handler as other controllers have. Check whether `POST /cards` (if present) needs the same. Do not change the `Error` schema.
+
+### AUTO-20261209-3 — Make a read-modify-write of one item atomic in the catalogue (status change vs card edit)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ItemCatalog.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryItemCatalog.java`, `domain/src/main/java/wardrobe/domain/ChangeStatus.java`, `domain/src/main/java/wardrobe/domain/card/EditCard.java`, `app/src/test/java/wardrobe/app/catalog/AtomicUpdateTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.AtomicUpdateTest'`
+- expect: green; the new test (many threads, one item: status changes and card edits interleaved) failed before the fix with a lost colour or a lost status, and passes after it
+- source: issue#210#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/ChangeStatus.java:55-57` and `domain/src/main/java/wardrobe/domain/card/EditCard.java:28-32` (WR-117) both do `find` → build → `replace` with no check that the stored item is still the one read. `InMemoryItemCatalog` locks each call, not the pair: an edit that read CLEAN can write CLEAN back over a status change to IN_WASH made in between (the item silently comes back as clean and is offered for outfits, while the status history says IN_WASH), and a status change can drop a just-made colour fix. Harmless while `EditCard` has no endpoint; a lost write once it gets one. Found by WR-117, reviewer, 2026-12-09
+
+Give the port one atomic step for a single item, e.g. `Item update(ItemId id, UnaryOperator<Item> change)` (throws
+`UnknownItem`; the function runs under the catalogue's lock and may throw to leave the item unchanged), implement it
+in `InMemoryItemCatalog`, and make `ChangeStatus` and `EditCard` use it instead of `find` + `replace`. Keep the
+existing behaviour and tests; add the concurrency test above.
+
+### AUTO-20261209-4 — A full-card edit refuses a field sent as UNKNOWN, in the domain
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/EditCard.java`, `domain/src/test/java/wardrobe/domain/card/EditCardReplaceTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.EditCardReplaceTest' --tests 'wardrobe.domain.card.EditCardTest'`
+- expect: green; `replace` with `colour` `UNKNOWN` throws `IncompleteCard` naming `colour` and the catalogue is unchanged; with all seven fields known it stores them, keeping id, status and (for the same type) cut; `EditCardTest` still green
+- source: docs/backlog/proposals/2026-12-09-analyst.md#2
+- added: 2026-12-09
+
+Why: queued WR-122 (`docs/backlog/QUEUE.md:2398`, `:2403`) expects `PUT /items/{id}/card` with `colour: UNKNOWN` → 400 `INCOMPLETE_CARD` and says the controller calls `EditCard` only; but `EditCard.edit` merges corrections over the stored card, and `Corrections` treats `UNKNOWN` as "not set", so the old colour is kept and no error comes (`DECISIONS.md:721`, `EditCard.java:30`). WR-122 cannot meet its `expect` without a second completeness check in the controller.
+
+Decision (without Aika): `EditCard` gets a second method, `replace(ItemId, Corrections)`, for a full replacement of
+the card: it confirms the corrections over `CardDraft.unknown()` instead of over the stored card, so any field the
+body leaves unknown is named by `ConfirmCard`'s `IncompleteCard` (one rule, one place); not taken: a check in the
+controller, changing `edit`, or dropping WR-122's expectation; undo: delete `replace`. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, and say there that WR-122's controller should call `replace`.
+
+Read `EditCard.java`, `ConfirmCard.java`, `CardDraft.java` (`unknown()`), `Corrections.java` and `EditCardTest.java`
+(reuse its fake catalogue if it is accessible; otherwise use `AddingCatalog` from the same test package). `replace`:
+find the item (or `UnknownItem`), `ConfirmCard.confirm(id, CardDraft.unknown(), corrections)`, then build the stored
+item exactly as `edit` does (status kept, `current.cut().keptFor(type)`) and `catalog.replace` it. Share the build
+step with `edit` through one private method. New `EditCardReplaceTest`: the cases of `expect`, plus `Corrections.none()`
+→ `IncompleteCard` naming all seven keys, and an unknown id → `UnknownItem`. Do not change `EditCardTest`.
+
+### AUTO-20261209-5 — The combination rules never read an item's cut
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/CutIsLookOnlyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CutIsLookOnlyTest'`
+- expect: green on the current code; the rule fails (shown once by hand, not committed) when a class in `wardrobe.domain.match` calls `Item.cut()`
+- source: docs/backlog/proposals/2026-12-09-analyst.md#3
+- added: 2026-12-09
+
+Why: ADR-0005 (`docs/adr/0005-item-cut.md`, "Why this and not the alternatives" and the teaching note) says "the rules read only the type, the drawing reads the cut"; nothing checks it. Today only `Item`, `Cut`, `EditCard` and `app.web.ItemView` read the cut (`grep -rn "cut()" domain/src/main app/src/main`). CLAUDE.md: what a test can check is checked there.
+
+New ArchUnit test in the style of `app/src/test/java/wardrobe/app/ArchitectureTest.java` (`@AnalyzeClasses(packages
+= "wardrobe", importOptions = ImportOption.DoNotIncludeTests.class)`; do not edit that file). One `@ArchTest`: no class
+in `wardrobe.domain.match..`, `.outfit..`, `.suggest..`, `.occasion..`, `.trip..`, `.buy..`, `.wear..`, `.weather..`,
+`.avatar..`, `.collection..` or `.history..` depends on `wardrobe.domain.Cut` or calls `wardrobe.domain.Item.cut()`.
+Javadoc: ADR-0005, the cut is the look and the rules read the type. If a package above does not exist, leave it out
+rather than letting ArchUnit fail on an empty set (or use `allowEmptyShould(true)`).
+
+### AUTO-20261209-6 — An item keeps its cut through a status change, archive and restore over HTTP
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/CutKeptApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CutKeptApiTest'`
+- expect: green on the current code; `striped-tee` answers `cut: TEE` after `PUT /items/striped-tee/status` to `IN_WASH`, in `POST /items/striped-tee/archive`, in `GET /archive`, and after `POST /archive/striped-tee/restore`
+- source: docs/backlog/proposals/2026-12-09-analyst.md#4
+- added: 2026-12-09
+
+Why: ADR-0005 adds `cut` to every item (`domain/src/main/java/wardrobe/domain/Item.java:12`) and keeps a 9-argument constructor that silently gives `UNKNOWN` (`Item.java:35`); `CutTest` pins only `withStatus` in the domain and `ItemsApiTest.java:62` only the seed. A later change that rebuilds an item in the archive path or the status path with the short constructor would quietly turn every T-shirt back into a shirt on screen.
+
+New API test in the style of `ArchiveApiTest` (real HTTP, `@DirtiesContext` after each method). One test per path of
+`expect`, each reading the `cut` field from the answer and, where there is one, from the following list
+(`GET /items` or `GET /archive`). Also `white-shirt` (`SHIRT`) through archive and restore. Do not change existing tests.
+
+### AUTO-20261209-7 — The token check also reads the client's .ts files
+- status: todo
+- size: S
+- paths: `client/test/ui-raw-values-ts.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/ui-raw-values-ts.test.mjs`
+- expect: green on the current code; the self-check shows a literal `'#b00020'` and `fontSize: 12` in `.ts` text are found, while `` `rgba(${r},${g},${b},${a})` `` (computed from a token) and a line inside a `/** … */` comment are not
+- source: docs/backlog/proposals/2026-12-09-analyst.md#5
+- added: 2026-12-09
+
+Why: ADR-0004 (b) makes "no colour literal and no number for a font size … in `src/screens/`, `src/ui/`, `src/avatar/`" a check, but `client/test/ui-raw-values.test.mjs:12` takes only `.tsx` files. `src/ui/garments.ts` (the stripe colours, ADR-0005), `src/ui/status.ts`, `src/avatar/fit.ts` and `src/screens/loadItems.ts` are not read; the stripe colour is right today (`garments.ts:76` takes tokens) but nothing keeps it so.
+
+New test file (do not edit `ui-raw-values.test.mjs`): the same two regexes as there, over every `.ts` file in
+`src/screens`, `src/ui`, `src/avatar`, except `src/ui/tokens.ts` (the one place of values) and
+`src/ui/garments.data.ts` (generated drawing data; say so in a comment). Differences from the `.tsx` check, each
+with a comment: lines that are inside a block comment (start with `/*`, `*` or `*/` after spaces) are skipped, and a
+`rgba(` directly followed by `${` is computed, not a literal. A first test shows the check sees what it should (the
+cases of `expect`); a second asserts no offences, listing `file:line: text` on failure.

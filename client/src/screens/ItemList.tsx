@@ -1,12 +1,17 @@
 // The item list screen (route `list`, param = status filter, e.g. '#/list/IN_WASH'). Draft — вид проверяет Aika.
-// Moved from App.tsx (WR-126) without changing its look or logic; logic lives in src/items.ts and src/filter.ts.
+// Logic lives in src/items.ts and src/filter.ts. Built from the UI kit and tokens only (ADR-0004 pilot): each item is
+// a PaperCard row with its ItemThumb, its name and its StatusDot (colour and word, DESIGN.md).
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { FILTER_STATUSES, filterByStatus, filterChips, type StatusFilter } from '../filter.ts';
-import { type Item, STATUS_LABEL } from '../items.ts';
+import type { Item } from '../items.ts';
 import type { ScreenProps } from '../nav.ts';
 import { Chip } from '../ui/Chip.tsx';
+import { ItemThumb } from '../ui/ItemThumb.tsx';
+import { PaperCard } from '../ui/PaperCard.tsx';
 import { pressProps } from '../ui/press.ts';
+import { ScreenTitle } from '../ui/ScreenTitle.tsx';
+import { StatusDot } from '../ui/StatusDot.tsx';
 import { tokens } from '../ui/tokens.ts';
 import { loadItems, messageOf } from './loadItems.ts';
 
@@ -30,9 +35,9 @@ export function ItemList({ route, go, reset }: ScreenProps) {
 
   return (
     <View style={styles.root} testID={items ? 'screen' : undefined}>
-      <Text style={styles.title}>Гардероб</Text>
+      <ScreenTitle title="Гардероб" />
       {error && <Text style={styles.error}>Не удалось загрузить вещи: {error}</Text>}
-      {!error && !items && <ActivityIndicator />}
+      {!error && !items && <ActivityIndicator color={tokens.colour['ink-soft']} />}
       {items && (
         <View style={styles.chips}>
           {filterChips(items).map((c) => (
@@ -51,9 +56,12 @@ export function ItemList({ route, go, reset }: ScreenProps) {
           data={filterByStatus(items, filter)}
           keyExtractor={(i) => i.id}
           renderItem={({ item }) => (
-            <View style={styles.row} {...pressProps(() => go({ name: 'item', param: item.id }), item.name)}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={item.status === 'CLEAN' ? styles.clean : styles.away}>{STATUS_LABEL[item.status]}</Text>
+            <View style={styles.press} {...pressProps(() => go({ name: 'item', param: item.id }), item.name)}>
+              <PaperCard style={styles.row}>
+                <ItemThumb item={item} size={THUMB} />
+                <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+                <StatusDot status={item.status} />
+              </PaperCard>
             </View>
           )}
         />
@@ -62,13 +70,20 @@ export function ItemList({ route, go, reset }: ScreenProps) {
   );
 }
 
+/** Side of a row's ItemThumb in points (a drawing size, not a token: DESIGN.md). */
+const THUMB = 48;
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  title: { fontSize: 24, fontWeight: '600', marginBottom: 12 },
-  error: { color: '#b00020' },
+  error: { fontSize: tokens.font.size.sm, color: tokens.colour.terracotta },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm, marginBottom: tokens.space.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
-  name: { fontSize: 16 },
-  clean: { fontSize: 14, color: '#2e7d32' },
-  away: { fontSize: 14, color: '#757575' },
+  press: { marginBottom: tokens.space.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space.md,
+    paddingVertical: tokens.space.sm,
+    paddingHorizontal: tokens.space.md,
+  },
+  name: { flex: 1, fontSize: tokens.font.size.md, fontWeight: '600', color: tokens.colour.ink },
 });

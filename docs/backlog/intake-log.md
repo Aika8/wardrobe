@@ -136,3 +136,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-09
 - accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-02-summary.md#1 «Test that a 2xx body that fails to read becomes ApiError NETWORK»
 - accepted: AUTO-20261209-2 ← issue#205#1 «A malformed body to POST /cards/parse is answered with a message about the card answer, not about item status»
+- accepted: AUTO-20261209-3 ← issue#210#1 «Make a read-modify-write of one item atomic in the catalogue (status change vs card edit)»
+- accepted: AUTO-20261209-4 ← docs/backlog/proposals/2026-12-09-analyst.md#2 «A full-card edit refuses a field sent as UNKNOWN, in the domain»
+- accepted: AUTO-20261209-5 ← docs/backlog/proposals/2026-12-09-analyst.md#3 «The combination rules never read an item's cut»
+- accepted: AUTO-20261209-6 ← docs/backlog/proposals/2026-12-09-analyst.md#4 «An item keeps its cut through a status change, archive and restore over HTTP»
+- accepted: AUTO-20261209-7 ← docs/backlog/proposals/2026-12-09-analyst.md#5 «The token check also reads the client's .ts files»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-09-analyst.md#1 «An archived item is not wearable and offers no status moves»: path api/openapi.yaml is protected, visual, or build/test/contract configuration

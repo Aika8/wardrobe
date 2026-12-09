@@ -718,6 +718,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   field unknown, seven `MISSING` doubts); a missing or null `answer` is 400. `answer` given as a number is coerced to
   text by Jackson's default, not refused. Not taken: a strict type check on `answer` (a second body-reading rule).
   Undo: `CardsController.parse`.
+- **WR-117, editing a card keeps the id and the status** (`wardrobe.domain.card.EditCard`). Ids are stable: a new
+  name does not give a new id (other things — wear log, collections, history — point at the id). The status is kept
+  as it was without going through `Item.withStatus`, because an edit is not a status change. Completeness is checked
+  only by `ConfirmCard` on `CardDraft.of(item)`. The task asked for "setting `UNKNOWN` colour → `IncompleteCard`",
+  but `Corrections` treats `UNKNOWN` as "not set" (WR-015), so such an edit keeps the old colour; a refusal happens
+  when the stored item already has an `UNKNOWN` field the edit does not fix. Not taken: a second check in `EditCard`
+  (one rule, one place) or changing `Corrections` (outside the task). Undo: `EditCard`, `CardDraft.of`.
 - WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
   and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
   attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.
@@ -730,3 +737,16 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   the three seeds show `count: 0` there (the book skips unknown ids). Not taken: a second seed per profile. Undo:
   `InMemoryCollectionStore.SEED`. `POST /collections` answers the new collection in the `Collection` shape (empty
   `items`), and a bad or missing `name` is a 400 with `fields: ["name"]`; a taken name's 409 also names `name`.
+- WR-118: a blank id on `POST /items/{id}/archive` and `POST /archive/{id}/restore` (`%20`) is a 400 `BAD_REQUEST`,
+  as on `GET /items/{id}` and `PUT /items/{id}/status`, and the contract lists that 400. Not taken: 404 `UNKNOWN_ITEM`
+  (the other id paths already answer 400). Undo: `ArchiveController.itemId`.
+- **ADR-0005, the item's cut: small choices.** Sample cuts: only the tops whose cut is plain from what they are
+  (three shirts, three T-shirts, the jumper, the knit sweater and the cardigan); blouses, the hoodie, the camisole and
+  the sport tops stay `UNKNOWN` and are drawn as before (the shirt). The client reads a missing `cut` as `UNKNOWN`, as
+  it reads a missing `next`. `cut` is not in `required` of the contract, like `wearable`. Russian words for the
+  cut (`CUT_LABEL`) exist for the label test; no screen shows them yet. Stripes (pattern `STRIPED`): horizontal,
+  8 units apart, 3.2 wide in the 100-unit box, clipped to the garment's cloth outline (its first shape), drawn
+  under the script's shading and seams at 55 % opacity; ink on light cloth (relative luminance above one half), card
+  on dark. The shoes start with a transformed group and stay unstriped. Not taken: stripes inside `garments.py`
+  (Aika's script; a pattern is not a cut of the garment), stripes for the doll (it draws a template shirt). Undo:
+  `withStripes` and `CUT_GARMENT` in `client/src/ui/garments.ts`.

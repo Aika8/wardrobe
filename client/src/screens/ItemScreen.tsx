@@ -76,7 +76,7 @@ export function ItemScreen({ route, back }: ScreenProps) {
       </View>
     );
   }
-  if (item === undefined) return <ActivityIndicator />;
+  if (item === undefined) return <ActivityIndicator color={tokens.colour['ink-soft']} />;
   return (
     <View style={styles.root} testID="screen">
       <ItemDetails item={item} onBack={back} onMove={(status) => move(item.id, status)} busy={moving} error={moveError} />

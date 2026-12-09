@@ -43,7 +43,7 @@ const contract = readFileSync(new URL('../../api/openapi.yaml', import.meta.url)
 
 test('the contract has the enums of Item this file labels', () => {
   assert.deepEqual(Object.keys(itemEnums(contract)).sort(),
-    ['colour', 'fabric', 'formality', 'pattern', 'seasons', 'status', 'type']);
+    ['colour', 'cut', 'fabric', 'formality', 'pattern', 'seasons', 'status', 'type']);
 });
 
 test('every enum value of Item in api/openapi.yaml has a non-empty Russian label', () => {

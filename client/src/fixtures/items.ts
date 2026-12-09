@@ -5,15 +5,15 @@
 import { type Item, parseItems } from '../items.ts';
 
 export const FIXTURE_ITEMS: readonly Item[] = parseItems([
-  { id: 'white-shirt', name: 'Белая рубашка', type: 'TOP', colour: 'WHITE', pattern: 'PLAIN', fabric: 'COTTON',
+  { id: 'white-shirt', name: 'Белая рубашка', type: 'TOP', cut: 'SHIRT', colour: 'WHITE', pattern: 'PLAIN', fabric: 'COTTON',
     seasons: ['SPRING', 'SUMMER', 'AUTUMN'], formality: 'BUSINESS', status: 'CLEAN', next: ['IN_WASH', 'IN_REPAIR', 'ON_TRIP'] },
   { id: 'navy-trousers', name: 'Тёмно-синие брюки', type: 'BOTTOM', colour: 'NAVY', pattern: 'PLAIN', fabric: 'WOOL',
     seasons: ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'], formality: 'BUSINESS', status: 'CLEAN', next: ['IN_WASH', 'IN_REPAIR', 'ON_TRIP'] },
-  { id: 'sage-jumper', name: 'Шалфейный джемпер', type: 'TOP', colour: 'GREEN', pattern: 'PLAIN', fabric: 'KNIT',
+  { id: 'sage-jumper', name: 'Шалфейный джемпер', type: 'TOP', cut: 'KNIT', colour: 'GREEN', pattern: 'PLAIN', fabric: 'KNIT',
     seasons: ['WINTER', 'AUTUMN'], formality: 'SMART_CASUAL', status: 'CLEAN', next: ['IN_WASH', 'IN_REPAIR', 'ON_TRIP'] },
   { id: 'mustard-bag', name: 'Горчичная сумка', type: 'ACCESSORY', colour: 'YELLOW', pattern: 'PLAIN', fabric: 'LEATHER',
     seasons: ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'], formality: 'SMART_CASUAL', status: 'CLEAN', next: ['IN_WASH', 'IN_REPAIR', 'ON_TRIP'] },
-  { id: 'striped-tee', name: 'Полосатая футболка', type: 'TOP', colour: 'BLUE', pattern: 'STRIPED', fabric: 'COTTON',
+  { id: 'striped-tee', name: 'Полосатая футболка', type: 'TOP', cut: 'TEE', colour: 'BLUE', pattern: 'STRIPED', fabric: 'COTTON',
     seasons: ['SUMMER'], formality: 'CASUAL', status: 'IN_WASH', next: ['CLEAN', 'IN_REPAIR'] },
   { id: 'blue-jeans', name: 'Синие джинсы', type: 'BOTTOM', colour: 'BLUE', pattern: 'PLAIN', fabric: 'DENIM',
     seasons: ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'], formality: 'CASUAL', status: 'CLEAN', next: ['IN_WASH', 'IN_REPAIR', 'ON_TRIP'] },

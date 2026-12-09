@@ -5631,3 +5631,17 @@ Why: `domain/src/main/java/wardrobe/domain/ChangeStatus.java` — after AUTO-202
 Options: record inside the `update` function (the history then runs under the catalogue lock; cheap, but a failing
 record leaves the item changed), or a lock in `ChangeStatus` around update + record. Pick the first only if the
 history adapter cannot throw; add a new test file, do not edit existing tests.
+
+### AUTO-20261209-17 — Collection names that differ only by a leading/trailing format character do not clash
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/ItemCollectionEdgeNameTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionEdgeNameTest'`
+- expect: green; `ItemCollection.checkedName(" Офис ")` and `checkedName("Офис")` both return `Офис`; `nameKey("Офис")` equals `nameKey("Офис")`, so a second «Офис» with a hidden zero-width space is a `DUPLICATE_NAME`. The new cases fail before the fix.
+- source: issue#222#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:44` — `strip()` removes only whitespace, so after AUTO-20261209-13 a name like `"Офис"` is still accepted as-is and does not clash with «Офис»: two cards with titles that look identical. Found by AUTO-20261209-13, reviewer (dim=deep), 2026-12-09.
+
+Trim leading and trailing format characters (`Character.FORMAT`) together with whitespace in `checkedName`, before the length rule. Inner format characters (e.g. ZWJ inside an emoji sequence) stay.

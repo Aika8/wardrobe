@@ -20,6 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
+import wardrobe.domain.ItemId;
+import wardrobe.domain.collection.CollectionBook;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -39,6 +41,9 @@ class CollectionsApiTest {
 
     @Autowired
     JsonMapper json;
+
+    @Autowired
+    CollectionBook book;
 
     final HttpClient http = HttpClient.newHttpClient();
 
@@ -66,6 +71,24 @@ class CollectionsApiTest {
             assertEquals(ids(one.get("items")).subList(0, Math.min(4, one.get("items").size())),
                     ids(summary.get("preview")), "preview of " + summary);
         }
+    }
+
+    @Test
+    void thePreviewIsTheFirstFourItemsInCollectionOrder() throws Exception {
+        var big = book.create("Пять вещей");
+        List<String> order = List.of("green-dress", "white-shirt", "beige-coat", "striped-tee", "navy-trousers");
+        for (String item : order) {
+            book.addItem(big.id(), new ItemId(item));
+        }
+
+        JsonNode list = json.readTree(get("/collections").body());
+        JsonNode summary = find(list, big.id().value());
+        assertValid("CollectionSummary", summary);
+        assertEquals(5, summary.get("count").asInt(), summary.toString());
+        assertEquals(order.subList(0, 4), ids(summary.get("preview")), "preview of " + summary);
+
+        JsonNode one = json.readTree(get("/collections/" + big.id().value()).body());
+        assertEquals(order, ids(one.get("items")));
     }
 
     @Test

@@ -24,7 +24,12 @@ function components() {
 }
 
 function entryNames() {
-  return [...src('screens/Sheet.tsx').matchAll(/\{ name: '([^']+)'|\n\s+name: '([^']+)'/g)].map((m) => m[1] ?? m[2]);
+  // Only the SHEET array: the invented sample items above it also have a `name`.
+  const text = src('screens/Sheet.tsx');
+  const start = text.indexOf('export const SHEET');
+  const end = text.indexOf('\n];', start);
+  assert.ok(start >= 0 && end > start, 'SHEET array found in Sheet.tsx');
+  return [...text.slice(start, end).matchAll(/\{ name: '([^']+)'|\n\s+name: '([^']+)'/g)].map((m) => m[1] ?? m[2]);
 }
 
 test('every component of the UI kit has an entry in the catalogue (or a reason why not)', () => {
@@ -39,6 +44,9 @@ test('catalogue entry names are unique, so each one gets its own screenshot', ()
   const names = entryNames();
   assert.ok(names.length >= 10, `found only ${names.length} entries; did the SHEET format change?`);
   assert.equal(new Set(names).size, names.length);
+  // Each entry is shot by its slug, so slugs must differ too ('Status Dot' and 'StatusDot' would share one PNG).
+  const slugs = names.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''));
+  assert.equal(new Set(slugs).size, slugs.length);
 });
 
 test('the reasons list names only components that exist', () => {

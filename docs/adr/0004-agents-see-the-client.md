@@ -28,7 +28,8 @@ Four parts. Adopted now: (b), (c′) and (d). (a) is adopted for the web build o
 New `client/test/ui-raw-values.test.mjs`: no colour literal (`#…`, `rgb(…)`) and no number for a font size,
 padding, margin, gap, radius or border width in `App.tsx`, `src/screens/`, `src/ui/`, `src/avatar/`. Drawing sizes
 (width, height, top …) stay free, as DESIGN.md says. The item list (the one screen that broke the rule) moved onto
-tokens and the kit.
+tokens and the kit; FitNote and MeasureRow had one literal each (a radius, a line width) and now take the same
+values from tokens.
 
 **(c′) The catalogue is the `#/sheet` route, not Storybook.** `src/screens/Sheet.tsx` shows every component of the
 kit with its variants (all four statuses, round and square thumbs, every garment drawing, the doll, fit notes,
@@ -38,8 +39,8 @@ entry (two exceptions with reasons). Every entry carries `testID="sheet-<name>"`
 **(d) Look diffs, local, before and after on one machine.** `npm run look -- shoot <label>` builds the web export,
 starts the server if needed (port `$LOOK_API_PORT`, default 8091), and saves every screen of `SCREENS` and every
 catalogue entry as a PNG in `client/.look/<label>/` (git-ignored). `npm run look -- diff <from> <to>` compares two sets
-pixel by pixel in the same headless Chrome (no new dependency), writes red-on-faded diff pictures and `report.md`,
-and exits 1 when anything differs. An agent shoots `before` at the start of a UI task and `after` at the end, and
+pixel by pixel in the same headless Chrome (no new dependency; any channel change counts, no tolerance), writes
+red-on-faded diff pictures and `report.md` to `client/.look/_diff/<from>..<to>/`, and exits 1 when anything differs. An agent shoots `before` at the start of a UI task and `after` at the end, and
 lists every changed shot in its report as «вид проверяет Aika». No baseline is committed: fonts and anti-aliasing
 differ between machines, and a committed baseline would read as an approved look. When Aika approves a design,
 its pictures go to `docs/design/approved/` (hers only) and may become a baseline then.
@@ -83,7 +84,8 @@ Android through agent-device need Xcode or the Android SDK on the machine: a sep
   are not passed around.
 - `#/sheet` shows what each entry renders, not every prop combination; a variant nobody adds is unseen. Noticed in
   review: a component change with no catalogue change.
-- The raw-value check reads text lines; a value split across lines or computed escapes it.
+- The raw-value check reads text lines; a value split across lines or computed, a fraction (`0.5`), a named colour
+  (`'white'`) or `hsl(` escapes it.
 - agent-device's web support is "basic" by its own docs, and the tool is young (weekly releases). Pinned version; if
   it breaks, `npm run look` alone still gives eyes.
 - Port 8091 may be held by another session's server (seen on 9 December): `LOOK_API_PORT=8093` and friends.

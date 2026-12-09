@@ -4,7 +4,7 @@
 // shoots before and after its change on the same machine and reads the diff: what changed, and where.
 //
 //   npm run look -- shoot <label>        → client/.look/<label>/<name>.png (+ shots.json)
-//   npm run look -- diff <from> <to>     → client/.look/diff-<from>-<to>/<name>.png + report.md; exit 1 if anything differs
+//   npm run look -- diff <from> <to>     → client/.look/_diff/<from>..<to>/<name>.png + report.md; exit 1 if anything differs
 //   npm run look -- serve                → builds the web export, serves it and the API; prints the URL to drive
 //                                          (agent-device --platform web, a browser); Ctrl-C stops both
 //
@@ -12,7 +12,7 @@
 // looks are Aika's and live in docs/design/approved/ (CLAUDE.md, «Look is Aika's»). client/.look/ is git-ignored.
 // The server is started on port $LOOK_API_PORT (default 8091) when nothing answers there, and stopped at the end
 // (screenshot.mjs helpers). Another session's server may hold 8091: then pick a free port, e.g. LOOK_API_PORT=8093.
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -71,11 +71,12 @@ export function parseLookArgs(argv) {
 
 /**
  * Pure: compares two RGBA pixel arrays of the same size. A pixel differs when any channel moves by more than
- * `tolerance` (anti-aliasing noise stays below it). `out` (optional, same length) gets a diff picture: changed
+ * `tolerance`. The default 0 counts every change: both sets come from the same Chrome on the same machine, and a
+ * small token change (a colour moved by a few units) must not read as "same". `out` (optional, same length) gets a diff picture: changed
  * pixels red, the rest the old picture faded.
  * @returns {number} the number of changed pixels
  */
-export function diffRgba(a, b, tolerance = 16, out = null) {
+export function diffRgba(a, b, tolerance = 0, out = null) {
   if (a.length !== b.length || a.length % 4 !== 0) throw new Error('pictures of different sizes');
   let changed = 0;
   for (let i = 0; i < a.length; i += 4) {
@@ -138,7 +139,9 @@ async function waitForScreen(page) {
 }
 
 async function shoot(clientDir, repoRoot, label, port) {
-  const outDir = join(clientDir, LOOK_DIR, label);
+  // Shots go to a work folder first: a failed shoot keeps the earlier set of this label.
+  const finalDir = join(clientDir, LOOK_DIR, label);
+  const outDir = `${finalDir}.part`;
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const work = mkdtempSync(join(tmpdir(), 'wardrobe-look-'));
@@ -178,11 +181,19 @@ async function shoot(clientDir, repoRoot, label, port) {
       shots.push(name);
     }
     writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ label, first, shots }, null, 2) + '\n');
-    console.log(`saved ${shots.length} shots in ${outDir}`);
+    rmSync(finalDir, { recursive: true, force: true });
+    renameSync(outDir, finalDir);
+    console.log(`saved ${shots.length} shots in ${finalDir}`);
   } finally {
-    await browser?.close();
-    server?.close();
+    // The server first: a browser that fails to close must not leave it running.
     stopServer(repoRoot, port, api);
+    server?.close();
+    try {
+      await browser?.close();
+    } catch {
+      // already gone
+    }
+    rmSync(outDir, { recursive: true, force: true });
     rmSync(work, { recursive: true, force: true });
   }
 }
@@ -193,7 +204,8 @@ async function diff(clientDir, from, to) {
   const pngs = (l) => new Set(readdirSync(dirOf(l)).filter((f) => f.endsWith('.png')));
   const a = pngs(from);
   const b = pngs(to);
-  const outDir = join(clientDir, LOOK_DIR, `diff-${from}-${to}`);
+  // '_' and '.' are not allowed in labels, so a diff folder never meets a set or another diff.
+  const outDir = join(clientDir, LOOK_DIR, '_diff', `${from}..${to}`);
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
 
@@ -219,7 +231,7 @@ async function diff(clientDir, from, to) {
           const [p, q] = [await decode(x), await decode(y)];
           if (p.width !== q.width || p.height !== q.height) return { resized: true };
           const out = new ImageData(p.width, p.height);
-          const changed = diffRgba(p.data, q.data, 16, out.data);
+          const changed = diffRgba(p.data, q.data, 0, out.data);
           if (changed === 0) return { changed, total: p.width * p.height };
           const c = new OffscreenCanvas(p.width, p.height);
           c.getContext('2d').putImageData(out, 0, 0);
@@ -252,9 +264,17 @@ async function diff(clientDir, from, to) {
 async function serve(clientDir, repoRoot, port) {
   const work = mkdtempSync(join(tmpdir(), 'wardrobe-serve-'));
   const build = join(work, 'web');
-  exportWeb(clientDir, build, port);
-  const api = await startServerIfNeeded(repoRoot, port, join(work, 'server.log'));
-  const server = await serveStatic(build);
+  let api = null;
+  let server;
+  try {
+    exportWeb(clientDir, build, port);
+    api = await startServerIfNeeded(repoRoot, port, join(work, 'server.log'));
+    server = await serveStatic(build);
+  } catch (e) {
+    stopServer(repoRoot, port, api);
+    rmSync(work, { recursive: true, force: true });
+    throw e;
+  }
   const stop = () => {
     server.close();
     stopServer(repoRoot, port, api);
@@ -263,6 +283,7 @@ async function serve(clientDir, repoRoot, port) {
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
+  process.on('SIGHUP', stop);
   console.log(`app: http://127.0.0.1:${server.address().port}/#/list   catalogue: …/#/sheet   API: http://localhost:${port}`);
   console.log('Ctrl-C stops the app and the server it started.');
 }

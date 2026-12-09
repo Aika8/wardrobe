@@ -30,6 +30,8 @@ test('diffRgba counts pixels that moved past the tolerance and paints them red',
   assert.deepEqual([...out.slice(4, 8)], [220, 30, 30, 255]);
   assert.notDeepEqual([...out.slice(0, 4)], [220, 30, 30, 255]);
   assert.equal(diffRgba(a, a), 0);
+  // A small token change (a few units per channel) is a change: the default tolerance is 0.
+  assert.equal(diffRgba(new Uint8Array([122, 110, 100, 255]), new Uint8Array([133, 122, 112, 255])), 1);
   assert.throws(() => diffRgba(a, a.slice(4)), /different sizes/);
 });
 

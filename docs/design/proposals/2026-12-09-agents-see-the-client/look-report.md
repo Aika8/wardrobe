@@ -2,19 +2,19 @@
 
 | shot | verdict | changed pixels |
 |---|---|---|
-| component-statusbadge | changed | 17753 of 54416 (32.62 %) |
-| component-statusdot | changed | 3507 of 48688 (7.20 %) |
-| screen-list | changed | 99373 of 1316640 (7.55 %) |
-| screen-list-in-wash | changed | 48380 of 1316640 (3.67 %) |
-| screen-sheet | changed | 107025 of 1316640 (8.13 %) |
+| component-button | changed | 64 of 78760 (0.08 %) |
+| component-chip | changed | 103 of 64440 (0.16 %) |
+| component-statusbadge | changed | 21232 of 54416 (39.02 %) |
+| component-statusdot | changed | 3835 of 48688 (7.88 %) |
+| screen-list | changed | 809622 of 1316640 (61.49 %) |
+| screen-list-in-wash | changed | 186601 of 1316640 (14.17 %) |
+| screen-sheet | changed | 284530 of 1316640 (21.61 %) |
 | component-clothingdrawing | new |  |
 | component-fitnote | new |  |
 | component-itemthumb | new |  |
 | component-measurerow | new |  |
 | component-papercard-tape-right | new |  |
 | component-paperdoll | new |  |
-| component-button | same |  |
-| component-chip | same |  |
 | component-papercard | same |  |
 | component-papercard-tape | same |  |
 | component-screentitle | same |  |
@@ -23,4 +23,4 @@
 | screen-item | same |  |
 | screen-me | same |  |
 
-11 of 20 shots changed: look at each one (вид проверяет Aika).
+13 of 20 shots changed: look at each one (вид проверяет Aika).

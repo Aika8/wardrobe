@@ -8,6 +8,7 @@ import java.util.Set;
 import wardrobe.domain.Colour;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
+import wardrobe.domain.Item;
 import wardrobe.domain.ItemType;
 import wardrobe.domain.Pattern;
 import wardrobe.domain.Season;
@@ -41,5 +42,12 @@ public record CardDraft(
     public static CardDraft unknown() {
         return new CardDraft(Optional.empty(), Optional.empty(), Colour.UNKNOWN, Pattern.UNKNOWN, Fabric.UNKNOWN,
                 Set.of(), Optional.empty());
+    }
+
+    /** The card of a stored item as a draft with every field known, so an edit runs the same confirmation. */
+    public static CardDraft of(Item item) {
+        Objects.requireNonNull(item, "item");
+        return new CardDraft(Optional.of(item.name()), Optional.of(item.type()), item.colour(), item.pattern(),
+                item.fabric(), item.seasons(), Optional.of(item.formality()));
     }
 }

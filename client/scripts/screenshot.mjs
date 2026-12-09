@@ -10,7 +10,7 @@
 // Chrome comes from $CHROME_PATH (or a local Chrome); nothing is downloaded.
 //
 // CI does not run this script: there is no server and no browser there. CI only tests parseScreenshotArgs.
-// The only file it writes into the repository is the PNG it names.
+// The only file it writes into the repository is the PNG it names. scripts/look.mjs reuses its helpers.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -60,7 +60,7 @@ const LOCAL_CHROMES = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
 ];
 
-function findChrome() {
+export function findChrome() {
   if (process.env.CHROME_PATH) return existsSync(process.env.CHROME_PATH) ? process.env.CHROME_PATH : null;
   return LOCAL_CHROMES.find((p) => existsSync(p)) ?? null;
 }
@@ -76,7 +76,7 @@ async function answersItems(port) {
 
 const tail = (file) => readFileSync(file, 'utf8').split('\n').slice(-25).join('\n');
 
-async function startServerIfNeeded(repoRoot, port, logFile) {
+export async function startServerIfNeeded(repoRoot, port, logFile) {
   if (await answersItems(port)) return null;
   console.log(`starting the server: make dev PORT=${port} (log: ${logFile})`);
   const log = openSync(logFile, 'a');
@@ -93,7 +93,7 @@ async function startServerIfNeeded(repoRoot, port, logFile) {
   throw new Error(`the server did not answer GET /items on port ${port} within 4 minutes`);
 }
 
-function stopServer(repoRoot, port, child) {
+export function stopServer(repoRoot, port, child) {
   if (!child) return;
   try {
     process.kill(-child.pid, 'SIGTERM');
@@ -114,7 +114,7 @@ const TYPES = {
   '.ttf': 'font/ttf',
 };
 
-function serveStatic(dir) {
+export function serveStatic(dir) {
   const root = resolve(dir);
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
@@ -131,6 +131,17 @@ function serveStatic(dir) {
     res.end(readFileSync(file));
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+/** Builds the Expo web export of the client into `build`, pointed at the API on `apiPort`. */
+export function exportWeb(clientDir, build, apiPort) {
+  console.log('building the web export…');
+  const exported = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', build], {
+    cwd: clientDir,
+    stdio: 'inherit',
+    env: { ...process.env, EXPO_PUBLIC_API_URL: `http://localhost:${apiPort}`, CI: '1' },
+  });
+  if (exported.status !== 0) throw new Error(`expo export failed (exit ${exported.status})`);
 }
 
 async function main() {
@@ -153,13 +164,7 @@ async function main() {
   let api = null;
   let browser = null;
   try {
-    console.log('building the web export…');
-    const exported = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', build], {
-      cwd: clientDir,
-      stdio: 'inherit',
-      env: { ...process.env, EXPO_PUBLIC_API_URL: `http://localhost:${args.apiPort}`, CI: '1' },
-    });
-    if (exported.status !== 0) throw new Error(`expo export failed (exit ${exported.status})`);
+    exportWeb(clientDir, build, args.apiPort);
 
     api = await startServerIfNeeded(repoRoot, args.apiPort, join(work, 'server.log'));
     server = await serveStatic(build);

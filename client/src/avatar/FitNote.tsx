@@ -16,9 +16,12 @@ export function FitNote({ n, name, text, ok }: { n: number; name: string; text: 
   );
 }
 
+/** Side of the round marker in points (a drawing size, as on the doll: DESIGN.md). */
+const MARKER = 18;
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: tokens.space.sm, alignItems: 'flex-start', paddingVertical: tokens.space.xs },
-  marker: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  marker: { width: MARKER, height: MARKER, borderRadius: tokens.radius.pill, alignItems: 'center', justifyContent: 'center' },
   n: { color: tokens.colour['on-accent'], fontWeight: '800', fontSize: tokens.font.size.xs },
   text: { flex: 1, fontSize: tokens.font.size.sm, color: tokens.colour.ink },
   name: { fontWeight: '700' },

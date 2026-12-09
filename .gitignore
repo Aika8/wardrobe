@@ -18,3 +18,5 @@ __pycache__/
 # Personal photos never go into the repository (intent 01, invariant 7)
 photos/
 **/personal/**
+# Look check sets (scripts/look.mjs): per machine, never committed
+client/.look/

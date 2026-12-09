@@ -29,6 +29,10 @@ and `docs/adr/`.
 - Everything: `make test` (Gradle tests, client tests and type check, backlog rules). CI runs the same.
 - Server: `make dev` (port 8080). Agents use another port (`make dev PORT=8091`) and stop it before finishing.
 - Client: `cd client && npx expo start` (needs the server; `EXPO_PUBLIC_API_URL`, default `http://localhost:8080`).
+- Seeing the client (ADR-0004): `npm run look -- shoot before` at the start of a UI task, `shoot after` at the end,
+  `npm run look -- diff before after`; list every changed shot as «вид проверяет Aika». Components are seen on
+  `#/sheet` (a new component gets an entry there). `npm run look -- serve` runs the web build to drive with
+  `agent-device … --platform web` where it is installed. If port 8091 is taken, set `LOOK_API_PORT`.
 
 ## Don'ts
 - No model API key in the client, in the repository, or in a fixture. When model calls come, the key lives only on

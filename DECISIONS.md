@@ -721,3 +721,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
   and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
   attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.
+- WR-119: `GET /collections` needs every collection, but `CollectionBook` (WR-107) has no list and the task's paths
+  do not include the domain. `CollectionsController` reads only the ids and their order from the `CollectionStore` port
+  and asks `CollectionBook.view` for each, so which items count stays the book's. Not taken: a list in the book (out of
+  this task's paths; proposed in `docs/backlog/tech-debt/2026-12-09-WR-119-1.md`); parking (a REST task blocked by a
+  one-method gap). Undo: `CollectionsController.collections`.
+- WR-119: the seed collections name items of the default catalogue; under the `sample` profile those ids are absent, so
+  the three seeds show `count: 0` there (the book skips unknown ids). Not taken: a second seed per profile. Undo:
+  `InMemoryCollectionStore.SEED`. `POST /collections` answers the new collection in the `Collection` shape (empty
+  `items`), and a bad or missing `name` is a 400 with `fields: ["name"]`; a taken name's 409 also names `name`.

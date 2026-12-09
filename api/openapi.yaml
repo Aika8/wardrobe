@@ -888,6 +888,82 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /collections:
+    get:
+      operationId: listCollections
+      summary: All collections («подборки») with how many items each holds and the first four for a collage
+      description: |
+        Collections in a stable order (the seed's, then creation order). `count` counts only items the catalogue
+        still has (an archived or gone id is skipped, domain `CollectionBook.view`, WR-107), so it always equals the
+        length of `items` in `GET /collections/{id}`. `preview` is the first 4 of those items, in collection order,
+        for the 2×2 collage of `CollectionCard`; fewer when the collection holds fewer.
+      responses:
+        '200':
+          description: Every collection
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CollectionSummary' }
+    post:
+      operationId: createCollection
+      summary: Create an empty collection under a new name
+      description: |
+        The name is trimmed and must then have 1–40 characters; two collections may not share a name ignoring case
+        (`Офис` and ` офис ` clash). The id is made from the name (domain `Slugs`, «Офис» → `ofis`) and never changes.
+        Answers 201 with the new collection and its address in `Location`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionCreateRequest' }
+      responses:
+        '201':
+          description: The new, empty collection
+          headers:
+            Location:
+              description: Where the collection is, `/collections/{id}`
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Collection' }
+        '400':
+          description: The body is missing or not JSON, or `name` is absent, blank or longer than 40 characters (code BAD_REQUEST, fields [name] when the name is wrong)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Another collection already has this name, ignoring case (code DUPLICATE_NAME)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /collections/{id}:
+    get:
+      operationId: getCollection
+      summary: One collection with its items
+      description: |
+        The items in collection order, resolved from the catalogue; ids the catalogue no longer has are left out.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The collection
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Collection' }
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No collection has this id (code UNKNOWN_COLLECTION)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:
@@ -1713,12 +1789,42 @@ components:
           type: array
           description: One per field left unknown, in the key order of docs/cards.md; empty when every field was read.
           items: { $ref: '#/components/schemas/Doubt' }
+    CollectionSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, count, preview]
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, maxLength: 40 }
+        count: { type: integer, minimum: 0, description: How many items of the catalogue the collection holds. }
+        preview:
+          type: array
+          maxItems: 4
+          description: The first (at most) 4 items, in collection order.
+          items: { $ref: '#/components/schemas/Item' }
+    Collection:
+      type: object
+      additionalProperties: false
+      required: [id, name, items]
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, maxLength: 40 }
+        items:
+          type: array
+          description: The items in collection order; ids the catalogue no longer has are left out.
+          items: { $ref: '#/components/schemas/Item' }
+    CollectionCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, description: "Trimmed by the server, then 1–40 characters; unique ignoring case." }
     Error:
       type: object
       additionalProperties: false
       required: [code, message]
       properties:
-        code: { type: string, enum: [UNKNOWN_ITEM, ILLEGAL_STATUS_CHANGE, IMPOSSIBLE_OUTFIT, BAD_REQUEST, ITEM_NOT_CLEAN, NOT_FOUND, METHOD_NOT_ALLOWED] }
+        code: { type: string, enum: [UNKNOWN_ITEM, ILLEGAL_STATUS_CHANGE, IMPOSSIBLE_OUTFIT, BAD_REQUEST, ITEM_NOT_CLEAN, NOT_FOUND, METHOD_NOT_ALLOWED, DUPLICATE_NAME, UNKNOWN_COLLECTION] }
         message: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
         fields:
           type: array

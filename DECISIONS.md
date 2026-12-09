@@ -728,3 +728,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
   and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
   attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.
+- WR-118: a blank id on `POST /items/{id}/archive` and `POST /archive/{id}/restore` (`%20`) is a 400 `BAD_REQUEST`,
+  as on `GET /items/{id}` and `PUT /items/{id}/status`, and the contract lists that 400. Not taken: 404 `UNKNOWN_ITEM`
+  (the other id paths already answer 400). Undo: `ArchiveController.itemId`.

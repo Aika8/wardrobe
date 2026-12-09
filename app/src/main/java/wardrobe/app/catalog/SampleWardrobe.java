@@ -48,8 +48,10 @@ import static wardrobe.domain.Season.SUMMER;
 import static wardrobe.domain.Season.WINTER;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import wardrobe.domain.Colour;
+import wardrobe.domain.Cut;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
 import wardrobe.domain.Item;
@@ -75,6 +77,21 @@ final class SampleWardrobe {
     private static final Set<Season> COOL = Set.of(AUTUMN, WINTER, SPRING);
     private static final Set<Season> COLD = Set.of(AUTUMN, WINTER);
     private static final Set<Season> SPRING_SUMMER = Set.of(SPRING, SUMMER);
+
+    /**
+     * The cut of the tops whose cut is plain from what they are (ADR-0005); every other item's cut is unknown, as a
+     * new card's would be. Blouses, the hoodie and the sport tops stay unknown: none of the three drawings is theirs.
+     */
+    private static final Map<String, Cut> CUTS = Map.of(
+            "office-white-cotton-shirt", Cut.SHIRT,
+            "office-blue-cotton-shirt", Cut.SHIRT,
+            "weekend-green-linen-shirt", Cut.SHIRT,
+            "weekend-white-cotton-tee", Cut.TEE,
+            "weekend-navy-striped-tee", Cut.TEE,
+            "sport-black-training-tee", Cut.TEE,
+            "office-grey-wool-jumper", Cut.KNIT,
+            "weekend-grey-knit-sweater", Cut.KNIT,
+            "weekend-beige-cardigan", Cut.KNIT);
 
     private static final List<Item> ITEMS = List.of(
             // TOP
@@ -199,6 +216,7 @@ final class SampleWardrobe {
 
     private static Item item(String id, String name, ItemType type, Colour colour, Pattern pattern, Fabric fabric,
                              Set<Season> seasons, Formality formality, ItemStatus status) {
-        return new Item(new ItemId(id), name, type, colour, pattern, fabric, seasons, formality, status);
+        return new Item(new ItemId(id), name, type, colour, pattern, fabric, seasons, formality, status,
+                CUTS.getOrDefault(id, Cut.UNKNOWN));
     }
 }

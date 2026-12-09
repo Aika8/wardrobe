@@ -14,7 +14,7 @@ export function MeasureRow({ label, value, first }: { label: string; value: stri
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: tokens.space.xs },
-  rule: { borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: tokens.colour.rule },
+  rule: { borderTopWidth: tokens.line.hair, borderStyle: 'dashed', borderTopColor: tokens.colour.rule },
   label: { fontSize: tokens.font.size.sm, color: tokens.colour.ink },
   value: { fontSize: tokens.font.size.sm, color: tokens.colour.ink, fontWeight: '800' },
 });

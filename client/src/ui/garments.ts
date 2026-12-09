@@ -2,7 +2,7 @@
 // `SvgXml` of `react-native-svg`. Pure data and functions, no React; tested with `node --test` (test/garments.test.mjs).
 // The shapes themselves come only from `garments.data.ts`, generated from docs/design/mockups/garments.py.
 import { GARMENTS_DATA } from './garments.data.ts';
-import type { ItemType } from '../labels.ts';
+import type { Cut, ItemType } from '../labels.ts';
 import { tokens } from './tokens.ts';
 
 export type GarmentKind = keyof typeof GARMENTS_DATA.garments;
@@ -20,9 +20,20 @@ export const DEFAULT_GARMENT: Record<ItemType, GarmentKind> = {
   ACCESSORY: 'bag',
 };
 
-/** The garment drawing of an item type, or null for a type the contract does not know (nothing is guessed). */
-export function garmentKind(type: string): GarmentKind | null {
-  return Object.hasOwn(DEFAULT_GARMENT, type) ? DEFAULT_GARMENT[type as ItemType] : null;
+/** The drawing of each known cut (ADR-0005). The one place of this mapping; UNKNOWN is not here: it falls back. */
+export const CUT_GARMENT: Record<Exclude<Cut, 'UNKNOWN'>, GarmentKind> = {
+  TEE: 'tee',
+  SHIRT: 'shirt',
+  KNIT: 'knit',
+};
+
+/**
+ * The garment drawing of an item: its cut's drawing when the server gave a cut the client knows, else its type's
+ * default; null for a type the contract does not know (nothing is guessed, never from the name).
+ */
+export function garmentKind(type: string, cut = 'UNKNOWN'): GarmentKind | null {
+  if (!Object.hasOwn(DEFAULT_GARMENT, type)) return null;
+  return Object.hasOwn(CUT_GARMENT, cut) ? CUT_GARMENT[cut as keyof typeof CUT_GARMENT] : DEFAULT_GARMENT[type as ItemType];
 }
 
 /** The fill of a drawn item: `item` token by the item's `Colour`; a value the tokens do not know draws as UNKNOWN. */
@@ -42,10 +53,46 @@ function svg(viewBox: string, body: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`;
 }
 
-/** Complete SVG markup of one garment in the given fill (#RRGGBB), 100 × 100 box. */
-export function garmentXml(kind: GarmentKind, fill: string): string {
+/** Whether a fill is light (relative luminance above one half): its stripes are then drawn in ink, else in card. */
+function isLight(fill: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(fill.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+}
+
+/** Spacing and width of drawn stripes, in the garment's 100 × 100 box (a drawing size, not a token). */
+const STRIPE = { step: 8, width: 3.2 };
+
+/**
+ * Horizontal stripes over the garment's cloth: clipped to its first shape (the cloth outline, filled with the item's
+ * colour), drawn right after it, so the shading, seams and outline the script draws next stay on top. The clip's id
+ * is per garment: on the web every drawing shares one document, and one garment's outline is the same everywhere.
+ */
+function withStripes(kind: GarmentKind, markup: string, fill: string): string {
+  const first = /^<path d="([^"]+)" fill="\{colour\}"[^>]*\/>/.exec(markup);
+  if (!first) return markup; // the shoes start with a transformed group: no stripes (striped shoes are rare)
+  const colour = isLight(fill) ? tokens.colour.ink : tokens.colour.card;
+  const rows: string[] = [];
+  for (let y = STRIPE.step / 2; y < 100; y += STRIPE.step) {
+    rows.push(`<rect x="0" y="${y}" width="100" height="${STRIPE.width}"/>`);
+  }
+  const stripes =
+    `<clipPath id="cloth-${kind}"><path d="${first[1]}"/></clipPath>` +
+    `<g clip-path="url(#cloth-${kind})" fill="${hex(colour, 'stripes')}" fill-opacity="0.55">${rows.join('')}</g>`;
+  return first[0] + stripes + markup.slice(first[0].length);
+}
+
+/**
+ * Complete SVG markup of one garment in the given fill (#RRGGBB), 100 × 100 box; `striped` (the item's pattern is
+ * STRIPED, from the server) adds stripes over the cloth. Other patterns are not drawn yet (ADR-0005).
+ */
+export function garmentXml(kind: GarmentKind, fill: string, striped = false): string {
   if (!Object.hasOwn(GARMENTS_DATA.garments, kind)) throw new Error(`unknown garment: ${String(kind)}`);
-  return svg(GARMENTS_DATA.viewBox.garment, GARMENTS_DATA.garments[kind].replaceAll('{colour}', hex(fill, kind)));
+  const safe = hex(fill, kind);
+  const raw = GARMENTS_DATA.garments[kind];
+  return svg(GARMENTS_DATA.viewBox.garment, (striped ? withStripes(kind, raw, safe) : raw).replaceAll('{colour}', safe));
 }
 
 /** What the doll wears: fills (#RRGGBB) of its shirt and trousers. */

@@ -8,7 +8,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs && tsc --noEmit",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "look": "node scripts/look.mjs"
   },
   "dependencies": {
     "expo": "~58.0.25",

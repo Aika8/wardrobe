@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import wardrobe.domain.Colour;
+import wardrobe.domain.Cut;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
 import wardrobe.domain.ItemStatus;
@@ -37,6 +38,7 @@ class ContractEnumsTest {
         PROPERTIES.put("seasons", Season.class);
         PROPERTIES.put("formality", Formality.class);
         PROPERTIES.put("status", ItemStatus.class);
+        PROPERTIES.put("cut", Cut.class);
     }
 
     @Test

@@ -1,18 +1,26 @@
 package wardrobe.app.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Locale;
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.stereotype.Component;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import wardrobe.domain.IllegalStatusChange;
 import wardrobe.domain.UnknownItem;
@@ -29,6 +37,10 @@ import wardrobe.domain.UnknownItem;
  * {@code application/x-www-form-urlencoded} body over the size limit → 413) with code {@code BAD_REQUEST} and a
  * message that does not blame the query string. The 409 messages are the domain's
  * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place.
+ *
+ * <p>Every error body — this advice's and the other {@code *Errors} advices' — is written as
+ * {@code application/json} whatever the request's {@code Accept} says ({@link JsonErrors}), so an error keeps its
+ * status instead of turning into a 500 when the client does not accept JSON.
  */
 @RestControllerAdvice
 public class ApiErrors {
@@ -126,5 +138,25 @@ public class ApiErrors {
         return new ResponseEntity<>(new ErrorView(ErrorView.METHOD_NOT_ALLOWED,
                 request.getRequestURI() + " does not take " + e.getMethod() + allowed),
                 headers, HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
+    /**
+     * Runs before the {@code @ExceptionHandler} methods and fixes the error's content type to
+     * {@code application/json}: Spring then writes the {@code ErrorView} without negotiating against the request's
+     * {@code Accept}, which would fail ("Failure in @ExceptionHandler") for {@code text/plain} and leave a 500. A
+     * failed negotiation of a successful answer (a 406) is left as it was.
+     */
+    @Component
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    static class JsonErrors implements HandlerExceptionResolver {
+
+        @Override
+        public ModelAndView resolveException(HttpServletRequest request, HttpServletResponse response,
+                Object handler, Exception ex) {
+            if (!(ex instanceof HttpMediaTypeNotAcceptableException) && !response.isCommitted()) {
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            }
+            return null;
+        }
     }
 }

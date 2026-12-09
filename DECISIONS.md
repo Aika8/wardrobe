@@ -718,6 +718,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   field unknown, seven `MISSING` doubts); a missing or null `answer` is 400. `answer` given as a number is coerced to
   text by Jackson's default, not refused. Not taken: a strict type check on `answer` (a second body-reading rule).
   Undo: `CardsController.parse`.
+- **WR-117, editing a card keeps the id and the status** (`wardrobe.domain.card.EditCard`). Ids are stable: a new
+  name does not give a new id (other things — wear log, collections, history — point at the id). The status is kept
+  as it was without going through `Item.withStatus`, because an edit is not a status change. Completeness is checked
+  only by `ConfirmCard` on `CardDraft.of(item)`. The task asked for "setting `UNKNOWN` colour → `IncompleteCard`",
+  but `Corrections` treats `UNKNOWN` as "not set" (WR-015), so such an edit keeps the old colour; a refusal happens
+  when the stored item already has an `UNKNOWN` field the edit does not fix. Not taken: a second check in `EditCard`
+  (one rule, one place) or changing `Corrections` (outside the task). Undo: `EditCard`, `CardDraft.of`.
 - WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
   and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
   attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.

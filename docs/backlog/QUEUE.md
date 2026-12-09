@@ -5358,3 +5358,17 @@ take it, check it against `main`, and keep it to the two cases in `expect`. Do n
 test file. Add one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`: "AUTO-20261201-11's test came as
 a separate task (issue #155): the fix was merged without it because its only test path was an existing,
 append-only file". Change nothing else.
+
+### AUTO-20261209-2 — A malformed body to POST /cards/parse is answered with a message about the card answer, not about item status
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/CardsApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CardsApiTest'`
+- expect: green; `POST /cards/parse` with body `{bad` → 400 `BAD_REQUEST` whose message names the `{"answer": "..."}` shape and does not mention `status` or `IN_WASH`; `PUT /items/{id}/status` with `{bad` keeps its current message; the new test failed before the fix
+- source: issue#205#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java:66-80` — `unreadable` falls back to "the body must be JSON like {"status": "IN_WASH"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP" for every path except `/avatar/` and `/outfits/`, so `curl -X POST -H 'Content-Type: application/json' -d '{bad' /cards/parse` tells the client to send an item status; found by AUTO-20261207-8, reviewer (dim=deep), 2026-12-09
+
+Give `/cards/` its own message in `ApiErrors.unreadable` (like the `/avatar/` and `/outfits/` branches), e.g. "the body must be JSON like {"answer": "..."}", or a `CardsController`-scoped `HttpMessageNotReadableException` handler as other controllers have. Check whether `POST /cards` (if present) needs the same. Do not change the `Error` schema.

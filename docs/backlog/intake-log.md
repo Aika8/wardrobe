@@ -136,3 +136,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-09
 - accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-02-summary.md#1 «Test that a 2xx body that fails to read becomes ApiError NETWORK»
 - accepted: AUTO-20261209-2 ← issue#205#1 «A malformed body to POST /cards/parse is answered with a message about the card answer, not about item status»
+- accepted: AUTO-20261209-3 ← issue#210#1 «Make a read-modify-write of one item atomic in the catalogue (status change vs card edit)»

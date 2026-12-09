@@ -5372,3 +5372,20 @@ append-only file". Change nothing else.
 Why: `app/src/main/java/wardrobe/app/web/ApiErrors.java:66-80` — `unreadable` falls back to "the body must be JSON like {"status": "IN_WASH"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP" for every path except `/avatar/` and `/outfits/`, so `curl -X POST -H 'Content-Type: application/json' -d '{bad' /cards/parse` tells the client to send an item status; found by AUTO-20261207-8, reviewer (dim=deep), 2026-12-09
 
 Give `/cards/` its own message in `ApiErrors.unreadable` (like the `/avatar/` and `/outfits/` branches), e.g. "the body must be JSON like {"answer": "..."}", or a `CardsController`-scoped `HttpMessageNotReadableException` handler as other controllers have. Check whether `POST /cards` (if present) needs the same. Do not change the `Error` schema.
+
+### AUTO-20261209-3 — Make a read-modify-write of one item atomic in the catalogue (status change vs card edit)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ItemCatalog.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryItemCatalog.java`, `domain/src/main/java/wardrobe/domain/ChangeStatus.java`, `domain/src/main/java/wardrobe/domain/card/EditCard.java`, `app/src/test/java/wardrobe/app/catalog/AtomicUpdateTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.AtomicUpdateTest'`
+- expect: green; the new test (many threads, one item: status changes and card edits interleaved) failed before the fix with a lost colour or a lost status, and passes after it
+- source: issue#210#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/ChangeStatus.java:55-57` and `domain/src/main/java/wardrobe/domain/card/EditCard.java:28-32` (WR-117) both do `find` → build → `replace` with no check that the stored item is still the one read. `InMemoryItemCatalog` locks each call, not the pair: an edit that read CLEAN can write CLEAN back over a status change to IN_WASH made in between (the item silently comes back as clean and is offered for outfits, while the status history says IN_WASH), and a status change can drop a just-made colour fix. Harmless while `EditCard` has no endpoint; a lost write once it gets one. Found by WR-117, reviewer, 2026-12-09
+
+Give the port one atomic step for a single item, e.g. `Item update(ItemId id, UnaryOperator<Item> change)` (throws
+`UnknownItem`; the function runs under the catalogue's lock and may throw to leave the item unchanged), implement it
+in `InMemoryItemCatalog`, and make `ChangeStatus` and `EditCard` use it instead of `find` + `replace`. Keep the
+existing behaviour and tests; add the concurrency test above.

@@ -27,8 +27,9 @@ items (text fixtures, no photos).
 5. **Catalogue `#/sheet`** (developer page): StatusBadge and StatusDot show all four statuses; new entries
    ItemThumb, ClothingDrawing (every garment), PaperDoll, FitNote, MeasureRow, PaperCard + Tape on the right.
 
-The Button catalogue shot changed by 70 pixels: the shadow of the new entry above it falls into its frame
-(`diff/component-button.png`); the component itself did not change.
+The Button catalogue shot changed by 70 pixels, all along the bottom edge of the frame where the buttons' own
+shadow is cut off (`diff/component-button.png`): new entries above moved it down the page, so the shadow lands on
+slightly different pixels. The component itself did not change.
 
 Not changed in look (the diff shows zero pixels): FitNote and MeasureRow now take their radius and line width from
 tokens (same values).

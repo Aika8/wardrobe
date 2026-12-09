@@ -8,9 +8,9 @@ import wardrobe.domain.history.StatusHistory;
 
 /**
  * Use case: move one item to another status. Whether the change is allowed is decided by
- * {@link Item#withStatus(ItemStatus)} (the table in {@link ItemStatus#next()}); this class only finds the item,
- * stores the result and records the change in the {@link StatusHistory}, so an illegal change leaves the catalogue
- * and the history as they were.
+ * {@link Item#withStatus(ItemStatus)} (the table in {@link ItemStatus#next()}); this class only finds the item and
+ * stores the result in one atomic step of the catalogue ({@link ItemCatalog#update}), then records the change in
+ * the {@link StatusHistory}, so an illegal change leaves the catalogue and the history as they were.
  */
 public final class ChangeStatus {
     /** History for the constructor without one: records nothing. */
@@ -52,11 +52,13 @@ public final class ChangeStatus {
     public Item change(ItemId id, ItemStatus target) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(target, "target");
-        Item current = catalog.find(id).orElseThrow(() -> new UnknownItem(id));
-        Item changed = current.withStatus(target);
-        catalog.replace(changed);
+        ItemStatus[] from = new ItemStatus[1];
+        Item changed = catalog.update(id, current -> {
+            from[0] = current.status();
+            return current.withStatus(target);
+        });
         if (history != NO_HISTORY) {
-            history.record(new StatusChange(id, current.status(), changed.status(), today.get()));
+            history.record(new StatusChange(id, from[0], changed.status(), today.get()));
         }
         return changed;
     }

@@ -728,3 +728,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
   and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
   attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.
+- AUTO-20261209-3: how does the port get an atomic single-item step without breaking the test fakes that implement
+  `ItemCatalog`? `ItemCatalog.update(id, change)` is a default method doing plain `find` + `replace` (not atomic,
+  enough for one-thread fakes); `InMemoryItemCatalog` overrides it to run the whole step under its lock. A `change`
+  that returns another id is refused with `IllegalArgumentException`, item unchanged. Not taken: an abstract method
+  (every fake would need editing, and existing tests are protected); dropping `replace` (public port method other
+  callers use). The status history is still recorded after the catalogue step, outside the lock.

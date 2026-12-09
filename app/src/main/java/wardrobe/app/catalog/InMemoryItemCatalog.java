@@ -8,8 +8,10 @@ import static wardrobe.domain.Season.WINTER;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import wardrobe.domain.Colour;
 import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.Fabric;
@@ -92,6 +94,25 @@ public class InMemoryItemCatalog implements ItemCatalog {
                 throw new UnknownItem(item.id());
             }
             items.put(item.id(), item); // an existing key keeps its place in a LinkedHashMap
+        }
+    }
+
+    /** The whole read-modify-write runs under the one lock, so no other change can slip in between. */
+    @Override
+    public Item update(ItemId id, UnaryOperator<Item> change) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(change, "change");
+        synchronized (lock) {
+            Item current = items.get(id);
+            if (current == null) {
+                throw new UnknownItem(id);
+            }
+            Item changed = Objects.requireNonNull(change.apply(current), "changed item");
+            if (!changed.id().equals(id)) {
+                throw new IllegalArgumentException("an update may not change the id " + id + " to " + changed.id());
+            }
+            items.put(id, changed); // an existing key keeps its place in a LinkedHashMap
+            return changed;
         }
     }
 

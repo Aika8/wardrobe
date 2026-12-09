@@ -147,3 +147,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-10 ← docs/backlog/proposals/2026-12-09-user.md#3 «A garment girth given in centimetres is refused with a hint»
 - accepted: AUTO-20261209-11 ← docs/backlog/proposals/2026-12-09-user.md#4 «Show the cut on the item details when it is known»
 - accepted: AUTO-20261209-12 ← docs/backlog/proposals/2026-12-09-user.md#5 «A why line about strictness does not say «не известно стиль»»
+- accepted: AUTO-20261209-13 ← issue#219#1 «Refuse collection names that are only invisible or control characters»

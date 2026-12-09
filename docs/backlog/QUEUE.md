@@ -5568,3 +5568,17 @@ In `STEPS_APART` only, word each side as `${name} — ${formality} стиль` f
 `${name} — ${formality}` for the second (as today) when the item is known, and `${name} — строгость не известна`
 when `c.items[i]?.formality` is undefined. Do not change `word()` (the colour test pins «(не известно)») or other
 templates. New test file only.
+
+### AUTO-20261209-13 — Refuse collection names that are only invisible or control characters
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/ItemCollectionTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionTest'`
+- expect: green; new cases — a name of only `\^@`, only `` (zero-width space), or containing a control character is refused with IllegalArgumentException; «Офис» and an emoji name still pass. The new cases failed before the fix.
+- source: issue#219#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:39` — `checkedName` only `strip()`s whitespace, so `POST /collections {"name":"\^@"}` answers 201 (id `item-3`), and a zero-width-space name does too: a collection card with an empty-looking title that cannot be told apart. Found by WR-119, reviewer (dim=deep), 2026-12-09.
+
+In `ItemCollection.checkedName`, after stripping, refuse a name that contains a control character (`Character.isISOControl`) or that has no visible character (every code point is whitespace, a format character `Character.FORMAT`, or a control). Keep the 1–40 code-point length rule. Add the cases to `ItemCollectionTest`; the REST layer already turns the IllegalArgumentException into 400 `BAD_REQUEST` with `fields: [name]`.

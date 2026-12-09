@@ -718,3 +718,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   field unknown, seven `MISSING` doubts); a missing or null `answer` is 400. `answer` given as a number is coerced to
   text by Jackson's default, not refused. Not taken: a strict type check on `answer` (a second body-reading rule).
   Undo: `CardsController.parse`.
+- AUTO-20261209-2: an unreadable body on `POST /cards/parse` gets its own message in `ApiErrors.unreadable` (a
+  `/cards/` branch: "the body must be JSON like {"answer": "..."} with the model answer as a string"); `/cards/parse`
+  is the only `/cards/` path, so no other card endpoint needs it. The fix ships without its committed test: the
+  task's only test path, `CardsApiTest`, is an existing, append-only file; a test written and run locally failed
+  before the fix and passed after, and comes back as its own task in a new file (tech-debt
+  `2026-12-09-AUTO-20261209-2-1.md`), as AUTO-20261201-11 did. Not taken: a `CardsController`-scoped handler (a
+  second place that maps unreadable bodies). Undo: the `/cards/` branch in `ApiErrors.unreadable`.

@@ -90,6 +90,7 @@ class AddItemTest {
         Item again = addItem.add(shirt(), Corrections.none());
 
         assertEquals("belaya-rubashka-2", again.id().value());
+        assertEquals(2, catalog.addCalls, "the archived id is counted as taken up front, not found by a retry");
         assertEquals(List.of("belaya-rubashka-2"), ids(catalog.all()));
     }
 

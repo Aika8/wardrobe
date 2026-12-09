@@ -132,3 +132,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261208-6 ← docs/backlog/proposals/2026-12-08-user.md#2 «Read the pattern nouns a model uses: stripes, solid, plaid, polka dot»
 - accepted: AUTO-20261208-7 ← docs/backlog/proposals/2026-12-08-user.md#3 «A why line about two patterns says when one pattern is not known»
 - accepted: AUTO-20261208-8 ← docs/backlog/proposals/2026-12-08-user.md#4 «One trailing full stop on a card value is not part of it»
+
+## 2026-12-09
+- accepted: AUTO-20261209-1 ← docs/backlog/proposals/2026-12-02-summary.md#1 «Test that a 2xx body that fails to read becomes ApiError NETWORK»

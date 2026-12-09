@@ -118,11 +118,24 @@ export function reportLines(from, to, rows) {
   return lines;
 }
 
+/**
+ * Chrome flags for repeatable pictures: software rasterisation and one colour profile. Without them two launches drew
+ * blurred shadows a little differently, and an unchanged screen read as "changed" (seen on 9 December).
+ */
+const DETERMINISTIC_CHROME = [
+  '--no-sandbox',
+  '--disable-gpu',
+  '--disable-gpu-rasterization',
+  '--disable-partial-raster',
+  '--force-color-profile=srgb',
+  '--font-render-hinting=none',
+];
+
 async function newBrowser() {
   const chrome = findChrome();
   if (!chrome) throw new Error('Chrome not found: set CHROME_PATH to a Chrome or Chromium binary');
   const { chromium } = await import('playwright-core');
-  return chromium.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox'] });
+  return chromium.launch({ executablePath: chrome, headless: true, args: DETERMINISTIC_CHROME });
 }
 
 async function waitForScreen(page) {
@@ -135,7 +148,24 @@ async function waitForScreen(page) {
     { timeout: 30_000 },
   );
   if ((await outcome.jsonValue()) === 'error') throw new Error(`the page shows an error: ${await page.innerText('body')}`);
-  await page.waitForTimeout(300); // let images and layout settle
+}
+
+/**
+ * A screenshot taken once the picture stopped changing: two shots in a row, 250 ms apart, byte for byte the same
+ * (shadows and drawings can still be settling when the screen first appears). Gives up after 20 tries.
+ */
+async function stableShot(target, path) {
+  let last = await target.screenshot();
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    const next = await target.screenshot();
+    if (next.equals(last)) {
+      writeFileSync(path, next);
+      return;
+    }
+    last = next;
+  }
+  throw new Error(`${path}: the picture kept changing for 5 seconds`);
 }
 
 async function shoot(clientDir, repoRoot, label, port) {
@@ -165,7 +195,7 @@ async function shoot(clientDir, repoRoot, label, port) {
       await page.goto(`${base}${s.route.replace('{first}', encodeURIComponent(first))}`);
       await page.reload(); // a hash change alone keeps the old screen's state
       await waitForScreen(page);
-      await page.screenshot({ path: join(outDir, `${s.name}.png`) });
+      await stableShot(page, join(outDir, `${s.name}.png`));
       shots.push(s.name);
     }
 
@@ -177,7 +207,7 @@ async function shoot(clientDir, repoRoot, label, port) {
       const name = `component-${id.slice(SHEET_ENTRY_PREFIX.length)}`;
       const el = page.locator(`[data-testid="${id}"]`);
       await el.scrollIntoViewIfNeeded();
-      await el.screenshot({ path: join(outDir, `${name}.png`) });
+      await stableShot(el, join(outDir, `${name}.png`));
       shots.push(name);
     }
     writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ label, first, shots }, null, 2) + '\n');

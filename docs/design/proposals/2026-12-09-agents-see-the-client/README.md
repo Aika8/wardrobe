@@ -7,8 +7,8 @@ items (text fixtures, no photos).
 ## What is here
 - `before/`, `after/`, `diff/`: `npm run look -- shoot before` on the code before the change, `shoot after` after
   it, and `diff before after` (red = changed pixels over the faded old picture). Full report: `look-report.md`
-  (20 shots: 7 changed, 6 new, 7 the same — the item card and the avatar screen did not move a pixel). Any
-  pixel change counts (no tolerance).
+  (20 shots: 6 changed, 6 new, 8 the same — the item card and the avatar screen did not move a pixel). Any
+  pixel change counts (no tolerance); three shoots of unchanged code gave identical pictures.
 - `after/component-*.png`: new catalogue entries (`#/sheet`) — every component of the kit can now be seen alone.
   This is the catalogue in place of Storybook (ADR-0004 says why).
 - `agent-device/`: the app driven by agent-device 0.21.47 on the web build: open the list (1), tap the item
@@ -27,8 +27,8 @@ items (text fixtures, no photos).
 5. **Catalogue `#/sheet`** (developer page): StatusBadge and StatusDot show all four statuses; new entries
    ItemThumb, ClothingDrawing (every garment), PaperDoll, FitNote, MeasureRow, PaperCard + Tape on the right.
 
-The Button and Chip catalogue shots changed by 64 and 103 pixels: the shadow of the new entry above each one falls
-into its frame (`diff/component-chip.png`); the components themselves did not change.
+The Button catalogue shot changed by 70 pixels: the shadow of the new entry above it falls into its frame
+(`diff/component-button.png`); the component itself did not change.
 
 Not changed in look (the diff shows zero pixels): FitNote and MeasureRow now take their radius and line width from
 tokens (same values).

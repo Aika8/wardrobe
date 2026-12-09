@@ -5582,3 +5582,33 @@ templates. New test file only.
 Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:39` — `checkedName` only `strip()`s whitespace, so `POST /collections {"name":"\^@"}` answers 201 (id `item-3`), and a zero-width-space name does too: a collection card with an empty-looking title that cannot be told apart. Found by WR-119, reviewer (dim=deep), 2026-12-09.
 
 In `ItemCollection.checkedName`, after stripping, refuse a name that contains a control character (`Character.isISOControl`) or that has no visible character (every code point is whitespace, a format character `Character.FORMAT`, or a control). Keep the 1–40 code-point length rule. Add the cases to `ItemCollectionTest`; the REST layer already turns the IllegalArgumentException into 400 `BAD_REQUEST` with `fields: [name]`.
+
+### AUTO-20261209-14 — Give CollectionBook a list of every collection's view
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/test/java/wardrobe/domain/collection/CollectionBookListTest.java`, `app/src/main/java/wardrobe/app/web/CollectionsController.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.*' && ./gradlew :app:test --tests 'wardrobe.app.CollectionsApiTest'`
+- expect: green; `CollectionBook.all()` returns every collection's `CollectionView` in the store's order; the controller no longer takes `CollectionStore`
+- source: docs/backlog/tech-debt/2026-12-09-WR-119-1.md#1
+- added: 2026-12-09
+
+Why: `app/src/main/java/wardrobe/app/web/CollectionsController.java` — `GET /collections` reads ids from the `CollectionStore` port because `CollectionBook` has no list; the queue says controllers call `CollectionBook` only. Found by WR-119, executor, 2026-12-09
+
+Add `List<CollectionView> all()` to `CollectionBook` (store order, each built like `view`), test it with the existing
+fakes in a new test file, and make `CollectionsController.collections` call it and drop its `CollectionStore`.
+
+### AUTO-20261209-15 — Make creating a collection atomic, so two concurrent creates cannot overwrite each other
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `app/src/test/java/wardrobe/app/catalog/CollectionStoreConcurrencyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionStoreConcurrencyTest'`
+- expect: green; 8 threads × 50 creates of distinct names give 400 collections; concurrent creates of «Дача» and «дача» give one 201 and one `DuplicateCollectionName`; the test failed before the fix
+- source: docs/backlog/tech-debt/2026-12-09-WR-119-2.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java:26` — `create` checks the name and picks the id from `store.all()`, then `save`s; two concurrent creates whose names slug alike both pass and get the same id, the second `save` silently replaces the first. Found by WR-119, executor, 2026-12-09
+
+Follow WR-116's pattern (`ItemCatalog.add` refusing a taken id with `DuplicateItem`, `AddItem` retrying): give the
+store an insert that refuses a taken id or name key under its lock, and let `CollectionBook.create` retry with a fresh
+id when the id is taken and throw `DuplicateCollectionName` when the name is.

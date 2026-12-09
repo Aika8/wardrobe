@@ -5645,3 +5645,18 @@ history adapter cannot throw; add a new test file, do not edit existing tests.
 Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:44` — `strip()` removes only whitespace, so after AUTO-20261209-13 a name like `"Офис"` is still accepted as-is and does not clash with «Офис»: two cards with titles that look identical. Found by AUTO-20261209-13, reviewer (dim=deep), 2026-12-09.
 
 Trim leading and trailing format characters (`Character.FORMAT`) together with whitespace in `checkedName`, before the length rule. Inner format characters (e.g. ZWJ inside an emoji sequence) stay.
+
+### AUTO-20261209-18 — Make renaming a collection atomic, so a concurrent create or rename cannot take the same name
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `app/src/test/java/wardrobe/app/catalog/CollectionRenameConcurrencyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionRenameConcurrencyTest'`
+- expect: green; a rename to «Дача» racing a create of «дача» (and two renames to «Дача» racing each other) leave exactly one collection named «дача» ignoring case, the other call throws `DuplicateCollectionName`; the test failed before the fix
+- source: docs/backlog/tech-debt/2026-12-09-AUTO-20261209-15-1.md#1
+- added: 2026-12-09
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` — `rename` still checks the name with `refuseTakenName` over `store.all()` and then `save`s; AUTO-20261209-15 made only `create` atomic (`CollectionStore.insert`). Two requests can both pass the check and leave two collections with one name. Found by AUTO-20261209-15, executor, 2026-12-09
+
+Give the store a rename step that checks the name key and replaces under its lock (default method on the port, as
+`insert`, so the domain fakes keep working), and let `CollectionBook.rename` use it instead of `refuseTakenName` + `save`.

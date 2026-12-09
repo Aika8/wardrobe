@@ -21,8 +21,9 @@ import wardrobe.domain.UnknownItem;
  * Domain and request errors as the contract's {@code Error {code, message}}: unknown item → 404, a change the
  * status table refuses → 409, an unreadable body or a status (in the body or the query) that is not one of the four
  * → 400; on {@code POST /avatar/dress} a structurally impossible outfit → 409 {@code IMPOSSIBLE_OUTFIT} and a bad
- * measurement or size → 400 naming the field; on {@code POST /outfits/check} an unreadable body → 400 with an
- * example; a body sent as anything but JSON → 415 with code {@code BAD_REQUEST}; a path the API does not have → 404
+ * measurement or size → 400 naming the field; on {@code POST /outfits/check} and {@code POST /cards/parse} an
+ * unreadable body → 400 with that path's own example (the status example is for the status path only); a body
+ * sent as anything but JSON → 415 with code {@code BAD_REQUEST}; a path the API does not have → 404
  * {@code NOT_FOUND}; a method a path does not take → 405 {@code METHOD_NOT_ALLOWED}; a query string whose
  * percent-encoding is not valid UTF-8 (the container refuses it when a parameter is first read) → 400
  * {@code BAD_REQUEST}; other parameters the container cannot read keep the container's 4xx status (an
@@ -61,6 +62,10 @@ public class ApiErrors {
         if (request.getRequestURI().startsWith("/outfits/")) {
             return new ErrorView(ErrorView.BAD_REQUEST,
                     "the body must be JSON like {\"items\": [\"white-shirt\", \"navy-trousers\"]}");
+        }
+        if (request.getRequestURI().startsWith("/cards/")) {
+            return new ErrorView(ErrorView.BAD_REQUEST, "the body must be JSON like {\"answer\": \"type: top\\ncolour:"
+                    + " blue\\n...\"} with the model's answer as one string");
         }
         return new ErrorView(ErrorView.BAD_REQUEST,
                 "the body must be JSON like {\"status\": \"IN_WASH\"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");

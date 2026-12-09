@@ -142,3 +142,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-6 ← docs/backlog/proposals/2026-12-09-analyst.md#4 «An item keeps its cut through a status change, archive and restore over HTTP»
 - accepted: AUTO-20261209-7 ← docs/backlog/proposals/2026-12-09-analyst.md#5 «The token check also reads the client's .ts files»
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-09-analyst.md#1 «An archived item is not wearable and offers no status moves»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261209-8 ← docs/backlog/proposals/2026-12-09-user.md#1 «Draw trousers down to the inseam their size gives»
+- accepted: AUTO-20261209-9 ← docs/backlog/proposals/2026-12-09-user.md#2 «Refuse a garment size key the contract does not know»
+- accepted: AUTO-20261209-10 ← docs/backlog/proposals/2026-12-09-user.md#3 «A garment girth given in centimetres is refused with a hint»
+- accepted: AUTO-20261209-11 ← docs/backlog/proposals/2026-12-09-user.md#4 «Show the cut on the item details when it is known»
+- accepted: AUTO-20261209-12 ← docs/backlog/proposals/2026-12-09-user.md#5 «A why line about strictness does not say «не известно стиль»»
+- accepted: AUTO-20261209-13 ← issue#219#1 «Refuse collection names that are only invisible or control characters»

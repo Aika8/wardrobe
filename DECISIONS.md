@@ -725,3 +725,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   but `Corrections` treats `UNKNOWN` as "not set" (WR-015), so such an edit keeps the old colour; a refusal happens
   when the stored item already has an `UNKNOWN` field the edit does not fix. Not taken: a second check in `EditCard`
   (one rule, one place) or changing `Corrections` (outside the task). Undo: `EditCard`, `CardDraft.of`.
+- WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
+  and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
+  attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.

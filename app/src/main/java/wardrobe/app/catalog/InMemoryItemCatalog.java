@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import wardrobe.domain.Colour;
+import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
 import wardrobe.domain.Item;
@@ -91,6 +92,16 @@ public class InMemoryItemCatalog implements ItemCatalog {
                 throw new UnknownItem(item.id());
             }
             items.put(item.id(), item); // an existing key keeps its place in a LinkedHashMap
+        }
+    }
+
+    @Override
+    public void add(Item item) {
+        synchronized (lock) {
+            if (items.containsKey(item.id()) || archive.containsKey(item.id())) {
+                throw new DuplicateItem(item.id());
+            }
+            items.put(item.id(), item); // a new key goes to the end of the LinkedHashMap; no cap (invariant 9)
         }
     }
 

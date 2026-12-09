@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import wardrobe.domain.Colour;
+import wardrobe.domain.Cut;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
 import wardrobe.domain.Item;
@@ -98,6 +99,31 @@ class EditCardTest {
     }
 
     /** A plain list behind the port; counts the writes. */
+    private static Item tee() {
+        return new Item(ID, "Striped T-shirt", ItemType.TOP, Colour.WHITE, Pattern.STRIPED, Fabric.COTTON,
+                Set.of(Season.SUMMER), Formality.CASUAL, ItemStatus.CLEAN, Cut.TEE);
+    }
+
+    @Test
+    void anEditKeepsTheCutWhileTheTypeStays() {
+        Catalog catalog = new Catalog(tee());
+
+        Item edited = new EditCard(catalog).edit(ID, Corrections.none().withColour(Colour.NAVY));
+
+        assertEquals(Cut.TEE, edited.cut());
+        assertEquals(Cut.TEE, catalog.find(ID).orElseThrow().cut());
+    }
+
+    @Test
+    void anEditThatChangesTheTypeDropsTheCut() {
+        Catalog catalog = new Catalog(tee());
+
+        Item edited = new EditCard(catalog).edit(ID, Corrections.none().withType(ItemType.DRESS));
+
+        assertEquals(ItemType.DRESS, edited.type());
+        assertEquals(Cut.UNKNOWN, edited.cut());
+    }
+
     private static final class Catalog implements ItemCatalog {
         private final List<Item> items;
         int replaces;

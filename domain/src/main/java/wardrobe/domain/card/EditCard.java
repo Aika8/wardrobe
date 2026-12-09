@@ -10,6 +10,7 @@ import wardrobe.domain.UnknownItem;
  * Use case: fix the card fields of a stored item (a wrong colour, a better name) without archiving and re-adding
  * it. Completeness is decided by {@link ConfirmCard} alone, exactly as for a new card. An edit is not a status
  * change: the item keeps its id (even when the name changes) and its status, and the status table does not apply.
+ * The card has no cut (ADR-0005): the item keeps its cut while it fits the type and loses it when the type changes.
  */
 public final class EditCard {
     private final ItemCatalog catalog;
@@ -28,7 +29,8 @@ public final class EditCard {
         Item current = catalog.find(id).orElseThrow(() -> new UnknownItem(id));
         Item confirmed = ConfirmCard.confirm(id, CardDraft.of(current), corrections);
         Item edited = new Item(id, confirmed.name(), confirmed.type(), confirmed.colour(), confirmed.pattern(),
-                confirmed.fabric(), confirmed.seasons(), confirmed.formality(), current.status());
+                confirmed.fabric(), confirmed.seasons(), confirmed.formality(), current.status(),
+                current.cut().keptFor(confirmed.type()));
         catalog.replace(edited);
         return edited;
     }

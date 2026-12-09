@@ -1039,6 +1039,13 @@ components:
           description: >-
             Whether the item can be worn today (offered for an outfit); from the server's rule; the client never
             derives it from status. This server always sends it; not in `required` (see DECISIONS.md, WR-110).
+        cut:
+          type: string
+          enum: [TEE, SHIRT, KNIT, UNKNOWN]
+          description: >-
+            How the item is cut within its type (ADR-0005): what its drawing shows. TEE, SHIRT and KNIT are cuts of a
+            TOP; every other type has only UNKNOWN for now. UNKNOWN when nobody said (never guessed from the name).
+            This server always sends it; not in `required`, so a client reads its absence as UNKNOWN.
     ItemStatus:
       type: string
       enum: [CLEAN, IN_WASH, IN_REPAIR, ON_TRIP]

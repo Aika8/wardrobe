@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import wardrobe.domain.Colour;
+import wardrobe.domain.Cut;
 import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
@@ -36,13 +37,13 @@ public class InMemoryItemCatalog implements ItemCatalog {
 
     static final List<Item> SEED = List.of(
             new Item(new ItemId("white-shirt"), "White shirt", ItemType.TOP, Colour.WHITE, Pattern.PLAIN,
-                    Fabric.COTTON, Set.of(SPRING, SUMMER, AUTUMN), Formality.BUSINESS, ItemStatus.CLEAN),
+                    Fabric.COTTON, Set.of(SPRING, SUMMER, AUTUMN), Formality.BUSINESS, ItemStatus.CLEAN, Cut.SHIRT),
             new Item(new ItemId("navy-trousers"), "Navy trousers", ItemType.BOTTOM, Colour.NAVY, Pattern.PLAIN,
                     Fabric.WOOL, Set.of(AUTUMN, WINTER, SPRING), Formality.BUSINESS, ItemStatus.CLEAN),
             new Item(new ItemId("blue-jeans"), "Blue jeans", ItemType.BOTTOM, Colour.BLUE, Pattern.PLAIN,
                     Fabric.DENIM, Set.of(SPRING, SUMMER, AUTUMN, WINTER), Formality.CASUAL, ItemStatus.IN_WASH),
             new Item(new ItemId("striped-tee"), "Striped T-shirt", ItemType.TOP, Colour.WHITE, Pattern.STRIPED,
-                    Fabric.COTTON, Set.of(SUMMER), Formality.CASUAL, ItemStatus.CLEAN),
+                    Fabric.COTTON, Set.of(SUMMER), Formality.CASUAL, ItemStatus.CLEAN, Cut.TEE),
             new Item(new ItemId("beige-coat"), "Beige coat", ItemType.OUTERWEAR, Colour.BEIGE, Pattern.PLAIN,
                     Fabric.WOOL, Set.of(AUTUMN, WINTER), Formality.SMART_CASUAL, ItemStatus.IN_REPAIR),
             new Item(new ItemId("green-dress"), "Green dress", ItemType.DRESS, Colour.GREEN, Pattern.FLORAL,

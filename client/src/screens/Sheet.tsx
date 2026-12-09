@@ -10,7 +10,7 @@ import type { Item } from '../items.ts';
 import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
-import { GARMENT_KINDS } from '../ui/garments.ts';
+import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { PaperDoll } from '../ui/PaperDoll.tsx';
@@ -31,6 +31,16 @@ const SAMPLE: Pick<Item, 'name' | 'type' | 'colour' | 'status'>[] = [
   { name: 'Брюки', type: 'BOTTOM', colour: 'NAVY', status: 'IN_WASH' },
   { name: 'Платье', type: 'DRESS', colour: 'GREEN', status: 'ON_TRIP' },
   { name: 'Сумка', type: 'ACCESSORY', colour: 'YELLOW', status: 'IN_REPAIR' },
+];
+
+/** Striped drawings (pattern STRIPED, ADR-0005): light and dark cloth, a top of each cut, and shoes (not striped). */
+const STRIPED: [GarmentKind, string][] = [
+  ['tee', 'WHITE'],
+  ['tee', 'NAVY'],
+  ['shirt', 'BLUE'],
+  ['knit', 'RED'],
+  ['dress', 'YELLOW'],
+  ['shoes', 'WHITE'],
 ];
 
 /** Sizes of the sample drawings in points (drawing sizes, not tokens: DESIGN.md). */
@@ -133,6 +143,16 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
     ),
   },
   { name: 'PaperDoll', render: () => <PaperDoll height={DOLL} clothes={{ shirt: 'WHITE', trousers: 'NAVY' }} /> },
+  {
+    name: 'ClothingDrawing striped',
+    render: () => (
+      <View style={styles.row}>
+        {STRIPED.map(([kind, colour]) => (
+          <ClothingDrawing key={`${kind}-${colour}`} kind={kind} colour={colour} size={DRAWING} striped />
+        ))}
+      </View>
+    ),
+  },
 ];
 
 export function Sheet(_props: unknown) {

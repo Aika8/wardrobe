@@ -150,3 +150,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261209-13 ← issue#219#1 «Refuse collection names that are only invisible or control characters»
 - accepted: AUTO-20261209-14 ← docs/backlog/tech-debt/2026-12-09-WR-119-1.md#1 «Give CollectionBook a list of every collection's view»
 - accepted: AUTO-20261209-15 ← docs/backlog/tech-debt/2026-12-09-WR-119-2.md#1 «Make creating a collection atomic, so two concurrent creates cannot overwrite each other»
+- accepted: AUTO-20261209-16 ← docs/backlog/tech-debt/2026-12-09-AUTO-20261209-3-1.md#1 «Record a status change in the history in the same order the catalogue applied it»
+- accepted: AUTO-20261209-17 ← issue#222#1 «Collection names that differ only by a leading/trailing format character do not clash»
+- accepted: AUTO-20261209-18 ← docs/backlog/tech-debt/2026-12-09-AUTO-20261209-15-1.md#1 «Make renaming a collection atomic, so a concurrent create or rename cannot take the same name»

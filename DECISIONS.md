@@ -756,3 +756,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   filler) still pass. The fix ships without its test: the task's only test path is an existing, append-only file;
   the test comes as its own task in a new file (tech-debt note), as for AUTO-20261201-11. Not taken: a Unicode
   "printable" list (bigger rule, easy to get wrong). Undo: the two checks and `invisible` in `ItemCollection.checkedName`.
+- AUTO-20261209-3: how does the port get an atomic single-item step without breaking the test fakes that implement
+  `ItemCatalog`? `ItemCatalog.update(id, change)` is a default method doing plain `find` + `replace` (not atomic,
+  enough for one-thread fakes); `InMemoryItemCatalog` overrides it to run the whole step under its lock. A `change`
+  that returns another id is refused with `IllegalArgumentException`, item unchanged. Not taken: an abstract method
+  (every fake would need editing, and existing tests are protected); dropping `replace` (public port method other
+  callers use). The status history is still recorded after the catalogue step, outside the lock.
+  The edited item takes the cut stored at the moment of writing too (`current.cut().keptFor(type)` inside the step).
+- AUTO-20261209-15: creating a collection is atomic. `CollectionStore` got a default `insert` that throws
+  `DuplicateCollectionName` when the name key is taken (wins when both are) and returns `false` when only the id is;
+  `InMemoryCollectionStore` runs it under its lock. Not taken: an abstract method (the domain fake
+  `FakeCollectionStore` is a protected existing test file); a new exception for a taken id (the task's paths allow no
+  new file, and a boolean is enough for the one caller). `CollectionBook.create` retries with the refused id added
+  and, unlike `AddItem`, without a retry limit: each refused id was just inserted by another create, so the loop
+  always ends and a fixed limit would only turn heavy but valid contention into a 500.

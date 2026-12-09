@@ -20,6 +20,7 @@ import wardrobe.domain.collection.ItemCollection;
  *
  * <p>Safe for concurrent requests like {@link InMemoryItemCatalog}: one lock guards an insertion-ordered map, so the
  * seed order and then creation order are kept (a rename keeps the place) and {@link #all()} returns a snapshot.
+ * {@link #insert} checks and adds under that lock (the lock is reentrant, so the port's default runs inside it).
  *
  * <p>Not a component: {@code CollectionConfig} creates it.
  */
@@ -61,6 +62,14 @@ public class InMemoryCollectionStore implements CollectionStore {
     public void save(ItemCollection collection) {
         synchronized (lock) {
             collections.put(collection.id(), collection);
+        }
+    }
+
+    /** The name and id checks and the add happen under the one lock, so two concurrent creates cannot both pass. */
+    @Override
+    public boolean insert(ItemCollection collection) {
+        synchronized (lock) {
+            return CollectionStore.super.insert(collection);
         }
     }
 

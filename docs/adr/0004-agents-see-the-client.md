@@ -40,7 +40,9 @@ entry (two exceptions with reasons). Every entry carries `testID="sheet-<name>"`
 starts the server if needed (port `$LOOK_API_PORT`, default 8091), and saves every screen of `SCREENS` and every
 catalogue entry as a PNG in `client/.look/<label>/` (git-ignored). `npm run look -- diff <from> <to>` compares two sets
 pixel by pixel in the same headless Chrome (no new dependency; any channel change counts, no tolerance), writes
-red-on-faded diff pictures and `report.md` to `client/.look/_diff/<from>..<to>/`, and exits 1 when anything differs. An agent shoots `before` at the start of a UI task and `after` at the end, and
+red-on-faded diff pictures and `report.md` to `client/.look/_diff/<from>..<to>/`, and exits 1 when anything differs.
+Shots are repeatable: Chrome runs with software rasterisation and one colour profile, and each shot waits until two
+pictures in a row are identical (without that, two launches drew blurred shadows differently). An agent shoots `before` at the start of a UI task and `after` at the end, and
 lists every changed shot in its report as «вид проверяет Aika». No baseline is committed: fonts and anti-aliasing
 differ between machines, and a committed baseline would read as an approved look. When Aika approves a design,
 its pictures go to `docs/design/approved/` (hers only) and may become a baseline then.

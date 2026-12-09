@@ -57,7 +57,7 @@ of each scheduled task is one line — the file holds the rest, so changing a pr
 | User | `prompts/user.md` | daily 17:40 | PR adding `proposals/<date>-user.md` |
 | Intake | `.github/workflows/intake.yml` (code) | daily 21:55 | commit to `main`: QUEUE.md, intake-log.md |
 | Summary | `prompts/summary.md` | daily 01:35 | PR adding `summaries/<date>.md` (+ `proposals/<date>-summary.md`); un-parks what it decided |
-| Automerge | `.github/workflows/automerge.yml` (code) | after every CI run and every 3 hours at :43 | merges |
+| Automerge | `.github/workflows/automerge.yml` (code) | at the end of every CI run (`ci.yml` job `wake-automerge`), when `review:pass` is added (`automerge-wake.yml`), every 3 hours at :43 | merges |
 
 Every two hours, not hourly: three projects (learning-exchange, signal-bot, wardrobe) share one subscription limit
 and one pool of free Actions minutes; times are shifted from learning-exchange's so runs do not start together.
@@ -78,7 +78,8 @@ hour costs little.
    pass for runtime breakage), each by a different run. Task stage pass → label `review:task`; the deep stage that
    follows → label `review:pass`. Any fail → label `needs-fix` and the questions.
 5. Executor of a later hour answers `needs-fix` or a red CI: at most 2 fix rounds, then the PR gets `parked` and
-   waits for Aika. A pushed fix removes `review:task` and `review:pass` (automerge.yml), so both stages run again.
+   waits for Aika. After a pushed fix the review markers no longer cover the head, so the automerge sweep removes
+   `review:task` and `review:pass` and both stages run again.
 6. Automerge: PAUSE absent, branch and paths allowed, CI green on the head, branch up to date (if behind, it
    updates the branch; with no CI on the head it dispatches CI; a conflict → `needs-rebase`), and for a task:
    `review:pass` plus reviewer markers `dim=task verdict=pass` and `dim=deep verdict=pass`, both on `sha=<that very head>` (only GitHub's own update-branch merges

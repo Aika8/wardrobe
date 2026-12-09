@@ -5,6 +5,8 @@ info:
   description: |
     The wardrobe server (ADR-0002). Contract first: a change goes here before the code; the API tests in
     app/src/test/java/wardrobe/app/ (*ApiTest) check every response body against this file.
+    Items are archived, never deleted: version 1 has no DELETE of an item (`POST /items/{id}/archive`,
+    `POST /archive/{id}/restore`).
 paths:
   /items:
     get:
@@ -162,6 +164,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /items/{id}/archive:
+    post:
+      operationId: archiveItem
+      summary: Move one item to the archive
+      description: |
+        Items are archived, never deleted (version 1 has no DELETE of an item). The archived item leaves `GET /items`
+        and every other view of the catalogue, keeps its status, and is listed in `GET /archive` until restored.
+        Allowed in any status. An id that is not an active item (unknown, or already archived) is a 404 with code
+        `UNKNOWN_ITEM`. No request body.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The archived item, with the status it keeps
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No active item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /archive:
+    get:
+      operationId: listArchive
+      summary: The archived items, in the order they were archived
+      description: |
+        `/archive` and not `/items/archived`, so no item id can clash with a path word.
+      responses:
+        '200':
+          description: The archived items, oldest archiving first (empty when nothing is archived)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Item' }
+  /archive/{id}/restore:
+    post:
+      operationId: restoreItem
+      summary: Bring one archived item back
+      description: |
+        The item goes back to the end of `GET /items` with the status it had. An id that is not archived is a 404
+        with code `UNKNOWN_ITEM`. No request body.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The restored item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No archived item has this id
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /items/{id}/history:
     get:
       operationId: statusHistory

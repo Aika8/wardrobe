@@ -703,6 +703,15 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
   `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the
   id rule). Undo: empty `Slugs.RESERVED`. `ReservedIdsContractTest` keeps `RESERVED` in step with `api/openapi.yaml`.
+- **AUTO-20261207-8, an error answer to a request whose `Accept` excludes JSON.** Every error body is written as
+  `application/json` whatever `Accept` says, and keeps its 4xx status: one `HandlerExceptionResolver`
+  (`ApiErrors.JsonErrors`, first in order) presets the response's content type before the `@ExceptionHandler`
+  methods run, so Spring skips negotiating against `Accept` (which failed with "Failure in @ExceptionHandler" and a
+  500). Covers every `*Errors` advice and Spring's own 4xx (unknown path, bad parameter type), which now carry the
+  `Error` body instead of an empty one. Not taken: answering 406 (hides the real error from the client), or a
+  `HttpMediaTypeNotAcceptableException` handler (an exception thrown inside an `@ExceptionHandler` is not
+  handled again). A 406 for a successful answer the client does not accept is left as it was. `Error` schema
+  unchanged.
 - **WR-115, `POST /cards/parse` details.** `Doubt.raw` is the domain's string as is: `""` for `MISSING` (the domain
   never gives null; the contract allows null as the task asks). The 10 000-character limit counts code points, as
   JSON Schema's `maxLength` does, so the server and the contract agree on emoji. An empty `answer` is valid (every

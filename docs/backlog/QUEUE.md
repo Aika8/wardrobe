@@ -5334,3 +5334,27 @@ in `docs/cards.md`.
 Do it in one place, where a key's value is taken before the reader is applied (`CardParser.field`), keeping the raw
 value of a doubt as written. For `seasons`, strip the whole value once (`spring, summer.`), not each part. New test
 file only; run `make test`.
+
+### AUTO-20261209-1 — Test that a 2xx body that fails to read becomes ApiError NETWORK
+- status: todo
+- size: S
+- paths: `client/test/api-http-body.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/api-http-body.test.mjs && npx tsc --noEmit`
+- expect: green; the new file has a test where the fake fetch returns a 200 `Response` whose body stream errors (`new ReadableStream({ start(c) { c.error(new Error('drop')) } })`) and expects `ApiError` status 0, code `NETWORK`, and a test that a read 200 body that is not JSON stays `BAD_JSON`; `grep -c 'issue #155' DECISIONS.md` prints at least 1
+- source: docs/backlog/proposals/2026-12-02-summary.md#1
+- added: 2026-12-09
+- depends: AUTO-20261201-11
+
+Why: issue #155 — AUTO-20261201-11 was parked because its test could live neither in the existing append-only `client/test/api-http.test.mjs` nor in a new file outside its `paths`; the fix goes in without the test, so the test needs its own task
+
+Decision (without Aika): the fix of AUTO-20261201-11 is merged without its test, and the test comes in this task as
+a new file; not taken: widening that task's `paths` (`QUEUE.md` is protected), appending to an existing test file
+(`check-paths` rules are Aika's), taking the branch by hand; undo: delete the test file and the bullet.
+
+Read `client/src/api/http.ts` (`request`, `ApiError`) and `client/test/api-http.test.mjs` (how fetch is faked) first.
+The branch `claude/auto-20261201-11` already holds a ready version of this test in
+`client/test/api-http-body.test.mjs` (`git show origin/claude/auto-20261201-11:client/test/api-http-body.test.mjs`):
+take it, check it against `main`, and keep it to the two cases in `expect`. Do not change `http.ts` or the existing
+test file. Add one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`: "AUTO-20261201-11's test came as
+a separate task (issue #155): the fix was merged without it because its only test path was an existing,
+append-only file". Change nothing else.

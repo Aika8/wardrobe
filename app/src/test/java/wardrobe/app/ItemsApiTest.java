@@ -58,6 +58,10 @@ class ItemsApiTest {
         JsonNode jeans = find(array, "blue-jeans");
         assertEquals("IN_WASH", jeans.get("status").asString());
         assertEquals("[\"WINTER\",\"SPRING\",\"SUMMER\",\"AUTUMN\"]", json.writeValueAsString(jeans.get("seasons")));
+        // ADR-0005: the seed gives the tops a cut; an item nobody gave a cut answers UNKNOWN.
+        assertEquals("TEE", find(array, "striped-tee").get("cut").asString());
+        assertEquals("SHIRT", find(array, "white-shirt").get("cut").asString());
+        assertEquals("UNKNOWN", jeans.get("cut").asString());
     }
 
     static JsonNode find(JsonNode array, String id) {

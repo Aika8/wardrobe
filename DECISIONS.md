@@ -731,3 +731,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-118: a blank id on `POST /items/{id}/archive` and `POST /archive/{id}/restore` (`%20`) is a 400 `BAD_REQUEST`,
   as on `GET /items/{id}` and `PUT /items/{id}/status`, and the contract lists that 400. Not taken: 404 `UNKNOWN_ITEM`
   (the other id paths already answer 400). Undo: `ArchiveController.itemId`.
+- **ADR-0005, the item's cut: small choices.** Sample cuts: only the tops whose cut is plain from what they are
+  (three shirts, three T-shirts, the jumper, the knit sweater and the cardigan); blouses, the hoodie, the camisole and
+  the sport tops stay `UNKNOWN` and are drawn as before (the shirt). The client reads a missing `cut` as `UNKNOWN`, as
+  it reads a missing `next`. `cut` is not in `required` of the contract, like `wearable`. Russian words for the
+  cut (`CUT_LABEL`) exist for the label test; no screen shows them yet. Stripes (pattern `STRIPED`): horizontal,
+  8 units apart, 3.2 wide in the 100-unit box, clipped to the garment's cloth outline (its first shape), drawn
+  under the script's shading and seams at 55 % opacity; ink on light cloth (relative luminance above one half), card
+  on dark. The shoes start with a transformed group and stay unstriped. Not taken: stripes inside `garments.py`
+  (Aika's script; a pattern is not a cut of the garment), stripes for the doll (it draws a template shirt). Undo:
+  `withStripes` and `CUT_GARMENT` in `client/src/ui/garments.ts`.

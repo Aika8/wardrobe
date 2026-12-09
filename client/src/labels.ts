@@ -83,7 +83,6 @@ export const FORMALITY_HINT: Partial<Record<Formality, string>> = {
   SMART_CASUAL: 'аккуратно, но не строго: между повседневным и деловым',
 };
 
-/** Every table, keyed by the name of the `Item` property whose values it labels. */
 export const CUT_LABEL: Record<Cut, string> = {
   TEE: 'футболка',
   SHIRT: 'рубашка',
@@ -91,6 +90,7 @@ export const CUT_LABEL: Record<Cut, string> = {
   UNKNOWN: 'крой не указан',
 };
 
+/** Every table, keyed by the name of the `Item` property whose values it labels. */
 export const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   type: TYPE_LABEL,
   colour: COLOUR_LABEL,

@@ -21,5 +21,7 @@ Nothing else moved: «White shirt» has the cut `SHIRT` and looks as before; eve
 
 ## For Aika to decide
 - Whether the stripes are right: their width, spacing, colour and transparency.
+- Only the cloth itself is striped. Separate pieces drawn over it in the item's colour stay plain: the shirt's
+  collar, the bag's flap, the scarf's second tail.
 - The cut is only set in the sample data. Setting it in the add and edit forms and in the model card is listed in
   ADR-0005 as later.

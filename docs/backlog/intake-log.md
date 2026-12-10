@@ -167,3 +167,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-analyst.md#3 «Test that no domain exception reaches the client as a 500»
 - accepted: AUTO-20261210-10 ← docs/backlog/proposals/2026-12-10-analyst.md#4 «POST /items refuses a key the NewItem card does not declare»
 - accepted: AUTO-20261210-11 ← docs/backlog/proposals/2026-12-10-analyst.md#5 «Collect the answers the server sends that the contract does not list, in one report for Aika»
+- accepted: AUTO-20261210-12 ← docs/backlog/proposals/2026-12-10-user.md#1 «Say an archived item is in the archive, not that it does not exist»
+- accepted: AUTO-20261210-13 ← docs/backlog/proposals/2026-12-10-user.md#2 «Say a restored id is already in the wardrobe, not that it does not exist»
+- accepted: AUTO-20261210-14 ← docs/backlog/proposals/2026-12-10-user.md#3 «Name the existing collection by its own name when a new name is taken»
+- accepted: AUTO-20261210-15 ← docs/backlog/proposals/2026-12-10-user.md#4 «Refuse an item name longer than 80 characters»

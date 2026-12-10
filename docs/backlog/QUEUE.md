@@ -5875,3 +5875,96 @@ Read `DECISIONS.md` (section `## Backlog run (December 2026)`) and `docs/backlog
 unchanged», «not yet listed» or «protected path» about `api/openapi.yaml`, and check each against the controller and
 the contract. One bullet per gap, in path order of the contract, plus a first line saying the file is for Aika and is
 appended to by later tasks that leave a contract gap. Change no code.
+
+### AUTO-20261210-12 — Say an archived item is in the archive, not that it does not exist
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/ArchivedItemMessageApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ArchivedItemMessageApiTest'`
+- expect: green; after `POST /items/office-white-cotton-shirt/archive`, a second archive, `PUT /items/office-white-cotton-shirt/status`, `GET /items/office-white-cotton-shirt`, `GET /items/office-white-cotton-shirt/matches` and `POST /wear` with that id each answer 404 `UNKNOWN_ITEM` whose message is `item office-white-cotton-shirt is in the archive; restore it first`; `GET /items/no-such-thing` still answers `no item with id no-such-thing`; every existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-10-user.md#1
+- added: 2026-12-10
+- priority: bug
+
+Why: `ApiErrors.java:51-55` answers every `UnknownItem` with «no item with id …», so tapping archive twice on the white shirt (or changing its status from a stale screen) says the shirt does not exist; the client shows it under «Такой вещи нет» (`client/src/errors.ts`). The catalogue knows the id is archived (`ItemCatalog.archived()`).
+
+Decision (without Aika): keep 404 `UNKNOWN_ITEM` and change only the message for an id that is in the archive to
+`item <id> is in the archive; restore it first`; not taken: a new error code or a 409 (the contract's enum and the
+client's titles would have to change); undo: remove the archive check in `ApiErrors.unknownItem`. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `ApiErrors.java` (the `UnknownItem` handler), `ItemCatalog.java` (`archived()`), `ArchiveApiTest.java` (how
+the sample catalogue is reached in an API test). Give `ApiErrors` the `ItemCatalog` bean through its constructor
+(it is a `@RestControllerAdvice`; check no other advice or test constructs it by hand). In `unknownItem`, when
+`catalog.archived()` holds an item with `e.id()`, use the archive message; otherwise the message stays as it is.
+Do not change `UnknownItem`, the domain, the contract or any existing test. The new test archives in its own
+Spring context (`@DirtiesContext` or a fresh context) so other tests keep the seed.
+
+### AUTO-20261210-13 — Say a restored id is already in the wardrobe, not that it does not exist
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ArchiveController.java`, `app/src/test/java/wardrobe/app/RestoreActiveItemApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.RestoreActiveItemApiTest'`
+- expect: green; `POST /archive/office-blue-cotton-shirt/restore` on the seed (the shirt is not archived) answers 404 `UNKNOWN_ITEM` with message `item office-blue-cotton-shirt is not in the archive; it is in the wardrobe`; `POST /archive/no-such-thing/restore` still answers `no item with id no-such-thing`; a restore of an archived item still answers 200; every existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-10-user.md#2
+- added: 2026-12-10
+
+Why: `POST /archive/{id}/restore` for a shirt that hangs in the wardrobe (a second tap, a stale archive screen) answers «no item with id office-blue-cotton-shirt» — while `GET /items` lists it. `ArchiveController.restore` passes the domain's `UnknownItem` through to the generic message.
+
+Decision (without Aika): keep 404 `UNKNOWN_ITEM`; when the id is an active item (`catalog.find(id)` present), answer
+the message `item <id> is not in the archive; it is in the wardrobe`; not taken: answering 200 with the item (it
+hides that the screen was stale); undo: remove the check in `ArchiveController.restore`. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `ArchiveController.restore`, catch the `UnknownItem` from `catalog.restore`, and if `catalog.find(id)` is
+present answer the 404 with the new message (an `ErrorView` with `ErrorView.UNKNOWN_ITEM` through a small exception
+handled in this controller, or a `ResponseEntity`); otherwise rethrow. If the first proposal of this file is
+already merged, its archive check in `ApiErrors` stays as it is. Do not change the domain, the contract or any
+existing test.
+
+### AUTO-20261210-14 — Name the existing collection by its own name when a new name is taken
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/DuplicateCollectionName.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `domain/src/test/java/wardrobe/domain/collection/DuplicateNameMessageTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.*' && ./gradlew :app:test --tests 'wardrobe.app.Collection*'`
+- expect: green; with the seed collection «Выходные», creating «выходные» throws `DuplicateCollectionName` whose message is `another collection is already called "Выходные"`; renaming «Лето» to «ОФИС» gives `another collection is already called "Офис"`; `name()` is still the name asked for and `holder()` still the holder's id; every existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-10-user.md#3
+- added: 2026-12-10
+
+Why: `POST /collections {"name":"выходные"}` answers `collection vykhodnye is already called "выходные"` (`DuplicateCollectionName.java:9`): a slug the person never typed, and the person's own spelling given as the other collection's name. `CollectionsController.duplicateName` sends `e.getMessage()` as is.
+
+Decision (without Aika): the message names the existing collection by its stored name, `another collection is
+already called "<holder's name>"`; not taken: the slug, the spelling asked for; undo: the message in
+`DuplicateCollectionName`. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Add a third constructor argument, the holder's name (`String holderName`, with an accessor), and build the message
+from it. Pass `other.name()` at both throws in `CollectionStore` (`insert` and `rename`), and wherever
+`InMemoryCollectionStore` throws it (it may only call the defaults; check). No test constructs the exception today
+(`grep -rn "new DuplicateCollectionName" */src/test`); if one does by the time you run, keep a two-argument
+constructor that uses the asked name. The new test uses `FakeCollectionStore` or `CollectionBook` as
+`CollectionBookTest` does.
+
+### AUTO-20261210-15 — Refuse an item name longer than 80 characters
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/ConfirmCard.java`, `app/src/main/java/wardrobe/app/web/AddItemController.java`, `domain/src/test/java/wardrobe/domain/card/ConfirmCardNameTest.java`, `app/src/test/java/wardrobe/app/AddItemNameApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*' && ./gradlew :app:test --tests 'wardrobe.app.AddItem*'`
+- expect: green; `ConfirmCard.MAX_NAME` is 80; a name of 80 code points (Cyrillic) is confirmed; 81 code points, or a name containing a newline or a tab inside it, is refused with `IllegalArgumentException` naming `name`; `POST /items` with a 500-letter name answers 400 `BAD_REQUEST` with `fields: ["name"]` and adds nothing (`GET /items` length unchanged); a complete card with a normal name still answers 201; every existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-10-user.md#4
+- added: 2026-12-10
+
+Why: `POST /items` took a name of 500 letters (`"aaaa…"`) and answered 201; collections stop at 40 (`ItemCollection` `MAX_NAME`), items have no bound (`ConfirmCard.java` checks only that the name is not blank). One paste of a whole model answer into the name field becomes the item's name in every list, outfit and collection.
+
+Decision (without Aika): an item name has 1–80 code points after trimming and no control characters
+(`Character.isISOControl`), checked in `ConfirmCard` so add and edit share it; a breach is 400 `BAD_REQUEST` with
+`fields: ["name"]`; not taken: 40 as for collections (real names run longer), cutting the name to fit (a guess,
+intent 01 invariant 5); undo: remove the check in `ConfirmCard.confirm`. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, and note that the contract's `NewItem.name` `maxLength: 80` is left to a run
+allowed to edit `api/openapi.yaml`.
+
+Read `ConfirmCard.java`, `EditCard.java` (it goes through `ConfirmCard`), `AddItemController.java` (its
+`BadValues` and handlers) and `ItemCollection.checkedName` (the collection rule, for the code-point count). Check
+the name after the existing unknown-field check (an incomplete card still answers `INCOMPLETE_CARD` first). Map the
+refusal in `AddItemController` to 400 `BAD_REQUEST` with `fields: ["name"]` and a message `name: an item name has
+1–80 characters and no line breaks`. Seed names are all shorter; do not change them, the contract or any existing
+test.

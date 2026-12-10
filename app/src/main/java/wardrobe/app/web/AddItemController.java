@@ -1,9 +1,11 @@
 package wardrobe.app.web;
 
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -31,7 +33,8 @@ import wardrobe.domain.card.IncompleteCard;
  * schema {@code NewItem}). The body becomes {@link Corrections} over {@link CardDraft#unknown()} and goes to
  * {@link AddItem}; what makes a card complete is decided only by the domain's {@code ConfirmCard}, and its
  * {@link IncompleteCard} becomes a 400 {@code INCOMPLETE_CARD} naming the keys. A value that is not one of its enum's
- * names is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not read as unknown.
+ * names is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not read as unknown. A key the schema does not
+ * declare ({@code additionalProperties: false}) is a 400 {@code BAD_REQUEST} naming it; it is never silently dropped.
  */
 @RestController
 public class AddItemController {
@@ -44,12 +47,18 @@ public class AddItemController {
         this.addItem = addItem;
     }
 
-    /** Request body, schema {@code NewItem}: every field optional, enums as their names. */
+    /**
+     * Request body, schema {@code NewItem}: every field optional, enums as their names. {@code others} holds every key
+     * the schema does not declare (Jackson 3 ignores unknown keys by default), so the card can be refused for them.
+     */
     public record NewItem(String name, String type, String colour, String pattern, String fabric,
-            List<String> seasons, String formality) {}
+            List<String> seasons, String formality, @JsonAnySetter Map<String, Object> others) {}
 
     @PostMapping("/items")
     public ResponseEntity<ItemView> add(@RequestBody NewItem body) {
+        if (body.others() != null && !body.others().isEmpty()) {
+            throw new UnknownKeys(List.copyOf(body.others().keySet()));
+        }
         Item item = addItem.add(CardDraft.unknown(), corrections(body));
         return ResponseEntity.created(URI.create("/items/" + item.id().value())).body(ItemView.of(item));
     }
@@ -100,6 +109,12 @@ public class AddItemController {
         return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), e.keys);
     }
 
+    @ExceptionHandler(UnknownKeys.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorView unknownKeys(UnknownKeys e) {
+        return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), e.keys);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorView unreadable(HttpMessageNotReadableException e) {
@@ -115,6 +130,17 @@ public class AddItemController {
             super("not one of its names (exact upper-case names, as in GET /items): "
                     + String.join(", ", keys));
             this.keys = List.copyOf(keys);
+        }
+    }
+
+    /** Keys the {@code NewItem} schema does not declare. */
+    static final class UnknownKeys extends RuntimeException {
+        final List<String> keys;
+
+        UnknownKeys(List<String> keys) {
+            super(String.join(", ", keys) + ": not a key of the card (name, type, colour, pattern, fabric, seasons,"
+                    + " formality)");
+            this.keys = keys;
         }
     }
 }

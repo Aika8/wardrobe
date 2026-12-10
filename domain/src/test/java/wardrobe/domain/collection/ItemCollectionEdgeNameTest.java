@@ -9,9 +9,9 @@ import wardrobe.domain.ItemStatus;
 
 /** Names that differ only by invisible characters at the edges are the same name. */
 class ItemCollectionEdgeNameTest {
-    private static final String ZWSP = "​";
-    private static final String BOM = "﻿";
-    private static final String ZWJ = "‍";
+    private static final String ZWSP = "\u200B";
+    private static final String BOM = "\uFEFF";
+    private static final String ZWJ = "\u200D";
 
     @Test
     void leadingAndTrailingFormatCharactersAreTrimmed() {
@@ -51,5 +51,18 @@ class ItemCollectionEdgeNameTest {
         book.create("Офис");
         assertThrows(DuplicateCollectionName.class, () -> book.create("Офис" + ZWSP));
         assertThrows(DuplicateCollectionName.class, () -> book.create(ZWSP + "Офис"));
+    }
+
+    @Test
+    void controlCharactersAreStillRefusedAfterTrimming() {
+        assertThrows(IllegalArgumentException.class, () -> ItemCollection.checkedName(ZWSP + "Оф\u0007ис" + ZWSP));
+        assertThrows(IllegalArgumentException.class, () -> ItemCollection.checkedName(ZWSP + "\u0000" + ZWSP));
+    }
+
+    @Test
+    void aNameWithNoVisibleCharacterInsideIsStillRefused() {
+        assertThrows(
+                IllegalArgumentException.class, () -> ItemCollection.checkedName("\u00A0" + ZWSP + "\u3000"));
+        assertThrows(IllegalArgumentException.class, () -> ItemCollection.checkedName("\u2028\u2029"));
     }
 }

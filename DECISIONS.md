@@ -815,3 +815,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
   them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
   `ArchiveController`.
+- WR-124: how strictly the client reads a collection. It refuses what the contract cannot send (`count` not a whole
+  number from 0 up, `preview` longer than 4 or longer than `count`, a blank `id` or `name`), but does not check the
+  name's 1–40 length: that is the server's name rule (`ItemCollection.checkedName`) and one rule lives in one place.
+  A `preview` shorter than `min(count, 4)` is accepted and drawn as it is (the count text is still the server's).
+  Not taken: also checking `preview.length == min(count, 4)` (would blank the whole list over a cosmetic gap).
+  Undo: one line each in `parseCollectionSummary` (`client/src/collections.ts`).

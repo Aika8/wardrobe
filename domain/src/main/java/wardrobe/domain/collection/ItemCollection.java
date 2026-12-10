@@ -38,7 +38,7 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     /**
      * {@code name} trimmed of whitespace and of format characters ({@link Character#FORMAT}, such as a zero-width
      * space) at both ends, so names that look the same are the same; format characters inside the name (a ZWJ in an
-     * emoji sequence) stay. Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
+     * emoji sequence, the tags of a subdivision flag) stay. Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
      * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
@@ -57,8 +57,14 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
         return trimmed;
     }
 
+    /** Emoji tag characters (U+E0020–U+E007F): FORMAT, but part of a visible flag such as England's, so kept. */
+    private static boolean emojiTag(int codePoint) {
+        return codePoint >= 0xE0020 && codePoint <= 0xE007F;
+    }
+
     private static boolean trimmable(int codePoint) {
-        return Character.isWhitespace(codePoint) || Character.getType(codePoint) == Character.FORMAT;
+        return Character.isWhitespace(codePoint)
+                || (Character.getType(codePoint) == Character.FORMAT && !emojiTag(codePoint));
     }
 
     private static String trim(String name) {

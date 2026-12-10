@@ -1,6 +1,7 @@
 package wardrobe.domain.collection;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static wardrobe.domain.collection.CollectionCatalog.item;
 
@@ -64,5 +65,28 @@ class ItemCollectionEdgeNameTest {
         assertThrows(
                 IllegalArgumentException.class, () -> ItemCollection.checkedName("\u00A0" + ZWSP + "\u3000"));
         assertThrows(IllegalArgumentException.class, () -> ItemCollection.checkedName("\u2028\u2029"));
+    }
+
+    /** A subdivision flag: black flag, the tag letters of {@code code}, cancel tag. */
+    private static String flag(String code) {
+        var flag = new StringBuilder(Character.toString(0x1F3F4));
+        code.codePoints().forEach(c -> flag.appendCodePoint(0xE0000 + c));
+        return flag.appendCodePoint(0xE007F).toString();
+    }
+
+    @Test
+    void aSubdivisionFlagAtTheEdgeKeepsItsTags() {
+        String england = flag("gbeng");
+        String scotland = flag("gbsct");
+        assertEquals("Англия " + england, ItemCollection.checkedName("Англия " + england));
+        assertEquals(england + " Англия", ItemCollection.checkedName(ZWSP + england + " Англия"));
+        assertNotEquals(ItemCollection.nameKey("Поездка " + england), ItemCollection.nameKey("Поездка " + scotland));
+    }
+
+    @Test
+    void englandAndScotlandFlagNamesDoNotClash() {
+        var book = new CollectionBook(new FakeCollectionStore(), new CollectionCatalog(item("shirt", ItemStatus.CLEAN)));
+        book.create("Поездка " + flag("gbeng"));
+        book.create("Поездка " + flag("gbsct"));
     }
 }

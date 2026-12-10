@@ -5740,3 +5740,19 @@ Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` — `
 
 Give the store an update step that applies a change to the stored collection under its lock (default method on the
 port, as `insert` and `rename`), and let `addItem`/`removeItem` use it.
+
+### AUTO-20261210-5 — Keep a deleted collection deleted when an add or remove of an item races the delete
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `app/src/test/java/wardrobe/app/catalog/CollectionItemsConcurrencyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionItemsConcurrencyTest'`
+- expect: green; many threads adding/removing items of one collection while another thread deletes it: after the delete returns, the collection is never found again; the test failed before the fix
+- source: issue#229#1
+- added: 2026-12-10
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` (`addItem`, `removeItem`) — they `find` the collection, then `store.save` the changed copy outside the store lock; `InMemoryCollectionStore.save` is a `put`, so a `DELETE /collections/{id}` (WR-120, 204) landing between the find and the save is undone and the collection comes back. Found by WR-120, reviewer, 2026-12-10
+
+Same root as AUTO-20261210-4 (lost adds): do both with one store step that changes the stored collection under the
+lock and does nothing (returns empty → `UnknownCollection`) when it is no longer there. If AUTO-20261210-4 is done
+that way, this is only the extra test case.

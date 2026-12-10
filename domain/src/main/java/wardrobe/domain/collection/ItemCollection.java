@@ -35,14 +35,31 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
         return new ItemCollection(id, name, List.of());
     }
 
-    /** {@code name} trimmed; throws {@link IllegalArgumentException} when it is blank or too long. */
+    /**
+     * {@code name} trimmed; throws {@link IllegalArgumentException} when it is blank or too long, contains a control
+     * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
+     * controls): such a name would show as an empty-looking title that cannot be told apart.
+     */
     public static String checkedName(String name) {
         String trimmed = name == null ? "" : name.strip();
         int length = trimmed.codePointCount(0, trimmed.length());
         if (length < 1 || length > MAX_NAME) {
             throw new IllegalArgumentException("a collection name has 1–" + MAX_NAME + " characters");
         }
+        if (trimmed.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("a collection name has no control characters");
+        }
+        if (trimmed.codePoints().allMatch(ItemCollection::invisible)) {
+            throw new IllegalArgumentException("a collection name has at least one visible character");
+        }
         return trimmed;
+    }
+
+    private static boolean invisible(int codePoint) {
+        return Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint)
+                || Character.getType(codePoint) == Character.FORMAT
+                || Character.isISOControl(codePoint);
     }
 
     /** The key two names are compared by: they clash when their keys are equal (case is ignored). */

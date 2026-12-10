@@ -5725,3 +5725,18 @@ and `domain/src/main/java/wardrobe/domain/DuplicateItem.java`. Add one `@Excepti
 `DuplicateItemApiTest` (real HTTP) replacing the catalogue bean with a stub whose `add` always throws `DuplicateItem`
 (a `@TestConfiguration` with `@Primary`, or `@MockitoBean` if the project already uses it), posting a valid card as the
 WR-116 tests do, and validating the body against `Error`. Do not change existing tests, the domain or the contract.
+
+### AUTO-20261210-4 — Make adding and removing an item of a collection atomic, so two concurrent changes cannot lose one
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/main/java/wardrobe/domain/collection/CollectionStore.java`, `app/src/main/java/wardrobe/app/catalog/InMemoryCollectionStore.java`, `app/src/test/java/wardrobe/app/catalog/CollectionItemsConcurrencyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionItemsConcurrencyTest'`
+- expect: green; two threads adding different items to one collection at once (and an add racing a rename) keep every added item and the new name; the test failed before the fix
+- source: docs/backlog/tech-debt/2026-12-10-AUTO-20261209-18-1.md#1
+- added: 2026-12-10
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` — `addItem` and `removeItem` read the collection, change it and `save` the whole of it outside the store's lock; two concurrent adds each write back the items they read, so one item is lost (an add racing a rename can also undo the rename). Found by AUTO-20261209-18, executor, 2026-12-10
+
+Give the store an update step that applies a change to the stored collection under its lock (default method on the
+port, as `insert` and `rename`), and let `addItem`/`removeItem` use it.

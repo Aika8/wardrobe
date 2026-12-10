@@ -805,3 +805,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   undecodable one, so it keeps the percent-encoding 400 of `ApiErrors` with no `fields` (`Error.fields` items have
   `minLength: 1`). Undo: drop the `isEmpty()` check in `SingleQueryValues.firstRepeated`.
 - AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change
+- AUTO-20261210-2: an archived item (the answer of `POST /items/{id}/archive` and every element of `GET /archive`) is
+  sent with `wearable: false` and `next: []`, its `status` kept; `api/openapi.yaml` is not changed (its descriptions of
+  `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
+  them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
+  `ArchiveController`.

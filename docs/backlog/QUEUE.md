@@ -5756,3 +5756,19 @@ Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` (`add
 Same root as AUTO-20261210-4 (lost adds): do both with one store step that changes the stored collection under the
 lock and does nothing (returns empty → `UnknownCollection`) when it is no longer there. If AUTO-20261210-4 is done
 that way, this is only the extra test case.
+
+### AUTO-20261210-6 — Test that a deleted collection stays deleted while items are added and removed
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/catalog/CollectionDeleteRaceTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.catalog.CollectionDeleteRaceTest'`
+- expect: green; several threads adding and removing items of the seed collection «Лето» while another thread deletes it, many rounds on a fresh `InMemoryCollectionStore`: after `delete` returns, `find` never sees the collection again, and every add/remove either succeeds before the delete or throws `UnknownCollection`
+- source: docs/backlog/tech-debt/2026-12-10-AUTO-20261210-5-1.md#1
+- added: 2026-12-10
+
+Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` (`addItem`, `removeItem`) — the fix (one locked `CollectionStore.update` step, AUTO-20261210-4) has no test for the delete race; AUTO-20261210-5 could not add it because its only test path is an existing, append-only file; found by AUTO-20261210-5, executor, 2026-12-10
+
+A new test file only; change no production code. Use the shape of `CollectionItemsConcurrencyTest` (a fixed pool,
+a `CountDownLatch` start, 500 rounds). The deleting thread, after `book.delete(id)` returns, checks
+`store.find(id).isEmpty()` repeatedly while the other threads still run. Checked by hand: such a test fails when
+`InMemoryCollectionStore.update` does find, change and save outside the lock.

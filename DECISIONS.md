@@ -837,3 +837,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - **WR-128, the screenshot**: `npm run screenshot -- WR-128 --route '/#/sheet'` shoots only the first screen of the
   catalogue, where the new entry (last in `SHEET`) is not seen; `WR-128.png` is the catalogue entry's own shot from
   `npm run look -- shoot after` instead. Undo: rerun the screenshot command.
+- WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
+  a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
+  sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
+  sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
+  `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.

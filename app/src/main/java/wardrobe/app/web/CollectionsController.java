@@ -19,6 +19,7 @@ import wardrobe.domain.collection.CollectionBook;
 import wardrobe.domain.collection.CollectionId;
 import wardrobe.domain.collection.CollectionStore;
 import wardrobe.domain.collection.DuplicateCollectionName;
+import wardrobe.domain.collection.ItemCollection;
 import wardrobe.domain.collection.UnknownCollection;
 
 /**
@@ -26,7 +27,9 @@ import wardrobe.domain.collection.UnknownCollection;
  * (contract: {@code api/openapi.yaml}, {@code /collections}, {@code /collections/{id}},
  * {@code /collections/{id}/items/{itemId}}). Every rule — what a valid or a taken name is, the id, which items
  * count — is {@link CollectionBook}'s (WR-107); this class only maps. The store is read only for the ids and their
- * order of the list, since the book has no list of its own; each entry is then the book's {@code view}.
+ * order of the list, since the book has no list of its own; each entry is then the book's {@code view}. A change
+ * (rename, add, remove) is answered from the collection the book returned, not from a second read of the store, so
+ * a delete racing in between does not turn an applied change into a 404.
  *
  * <p>Its errors are mapped here, not in the shared {@link ApiErrors}: a taken name → 409 {@code DUPLICATE_NAME}, an
  * unknown id → 404 {@code UNKNOWN_COLLECTION}, a name the book refuses or a body that is not JSON → 400
@@ -83,12 +86,13 @@ public class CollectionsController {
         if (body.name() == null) {
             throw new BadValue("name", "name: the body must give the collection's name as a string");
         }
+        ItemCollection renamed;
         try {
-            book.rename(collection, body.name());
+            renamed = book.rename(collection, body.name());
         } catch (IllegalArgumentException e) {
             throw new BadValue("name", "name: " + e.getMessage());
         }
-        return CollectionView.of(book.view(collection));
+        return CollectionView.of(book.view(renamed));
     }
 
     @DeleteMapping("/collections/{id}")
@@ -100,15 +104,13 @@ public class CollectionsController {
     @PutMapping("/collections/{id}/items/{itemId}")
     public CollectionView addItem(@PathVariable String id, @PathVariable String itemId) {
         var collection = collectionId(id);
-        book.addItem(collection, itemId(itemId));
-        return CollectionView.of(book.view(collection));
+        return CollectionView.of(book.view(book.addItem(collection, itemId(itemId))));
     }
 
     @DeleteMapping("/collections/{id}/items/{itemId}")
     public CollectionView removeItem(@PathVariable String id, @PathVariable String itemId) {
         var collection = collectionId(id);
-        book.removeItem(collection, itemId(itemId));
-        return CollectionView.of(book.view(collection));
+        return CollectionView.of(book.view(book.removeItem(collection, itemId(itemId))));
     }
 
     private static CollectionId collectionId(String id) {

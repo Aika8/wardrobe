@@ -82,7 +82,16 @@ public final class CollectionBook {
 
     /** The collection with its items from the catalogue, skipping ids the catalogue no longer has. */
     public CollectionView view(CollectionId id) {
-        var collection = get(id);
+        return view(get(id));
+    }
+
+    /**
+     * This collection — e.g. the one a change returned — with its items from the catalogue, skipping ids the
+     * catalogue no longer has. It does not read the store again, so a collection deleted after the change is still
+     * shown as the change left it.
+     */
+    public CollectionView view(ItemCollection collection) {
+        Objects.requireNonNull(collection, "collection");
         var items = collection.items().stream()
                 .map(catalog::find)
                 .flatMap(Optional::stream)

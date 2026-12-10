@@ -764,3 +764,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   new file, and a boolean is enough for the one caller). `CollectionBook.create` retries with the refused id added
   and, unlike `AddItem`, without a retry limit: each refused id was just inserted by another create, so the loop
   always ends and a fixed limit would only turn heavy but valid contention into a 500.
+- WR-121: on `POST /items` a value that is not an exact enum name (`SHIRT`, `summer`) is a 400 `BAD_REQUEST` whose
+  `fields` names the keys, checked before completeness; absent, null, blank, empty seasons or `UNKNOWN` count as unknown
+  and go to `INCOMPLETE_CARD`. Not taken: reading a wrong word as unknown (it would hide a client bug behind
+  `INCOMPLETE_CARD`), or lower-case names (every other path takes exact names only). Undo: `AddItemController.word`.
+- WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
+  `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
+  `AddItemController.unreadable`.

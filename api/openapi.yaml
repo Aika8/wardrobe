@@ -75,6 +75,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    post:
+      operationId: addItem
+      summary: Add an item from a card the person confirmed
+      description: |
+        The body is the card as the person confirmed or typed it, usually a draft from `POST /cards/parse` with
+        corrections. Every field is optional in the schema: what makes a card complete is decided by the server
+        (domain `ConfirmCard`), not by this schema. A field absent, null, blank, empty or `UNKNOWN` counts as unknown;
+        a card with an unknown field is not added (intent 01, invariant 5) and the answer is a 400 with code
+        `INCOMPLETE_CARD` whose `fields` lists those keys in the key order of `docs/cards.md`. A complete card becomes
+        a new item in status CLEAN with a fresh readable id from its name, at the end of `GET /items`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewItem' }
+      responses:
+        '201':
+          description: The added item
+          headers:
+            Location:
+              description: The new item's path, `/items/{id}`
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400':
+          description: |
+            The body is missing or not JSON (code BAD_REQUEST); a value is not one of its names (code BAD_REQUEST,
+            `fields` names the keys); or the card is incomplete (code INCOMPLETE_CARD, `fields` lists the unknown keys).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /items/orphans:
     get:
       operationId: itemOrphans
@@ -1870,6 +1902,24 @@ components:
           type: array
           description: One per field left unknown, in the key order of docs/cards.md; empty when every field was read.
           items: { $ref: '#/components/schemas/Doubt' }
+    NewItem:
+      type: object
+      additionalProperties: false
+      description: |
+        A card to add as an item. Every field is optional; the server decides what is missing (`INCOMPLETE_CARD`).
+      properties:
+        name: { type: [string, 'null'] }
+        type: { type: [string, 'null'], enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY, null] }
+        colour:
+          type: [string, 'null']
+          enum: [BLACK, WHITE, GREY, NAVY, BEIGE, BROWN, RED, PINK, ORANGE, YELLOW, GREEN, BLUE, PURPLE, UNKNOWN, null]
+        pattern: { type: [string, 'null'], enum: [PLAIN, STRIPED, CHECKED, FLORAL, DOTTED, PRINTED, UNKNOWN, null] }
+        fabric: { type: [string, 'null'], enum: [COTTON, LINEN, WOOL, SILK, DENIM, LEATHER, KNIT, SYNTHETIC, UNKNOWN, null] }
+        seasons:
+          type: [array, 'null']
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Season' }
+        formality: { type: [string, 'null'], enum: [SPORT, CASUAL, SMART_CASUAL, BUSINESS, FORMAL, null] }
     CollectionSummary:
       type: object
       additionalProperties: false
@@ -1905,7 +1955,7 @@ components:
       additionalProperties: false
       required: [code, message]
       properties:
-        code: { type: string, enum: [UNKNOWN_ITEM, ILLEGAL_STATUS_CHANGE, IMPOSSIBLE_OUTFIT, BAD_REQUEST, ITEM_NOT_CLEAN, NOT_FOUND, METHOD_NOT_ALLOWED, DUPLICATE_NAME, UNKNOWN_COLLECTION] }
+        code: { type: string, enum: [UNKNOWN_ITEM, ILLEGAL_STATUS_CHANGE, IMPOSSIBLE_OUTFIT, BAD_REQUEST, ITEM_NOT_CLEAN, NOT_FOUND, METHOD_NOT_ALLOWED, DUPLICATE_NAME, UNKNOWN_COLLECTION, INCOMPLETE_CARD] }
         message: { type: string, minLength: 1, description: Plain English for a person; not for parsing. }
         fields:
           type: array

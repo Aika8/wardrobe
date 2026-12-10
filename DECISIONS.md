@@ -810,3 +810,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and not yet listed in the contract (like the 415). Not taken: a new `Error` code with a 409 entry in the contract
   (protected path, Aika's), 503. Undo: delete the handler.
 - AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change
+- AUTO-20261210-2: an archived item (the answer of `POST /items/{id}/archive` and every element of `GET /archive`) is
+  sent with `wearable: false` and `next: []`, its `status` kept; `api/openapi.yaml` is not changed (its descriptions of
+  `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
+  them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
+  `ArchiveController`.

@@ -5660,3 +5660,68 @@ Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` — `
 
 Give the store a rename step that checks the name key and replaces under its lock (default method on the port, as
 `insert`, so the domain fakes keep working), and let `CollectionBook.rename` use it instead of `refuseTakenName` + `save`.
+
+### AUTO-20261210-1 — Test that collection names of only invisible or control characters are refused
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/collection/ItemCollectionNameTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionNameTest'`
+- expect: green; a name of only `\u0000`, only `​` (zero-width space), only `﻿`, or containing a control character (`"Оф\u0007ис"`) is refused with IllegalArgumentException; «Офис», « Офис 2 » (trimmed) and an emoji name pass
+- source: docs/backlog/tech-debt/2026-12-09-AUTO-20261209-13-1.md#1
+- added: 2026-12-10
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:39` — AUTO-20261209-13 shipped the check without its test: its only test path, `ItemCollectionTest.java`, is an existing, append-only file; found by AUTO-20261209-13, executor, 2026-12-09
+
+Add a new test file `ItemCollectionNameTest` (same package as `ItemCollectionTest`, which must not be edited) with the
+cases above, calling `ItemCollection.empty(new CollectionId("x"), name)`. Do not change `ItemCollection.java`.
+
+### AUTO-20261210-2 — An archived item is sent as not wearable and with no status moves
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ItemView.java`, `app/src/main/java/wardrobe/app/web/ArchiveController.java`, `app/src/test/java/wardrobe/app/ArchivedItemViewApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ArchivedItemViewApiTest' --tests 'wardrobe.app.ArchiveApiTest' --tests 'wardrobe.app.ItemsApiTest'`
+- expect: green; archiving the clean `white-shirt` answers `wearable: false`, `next: []`, status `CLEAN` kept; `GET /archive` lists it the same way; after `POST /archive/white-shirt/restore` the answer and `GET /items` show `wearable: true` and the usual `next` again; every body valid against the contract
+- source: docs/backlog/proposals/2026-12-09-summary.md#1
+- added: 2026-12-10
+- priority: bug
+
+Why: `ArchiveController.java` maps archived items with `ItemView.of`, which sends `wearable = availableForOutfit()` and `next = status.next()`; an archived item leaves `all()` and `find()` of the catalogue, so it is offered for no outfit and `PUT /items/{id}/status` answers 404 for it; the contract calls `next` "the statuses this item may change to now" and `wearable` "whether the item can be worn today". From analyst 2026-12-09 #1, not taken by intake only for its `api/openapi.yaml` path
+
+Decision (without Aika): an archived item is sent with `wearable: false` and `next: []`, and `api/openapi.yaml` is
+not changed (its descriptions of `wearable` and `next` already cover this); not taken: leaving both as for an active
+item and having the client ignore them (a rule in the client), adding a sentence to the contract (protected path);
+undo: use `ItemView.of` again in `ArchiveController`. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`.
+
+Read `ItemView.java`, `ArchiveController.java`, the archive/restore javadoc of the catalogue, and the archive paths of
+`api/openapi.yaml` (read only). Add `static ItemView archived(Item item)` to `ItemView`: the same fields as `of`, but
+`next = List.of()` and `wearable = false`, with a javadoc saying why (archive takes the item out of every view, so
+nothing may be done to it but restore). Use it in `ArchiveController` for the archive answer and the `GET /archive`
+list; `restore` keeps `ItemView.of`. New `ArchivedItemViewApiTest` (real HTTP, `@DirtiesContext` after each method as
+in `ArchiveApiTest`, bodies validated against the contract like the other API tests) with the cases of `expect`, plus:
+an archived `IN_WASH` item keeps `status: IN_WASH` and has `next: []`. Do not change existing tests or the contract.
+
+### AUTO-20261210-3 — Answer DuplicateItem after the id retries as 409, not 500
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/ApiErrors.java`, `app/src/test/java/wardrobe/app/DuplicateItemApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.DuplicateItemApiTest'`
+- expect: green; with a catalogue whose `add` always throws `DuplicateItem`, `POST /items` answers 409 with a body valid against the contract's `Error`, code `DUPLICATE_NAME`; the new test failed (500) before the fix
+- source: docs/backlog/proposals/2026-12-09-summary.md#2
+- added: 2026-12-10
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/card/AddItem.java` rethrows `DuplicateItem` after `AddItem.RETRIES` lost races and no advice handles it, so `POST /items` answers a bare 500; tech-debt note `2026-12-09-WR-121-1.md` (WR-121 executor), not taken by intake only for its `api/openapi.yaml` path
+
+Decision (without Aika): `DuplicateItem` is answered 409 with the existing `Error` code `DUPLICATE_NAME`, message
+saying no free id was found and to send the item again; `api/openapi.yaml` is not changed — the 409 under `POST /items`
+is known and not yet listed in the contract (like the 415, `2026-12-01-summary.md`); not taken: a new code in the
+`Error` enum and a 409 entry in the contract (protected path, Aika's), 503; undo: delete the handler. Add this as one
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`.
+
+Read `ApiErrors.java`, `CollectionsController.java` (how it builds the `DUPLICATE_NAME` `ErrorView`), `AddItem.java`
+and `domain/src/main/java/wardrobe/domain/DuplicateItem.java`. Add one `@ExceptionHandler(DuplicateItem.class)` to
+`ApiErrors` returning 409 `ErrorView("DUPLICATE_NAME", message, …)` (no `fields`: the client sent no id). New
+`DuplicateItemApiTest` (real HTTP) replacing the catalogue bean with a stub whose `add` always throws `DuplicateItem`
+(a `@TestConfiguration` with `@Primary`, or `@MockitoBean` if the project already uses it), posting a valid card as the
+WR-116 tests do, and validating the body against `Error`. Do not change existing tests, the domain or the contract.

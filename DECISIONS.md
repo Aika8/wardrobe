@@ -750,6 +750,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   on dark. The shoes start with a transformed group and stay unstriped. Not taken: stripes inside `garments.py`
   (Aika's script; a pattern is not a cut of the garment), stripes for the doll (it draws a template shirt). Undo:
   `withStripes` and `CUT_GARMENT` in `client/src/ui/garments.ts`.
+- AUTO-20261209-13: a collection name is refused when it contains a control character (`Character.isISOControl`)
+  or has no visible character — every code point is whitespace, a space separator (no-break space), a format
+  character (`Character.FORMAT`: zero-width space, BOM) or a control. Other invisible letters (e.g. U+3164 Hangul
+  filler) still pass. The fix ships without its test: the task's only test path is an existing, append-only file;
+  the test comes as its own task in a new file (tech-debt note), as for AUTO-20261201-11. Not taken: a Unicode
+  "printable" list (bigger rule, easy to get wrong). Undo: the two checks and `invisible` in `ItemCollection.checkedName`.
 - AUTO-20261209-3: how does the port get an atomic single-item step without breaking the test fakes that implement
   `ItemCatalog`? `ItemCatalog.update(id, change)` is a default method doing plain `find` + `replace` (not atomic,
   enough for one-thread fakes); `InMemoryItemCatalog` overrides it to run the whole step under its lock. A `change`

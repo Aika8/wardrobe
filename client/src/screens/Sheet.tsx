@@ -19,7 +19,9 @@ import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
 import { StatusDot } from '../ui/StatusDot.tsx';
 import { tokens } from '../ui/tokens.ts';
+import { WeatherStrip } from '../ui/WeatherStrip.tsx';
 import { WhyItFits } from '../ui/WhyItFits.tsx';
+import { CITY } from '../weather.ts';
 
 const nothing = () => {};
 
@@ -153,6 +155,15 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       </View>
     ),
   },
+  {
+    name: 'WeatherStrip',
+    render: () => (
+      <View style={styles.column}>
+        <WeatherStrip date="2026-12-03" city={CITY} weather={{ celsius: -4, rain: false, snow: true }} />
+        <WeatherStrip date="2026-12-04" city={CITY} weather={{ celsius: 12, rain: true, snow: false }} onPress={nothing} />
+      </View>
+    ),
+  },
 ];
 
 export function Sheet(_props: unknown) {
@@ -177,4 +188,5 @@ const styles = StyleSheet.create({
   entry: { marginTop: tokens.space.lg },
   name: { fontSize: tokens.font.size.xs, color: tokens.colour['ink-soft'], marginBottom: tokens.space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.sm },
+  column: { gap: tokens.space.sm },
 });

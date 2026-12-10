@@ -804,6 +804,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261207-4 (fix round 1 of #227): a name that decodes to the empty string (`?=a&=b`) is skipped like an
   undecodable one, so it keeps the percent-encoding 400 of `ApiErrors` with no `fields` (`Error.fields` items have
   `minLength: 1`). Undo: drop the `isEmpty()` check in `SingleQueryValues.firstRepeated`.
+- AUTO-20261210-3: `DuplicateItem` thrown after `AddItem.RETRIES` lost id races is answered 409 with the existing
+  `Error` code `DUPLICATE_NAME` (no `fields`: the client sent no id), message saying no free id was found and to send
+  the item again (`ApiErrors.duplicateItem`); `api/openapi.yaml` is not changed — the 409 under `POST /items` is known
+  and not yet listed in the contract (like the 415). Not taken: a new `Error` code with a 409 entry in the contract
+  (protected path, Aika's), 503. Undo: delete the handler.
 - AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change
 - AUTO-20261210-2: an archived item (the answer of `POST /items/{id}/archive` and every element of `GET /archive`) is
   sent with `wearable: false` and `next: []`, its `status` kept; `api/openapi.yaml` is not changed (its descriptions of

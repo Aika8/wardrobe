@@ -70,8 +70,8 @@ public class SingleQueryValues implements WebMvcConfigurer {
             int eq = pair.indexOf('=');
             String raw = eq < 0 ? pair : pair.substring(0, eq);
             String name = decoded(raw);
-            if (name == null) {
-                continue;
+            if (name == null || name.isEmpty()) {
+                continue; // left to ApiErrors' percent-encoding answer: Error.fields items have minLength 1
             }
             if (!seen.add(name) && !repeatable.contains(name)) {
                 return name;

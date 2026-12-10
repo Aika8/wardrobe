@@ -116,6 +116,20 @@ class RepeatedQueryApiTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"/items?=a&=b", "/weather/needs?celsius=1&=a&=b", "/items?%20=a&+=b&=c&=d"})
+    void anEmptyNameGivenTwiceNamesNoField(String path) throws Exception {
+        HttpResponse<String> response = get(path);
+        assertEquals(400, response.statusCode(), path + " → " + response.body());
+        List<Error> errors = ERROR.validate(response.body(), InputFormat.JSON);
+        assertTrue(errors.isEmpty(), errors + " in " + response.body());
+        JsonNode body = json.readTree(response.body());
+        assertEquals("BAD_REQUEST", body.get("code").asString(), body.toString());
+        if (body.has("fields")) {
+            body.get("fields").forEach(f -> assertFalse(f.asString().isEmpty(), body.toString()));
+        }
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "/items?%71=a&q=b              | q",
             "/items?%D1%88=a&%D1%88=b      | ш",

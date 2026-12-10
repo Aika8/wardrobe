@@ -795,3 +795,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   escape, or holds a raw non-ASCII character, so `GET /items?%FF=a&%FE=b` answers the percent-encoding 400 of
   `ApiErrors` with no `fields`, not `fields: ["�"]`. Not taken: merging with `URLDecoder` and a `[tech-debt]` bug.
   Undo: go back to `URLDecoder.decode` in `SingleQueryValues`.
+- AUTO-20261207-4 (fix round 1 of #227): a name that decodes to the empty string (`?=a&=b`) is skipped like an
+  undecodable one, so it keeps the percent-encoding 400 of `ApiErrors` with no `fields` (`Error.fields` items have
+  `minLength: 1`). Undo: drop the `isEmpty()` check in `SingleQueryValues.firstRepeated`.

@@ -38,13 +38,21 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     /**
      * {@code name} trimmed of whitespace and of format characters ({@link Character#FORMAT}, such as a zero-width
      * space) at both ends, so names that look the same are the same; format characters inside the name (a ZWJ in an
-     * emoji sequence) stay. Throws {@link IllegalArgumentException} when it is blank or too long.
+     * emoji sequence) stay. Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
+     * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
+     * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
     public static String checkedName(String name) {
         String trimmed = trim(name == null ? "" : name);
         int length = trimmed.codePointCount(0, trimmed.length());
         if (length < 1 || length > MAX_NAME) {
             throw new IllegalArgumentException("a collection name has 1–" + MAX_NAME + " characters");
+        }
+        if (trimmed.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("a collection name has no control characters");
+        }
+        if (trimmed.codePoints().allMatch(ItemCollection::invisible)) {
+            throw new IllegalArgumentException("a collection name has at least one visible character");
         }
         return trimmed;
     }
@@ -63,6 +71,13 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
             end -= Character.charCount(name.codePointBefore(end));
         }
         return name.substring(start, end);
+    }
+
+    private static boolean invisible(int codePoint) {
+        return Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint)
+                || Character.getType(codePoint) == Character.FORMAT
+                || Character.isISOControl(codePoint);
     }
 
     /** The key two names are compared by: they clash when their keys are equal (case is ignored). */

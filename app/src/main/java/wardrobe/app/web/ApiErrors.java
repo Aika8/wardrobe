@@ -22,6 +22,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.IllegalStatusChange;
 import wardrobe.domain.UnknownItem;
 
@@ -36,7 +37,8 @@ import wardrobe.domain.UnknownItem;
  * percent-encoding is not valid UTF-8 (the container refuses it when a parameter is first read) → 400
  * {@code BAD_REQUEST}; other parameters the container cannot read keep the container's 4xx status (an
  * {@code application/x-www-form-urlencoded} body over the size limit → 413) with code {@code BAD_REQUEST} and a
- * message that does not blame the query string. The 409 messages are the domain's
+ * message that does not blame the query string; on {@code POST /items} an id still taken after the domain's retries
+ * ({@link DuplicateItem}) → 409 {@code DUPLICATE_NAME} without {@code fields} (the client sent no id). The 409 messages are the domain's
  * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place.
  *
  * <p>Every error body — this advice's and the other {@code *Errors} advices' — is written as
@@ -56,6 +58,13 @@ public class ApiErrors {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorView illegalStatusChange(IllegalStatusChange e) {
         return new ErrorView(ErrorView.ILLEGAL_STATUS_CHANGE, e.getMessage());
+    }
+
+    @ExceptionHandler(DuplicateItem.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorView duplicateItem(DuplicateItem e) {
+        return new ErrorView(CollectionsController.DUPLICATE_NAME,
+                "no free id was found for the new item (" + e.id() + " and the next ones were taken); send it again");
     }
 
     @ExceptionHandler(AvatarController.ImpossibleOutfit.class)

@@ -777,3 +777,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
   `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
   `AddItemController.unreadable`.
+- WR-120: the body of `PUT /collections/{id}` (rename) reuses the schema `CollectionCreateRequest` (`{ name }`)
+  rather than a new `CollectionRenameRequest`; the two are the same today. Not taken: a second identical schema
+  (duplication). Undo: add the new schema and point the rename at it.
+- WR-120: a blank collection or item id in the new paths answers 400 `BAD_REQUEST` (fields `[id]` / `[itemId]`), as
+  `GET /collections/{id}` already did; a rename with a null name is checked after the id and before the collection
+  exists (400 wins over 404). Undo: change `CollectionsController.collectionId`/`itemId`.

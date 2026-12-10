@@ -38,6 +38,33 @@ public interface CollectionStore {
         return true;
     }
 
+    /**
+     * Gives the stored collection with this id the name {@code name} (its id and items stay), only when no other
+     * stored collection has that name ignoring case ({@link ItemCollection#nameKey}); its own name in another case is
+     * allowed. Returns the renamed collection, or empty when nothing has this id. Throws
+     * {@link DuplicateCollectionName} when another collection has the name; then the store is unchanged.
+     *
+     * <p>The default finds, checks and then {@link #save}s, so like {@link #insert} it is atomic only for one caller
+     * at a time; a store used by concurrent requests overrides it to do all of it under the lock of {@link #insert}.
+     */
+    default Optional<ItemCollection> rename(CollectionId id, String name) {
+        var found = find(id);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        String key = ItemCollection.nameKey(name);
+        for (var other : all()) {
+            if (!other.id().equals(id) && ItemCollection.nameKey(other.name()).equals(key)) {
+                throw new DuplicateCollectionName(name, other.id());
+            }
+        }
+        var renamed = found.get().renamed(name);
+        if (!renamed.equals(found.get())) {
+            save(renamed);
+        }
+        return Optional.of(renamed);
+    }
+
     /** Removes the collection with this id; nothing happens when there is none. */
     void delete(CollectionId id);
 }

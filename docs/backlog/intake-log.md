@@ -157,3 +157,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-10
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-12-09-WR-121-1.md#1 «Answer DuplicateItem as 409 instead of 500»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261210-1 ← docs/backlog/tech-debt/2026-12-09-AUTO-20261209-13-1.md#1 «Test that collection names of only invisible or control characters are refused»
+- accepted: AUTO-20261210-2 ← docs/backlog/proposals/2026-12-09-summary.md#1 «An archived item is sent as not wearable and with no status moves»
+- accepted: AUTO-20261210-3 ← docs/backlog/proposals/2026-12-09-summary.md#2 «Answer DuplicateItem after the id retries as 409, not 500»
+- accepted: AUTO-20261210-4 ← docs/backlog/tech-debt/2026-12-10-AUTO-20261209-18-1.md#1 «Make adding and removing an item of a collection atomic, so two concurrent changes cannot lose one»
+- accepted: AUTO-20261210-5 ← issue#229#1 «Keep a deleted collection deleted when an add or remove of an item races the delete»

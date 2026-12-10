@@ -829,3 +829,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   A `preview` shorter than `min(count, 4)` is accepted and drawn as it is (the count text is still the server's).
   Not taken: also checking `preview.length == min(count, 4)` (would blank the whole list over a cosmetic gap).
   Undo: one line each in `parseCollectionSummary` (`client/src/collections.ts`).
+- WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
+  a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
+  sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
+  sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
+  `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.

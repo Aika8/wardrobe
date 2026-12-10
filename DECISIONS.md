@@ -777,6 +777,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
   `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
   `AddItemController.unreadable`.
+- WR-120: the body of `PUT /collections/{id}` (rename) reuses the schema `CollectionCreateRequest` (`{ name }`)
+  rather than a new `CollectionRenameRequest`; the two are the same today. Not taken: a second identical schema
+  (duplication). Undo: add the new schema and point the rename at it.
+- WR-120: a blank collection or item id in the new paths answers 400 `BAD_REQUEST` (fields `[id]` / `[itemId]`), as
+  `GET /collections/{id}` already did; a rename with a null name is checked after the id and before the collection
+  exists (400 wins over 404). Undo: change `CollectionsController.collectionId`/`itemId`.
 - AUTO-20261209-18: renaming a collection is atomic. `CollectionStore` got a default `rename(id, name)` that finds the
   collection, refuses a name key another collection has (`DuplicateCollectionName`) and saves the renamed one,
   returning empty when the id is gone; `InMemoryCollectionStore` runs it under the lock of `insert`.
@@ -784,4 +790,18 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   a port step that takes the already renamed collection (it would write back items read before the lock, losing an
   item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
   `refuseTakenName` + `save` back in `CollectionBook.rename`.
+- AUTO-20261207-4: a query parameter that is not declared repeatable and arrives more than once is refused with
+  400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint
+  (`SingleQueryValues`, an interceptor counting names of the query string only). Not taken: last value wins, first
+  value wins (today's accident), making `status` repeatable (a contract change). Undo: delete `SingleQueryValues`.
+  `RepeatedQueryApiTest` keeps its repeatable set (`GET /items`: `type`, `colour`, `season`) equal to the contract's
+  `type: array` query parameters.
+- AUTO-20261207-4 (fix after the closed PR #190): a query name is decoded as strict UTF-8 (percent escapes to bytes,
+  `UTF_8.newDecoder()` with `CodingErrorAction.REPORT`; `+` is a space) and skipped when it is not UTF-8, a broken
+  escape, or holds a raw non-ASCII character, so `GET /items?%FF=a&%FE=b` answers the percent-encoding 400 of
+  `ApiErrors` with no `fields`, not `fields: ["�"]`. Not taken: merging with `URLDecoder` and a `[tech-debt]` bug.
+  Undo: go back to `URLDecoder.decode` in `SingleQueryValues`.
+- AUTO-20261207-4 (fix round 1 of #227): a name that decodes to the empty string (`?=a&=b`) is skipped like an
+  undecodable one, so it keeps the percent-encoding 400 of `ApiErrors` with no `fields` (`Error.fields` items have
+  `minLength: 1`). Undo: drop the `isEmpty()` check in `SingleQueryValues.firstRepeated`.
 - AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change

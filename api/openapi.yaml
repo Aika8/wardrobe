@@ -1070,6 +1070,128 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+    put:
+      operationId: renameCollection
+      summary: Give a collection a new name; its id stays
+      description: |
+        The same name rules as create: trimmed, then 1–40 characters, not another collection's name ignoring case.
+        Renaming to its own name in another case is allowed. The id (and so the address) does not change.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionCreateRequest' }
+      responses:
+        '200':
+          description: The renamed collection
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Collection' }
+        '400':
+          description: The body is missing or not JSON, the id is blank, or `name` is absent, blank or longer than 40 characters (code BAD_REQUEST, fields [name] when the name is wrong)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No collection has this id (code UNKNOWN_COLLECTION)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Another collection already has this name, ignoring case (code DUPLICATE_NAME)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: deleteCollection
+      summary: Delete a collection; its items stay in the wardrobe
+      description: |
+        Only the collection goes; no item is changed, archived or removed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No collection has this id (code UNKNOWN_COLLECTION)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /collections/{id}/items/{itemId}:
+    put:
+      operationId: addItemToCollection
+      summary: Add an item to a collection, at the end
+      description: |
+        An item already there stays where it is and the collection is answered unchanged (still 200). The item must
+        be in the catalogue.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The collection with the item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Collection' }
+        '400':
+          description: The collection id or the item id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No collection has this id (code UNKNOWN_COLLECTION), or no item has this id (code UNKNOWN_ITEM)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: removeItemFromCollection
+      summary: Take an item out of a collection
+      description: |
+        An item that is not there changes nothing (still 200). The item itself stays in the wardrobe.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+        - name: itemId
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The collection without the item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Collection' }
+        '400':
+          description: The collection id or the item id is blank
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No collection has this id (code UNKNOWN_COLLECTION)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     Limit:

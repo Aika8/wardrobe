@@ -784,3 +784,4 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   a port step that takes the already renamed collection (it would write back items read before the lock, losing an
   item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
   `refuseTakenName` + `save` back in `CollectionBook.rename`.
+- AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change

@@ -815,3 +815,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
   them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
   `ArchiveController`.
+- WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
+  a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
+  sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
+  sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
+  `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.

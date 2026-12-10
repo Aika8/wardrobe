@@ -5660,3 +5660,17 @@ Why: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java` — `
 
 Give the store a rename step that checks the name key and replaces under its lock (default method on the port, as
 `insert`, so the domain fakes keep working), and let `CollectionBook.rename` use it instead of `refuseTakenName` + `save`.
+
+### AUTO-20261210-1 — Test that collection names of only invisible or control characters are refused
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/collection/ItemCollectionNameTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionNameTest'`
+- expect: green; a name of only `\u0000`, only `​` (zero-width space), only `﻿`, or containing a control character (`"Оф\u0007ис"`) is refused with IllegalArgumentException; «Офис», « Офис 2 » (trimmed) and an emoji name pass
+- source: docs/backlog/tech-debt/2026-12-09-AUTO-20261209-13-1.md#1
+- added: 2026-12-10
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java:39` — AUTO-20261209-13 shipped the check without its test: its only test path, `ItemCollectionTest.java`, is an existing, append-only file; found by AUTO-20261209-13, executor, 2026-12-09
+
+Add a new test file `ItemCollectionNameTest` (same package as `ItemCollectionTest`, which must not be edited) with the
+cases above, calling `ItemCollection.empty(new CollectionId("x"), name)`. Do not change `ItemCollection.java`.

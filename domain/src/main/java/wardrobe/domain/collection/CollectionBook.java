@@ -56,7 +56,8 @@ public final class CollectionBook {
 
     /**
      * Adds an item of the catalogue at the end; throws {@link UnknownItem} when the catalogue has no such item. The
-     * add is one step of the store ({@link CollectionStore#update}), so a racing add, remove or rename is kept.
+     * add is one step of the store ({@link CollectionStore#update}), so a racing add, remove or rename is kept, and a
+     * collection deleted before that step stays deleted ({@link UnknownCollection}).
      */
     public ItemCollection addItem(CollectionId id, ItemId item) {
         get(id);

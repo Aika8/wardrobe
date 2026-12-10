@@ -809,3 +809,4 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   the item again (`ApiErrors.duplicateItem`); `api/openapi.yaml` is not changed — the 409 under `POST /items` is known
   and not yet listed in the contract (like the 415). Not taken: a new `Error` code with a 409 entry in the contract
   (protected path, Aika's), 503. Undo: delete the handler.
+- AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change

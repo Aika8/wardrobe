@@ -54,27 +54,24 @@ public final class CollectionBook {
         return store.rename(id, trimmed).orElseThrow(() -> new UnknownCollection(id));
     }
 
-    /** Adds an item of the catalogue at the end; throws {@link UnknownItem} when the catalogue has no such item. */
+    /**
+     * Adds an item of the catalogue at the end; throws {@link UnknownItem} when the catalogue has no such item. The
+     * add is one step of the store ({@link CollectionStore#update}), so a racing add, remove or rename is kept.
+     */
     public ItemCollection addItem(CollectionId id, ItemId item) {
-        var collection = get(id);
+        get(id);
         if (catalog.find(item).isEmpty()) {
             throw new UnknownItem(item);
         }
-        var added = collection.with(item);
-        if (added != collection) {
-            store.save(added);
-        }
-        return added;
+        return store.update(id, c -> c.with(item)).orElseThrow(() -> new UnknownCollection(id));
     }
 
-    /** Removes an item; nothing changes when it is not there. */
+    /**
+     * Removes an item; nothing changes when it is not there. Like {@link #addItem}, one step of the store
+     * ({@link CollectionStore#update}).
+     */
     public ItemCollection removeItem(CollectionId id, ItemId item) {
-        var collection = get(id);
-        var removed = collection.without(item);
-        if (removed != collection) {
-            store.save(removed);
-        }
-        return removed;
+        return store.update(id, c -> c.without(item)).orElseThrow(() -> new UnknownCollection(id));
     }
 
     public void delete(CollectionId id) {

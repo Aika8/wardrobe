@@ -56,7 +56,7 @@ export function Avatar({ route, back }: ScreenProps) {
       </View>
       <ScreenTitle title="Примерка" subtitle="Фигура по меркам, вещи — слоями" />
       {error !== null && <Text style={styles.error}>Не удалось одеть фигуру: {error}</Text>}
-      {error === null && state === null && <ActivityIndicator />}
+      {error === null && state === null && <ActivityIndicator color={tokens.colour['ink-soft']} />}
       {state && (
         <>
           <PaperCard style={styles.dollCard}>

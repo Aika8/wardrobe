@@ -20,6 +20,12 @@ test('parseItems refuses a broken answer instead of showing half an item', () =>
   assert.throws(() => parseItems([item('a', 'Shirt', 'LOST')]), /unknown status 'LOST'/);
 });
 
+test('parseItems reads the cut; an answer without one is UNKNOWN (drawn by its type), a non-string is refused', () => {
+  assert.equal(parseItems([{ ...item('a', 'Tee', 'CLEAN'), cut: 'TEE' }])[0].cut, 'TEE');
+  assert.equal(parseItems([item('a', 'Shirt', 'CLEAN')])[0].cut, 'UNKNOWN');
+  assert.throws(() => parseItems([{ ...item('a', 'Shirt', 'CLEAN'), cut: 1 }]), /'cut'/);
+});
+
 test('sortForList: clean first, then wash, repair, trip; by name within a status; input untouched', () => {
   const input = [
     item('1', 'Coat', 'IN_REPAIR'),

@@ -11,6 +11,8 @@ export type Pattern = 'PLAIN' | 'STRIPED' | 'CHECKED' | 'FLORAL' | 'DOTTED' | 'P
 export type Fabric = 'COTTON' | 'LINEN' | 'WOOL' | 'SILK' | 'DENIM' | 'LEATHER' | 'KNIT' | 'SYNTHETIC' | 'UNKNOWN';
 export type Season = 'WINTER' | 'SPRING' | 'SUMMER' | 'AUTUMN';
 export type Formality = 'SPORT' | 'CASUAL' | 'SMART_CASUAL' | 'BUSINESS' | 'FORMAL';
+/** How an item is cut within its type (ADR-0005); TEE, SHIRT and KNIT are cuts of a TOP. */
+export type Cut = 'TEE' | 'SHIRT' | 'KNIT' | 'UNKNOWN';
 
 export const TYPE_LABEL: Record<ItemType, string> = {
   TOP: 'верх',
@@ -81,6 +83,13 @@ export const FORMALITY_HINT: Partial<Record<Formality, string>> = {
   SMART_CASUAL: 'аккуратно, но не строго: между повседневным и деловым',
 };
 
+export const CUT_LABEL: Record<Cut, string> = {
+  TEE: 'футболка',
+  SHIRT: 'рубашка',
+  KNIT: 'вязаный верх',
+  UNKNOWN: 'крой не указан',
+};
+
 /** Every table, keyed by the name of the `Item` property whose values it labels. */
 export const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   type: TYPE_LABEL,
@@ -90,6 +99,7 @@ export const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> 
   seasons: SEASON_LABEL,
   formality: FORMALITY_LABEL,
   status: STATUS_LABEL,
+  cut: CUT_LABEL,
 };
 
 /** The word for a value of an `Item` property; a value the table lacks is shown as it came, never guessed. */

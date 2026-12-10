@@ -1,18 +1,26 @@
 package wardrobe.app.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Locale;
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.stereotype.Component;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import wardrobe.domain.IllegalStatusChange;
 import wardrobe.domain.UnknownItem;
@@ -21,14 +29,19 @@ import wardrobe.domain.UnknownItem;
  * Domain and request errors as the contract's {@code Error {code, message}}: unknown item → 404, a change the
  * status table refuses → 409, an unreadable body or a status (in the body or the query) that is not one of the four
  * → 400; on {@code POST /avatar/dress} a structurally impossible outfit → 409 {@code IMPOSSIBLE_OUTFIT} and a bad
- * measurement or size → 400 naming the field; on {@code POST /outfits/check} an unreadable body → 400 with an
- * example; a body sent as anything but JSON → 415 with code {@code BAD_REQUEST}; a path the API does not have → 404
+ * measurement or size → 400 naming the field; on {@code POST /outfits/check} and {@code POST /cards/parse} an
+ * unreadable body → 400 with that path's own example (the status example is for the status path only); a body
+ * sent as anything but JSON → 415 with code {@code BAD_REQUEST}; a path the API does not have → 404
  * {@code NOT_FOUND}; a method a path does not take → 405 {@code METHOD_NOT_ALLOWED}; a query string whose
  * percent-encoding is not valid UTF-8 (the container refuses it when a parameter is first read) → 400
  * {@code BAD_REQUEST}; other parameters the container cannot read keep the container's 4xx status (an
  * {@code application/x-www-form-urlencoded} body over the size limit → 413) with code {@code BAD_REQUEST} and a
  * message that does not blame the query string. The 409 messages are the domain's
  * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place.
+ *
+ * <p>Every error body — this advice's and the other {@code *Errors} advices' — is written as
+ * {@code application/json} whatever the request's {@code Accept} says ({@link JsonErrors}), so an error keeps its
+ * status instead of turning into a 500 when the client does not accept JSON.
  */
 @RestControllerAdvice
 public class ApiErrors {
@@ -61,6 +74,10 @@ public class ApiErrors {
         if (request.getRequestURI().startsWith("/outfits/")) {
             return new ErrorView(ErrorView.BAD_REQUEST,
                     "the body must be JSON like {\"items\": [\"white-shirt\", \"navy-trousers\"]}");
+        }
+        if (request.getRequestURI().startsWith("/cards/")) {
+            return new ErrorView(ErrorView.BAD_REQUEST, "the body must be JSON like {\"answer\": \"type: top\\ncolour:"
+                    + " blue\\n...\"} with the model's answer as one string");
         }
         return new ErrorView(ErrorView.BAD_REQUEST,
                 "the body must be JSON like {\"status\": \"IN_WASH\"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");
@@ -126,5 +143,25 @@ public class ApiErrors {
         return new ResponseEntity<>(new ErrorView(ErrorView.METHOD_NOT_ALLOWED,
                 request.getRequestURI() + " does not take " + e.getMethod() + allowed),
                 headers, HttpStatus.METHOD_NOT_ALLOWED);
+    }
+
+    /**
+     * Runs before the {@code @ExceptionHandler} methods and fixes the error's content type to
+     * {@code application/json}: Spring then writes the {@code ErrorView} without negotiating against the request's
+     * {@code Accept}, which would fail ("Failure in @ExceptionHandler") for {@code text/plain} and leave a 500. A
+     * failed negotiation of a successful answer (a 406) is left as it was.
+     */
+    @Component
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    static class JsonErrors implements HandlerExceptionResolver {
+
+        @Override
+        public ModelAndView resolveException(HttpServletRequest request, HttpServletResponse response,
+                Object handler, Exception ex) {
+            if (!(ex instanceof HttpMediaTypeNotAcceptableException) && !response.isCommitted()) {
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            }
+            return null;
+        }
     }
 }

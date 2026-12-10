@@ -703,6 +703,87 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `Slugs` gets `RESERVED = Set.of("orphans")` and `next` treats every reserved word as taken (first free suffix,
   `orphans-2`). Not taken: renaming the route (contract change) or a check only in `AddItem` (a second place for the
   id rule). Undo: empty `Slugs.RESERVED`. `ReservedIdsContractTest` keeps `RESERVED` in step with `api/openapi.yaml`.
+- **AUTO-20261207-8, an error answer to a request whose `Accept` excludes JSON.** Every error body is written as
+  `application/json` whatever `Accept` says, and keeps its 4xx status: one `HandlerExceptionResolver`
+  (`ApiErrors.JsonErrors`, first in order) presets the response's content type before the `@ExceptionHandler`
+  methods run, so Spring skips negotiating against `Accept` (which failed with "Failure in @ExceptionHandler" and a
+  500). Covers every `*Errors` advice and Spring's own 4xx (unknown path, bad parameter type), which now carry the
+  `Error` body instead of an empty one. Not taken: answering 406 (hides the real error from the client), or a
+  `HttpMediaTypeNotAcceptableException` handler (an exception thrown inside an `@ExceptionHandler` is not
+  handled again). A 406 for a successful answer the client does not accept is left as it was. `Error` schema
+  unchanged.
+- **WR-115, `POST /cards/parse` details.** `Doubt.raw` is the domain's string as is: `""` for `MISSING` (the domain
+  never gives null; the contract allows null as the task asks). The 10 000-character limit counts code points, as
+  JSON Schema's `maxLength` does, so the server and the contract agree on emoji. An empty `answer` is valid (every
+  field unknown, seven `MISSING` doubts); a missing or null `answer` is 400. `answer` given as a number is coerced to
+  text by Jackson's default, not refused. Not taken: a strict type check on `answer` (a second body-reading rule).
+  Undo: `CardsController.parse`.
+- **WR-117, editing a card keeps the id and the status** (`wardrobe.domain.card.EditCard`). Ids are stable: a new
+  name does not give a new id (other things — wear log, collections, history — point at the id). The status is kept
+  as it was without going through `Item.withStatus`, because an edit is not a status change. Completeness is checked
+  only by `ConfirmCard` on `CardDraft.of(item)`. The task asked for "setting `UNKNOWN` colour → `IncompleteCard`",
+  but `Corrections` treats `UNKNOWN` as "not set" (WR-015), so such an edit keeps the old colour; a refusal happens
+  when the stored item already has an `UNKNOWN` field the edit does not fix. Not taken: a second check in `EditCard`
+  (one rule, one place) or changing `Corrections` (outside the task). Undo: `EditCard`, `CardDraft.of`.
+- WR-116: "at most 3 times" read as three retries after the first attempt (four `add` calls in all, `AddItem.RETRIES`),
+  and each retry re-reads the catalogue's active and archived ids as well as keeping the refused ones. Not taken: three
+  attempts in all (one race fewer survived for no gain). Undo: `AddItem.RETRIES`.
+- WR-119: `GET /collections` needs every collection, but `CollectionBook` (WR-107) has no list and the task's paths
+  do not include the domain. `CollectionsController` reads only the ids and their order from the `CollectionStore` port
+  and asks `CollectionBook.view` for each, so which items count stays the book's. Not taken: a list in the book (out of
+  this task's paths; proposed in `docs/backlog/tech-debt/2026-12-09-WR-119-1.md`); parking (a REST task blocked by a
+  one-method gap). Undo: `CollectionsController.collections`.
+- WR-119: the seed collections name items of the default catalogue; under the `sample` profile those ids are absent, so
+  the three seeds show `count: 0` there (the book skips unknown ids). Not taken: a second seed per profile. Undo:
+  `InMemoryCollectionStore.SEED`. `POST /collections` answers the new collection in the `Collection` shape (empty
+  `items`), and a bad or missing `name` is a 400 with `fields: ["name"]`; a taken name's 409 also names `name`.
+- WR-118: a blank id on `POST /items/{id}/archive` and `POST /archive/{id}/restore` (`%20`) is a 400 `BAD_REQUEST`,
+  as on `GET /items/{id}` and `PUT /items/{id}/status`, and the contract lists that 400. Not taken: 404 `UNKNOWN_ITEM`
+  (the other id paths already answer 400). Undo: `ArchiveController.itemId`.
+- **ADR-0005, the item's cut: small choices.** Sample cuts: only the tops whose cut is plain from what they are
+  (three shirts, three T-shirts, the jumper, the knit sweater and the cardigan); blouses, the hoodie, the camisole and
+  the sport tops stay `UNKNOWN` and are drawn as before (the shirt). The client reads a missing `cut` as `UNKNOWN`, as
+  it reads a missing `next`. `cut` is not in `required` of the contract, like `wearable`. Russian words for the
+  cut (`CUT_LABEL`) exist for the label test; no screen shows them yet. Stripes (pattern `STRIPED`): horizontal,
+  8 units apart, 3.2 wide in the 100-unit box, clipped to the garment's cloth outline (its first shape), drawn
+  under the script's shading and seams at 55 % opacity; ink on light cloth (relative luminance above one half), card
+  on dark. The shoes start with a transformed group and stay unstriped. Not taken: stripes inside `garments.py`
+  (Aika's script; a pattern is not a cut of the garment), stripes for the doll (it draws a template shirt). Undo:
+  `withStripes` and `CUT_GARMENT` in `client/src/ui/garments.ts`.
+- AUTO-20261209-13: a collection name is refused when it contains a control character (`Character.isISOControl`)
+  or has no visible character — every code point is whitespace, a space separator (no-break space), a format
+  character (`Character.FORMAT`: zero-width space, BOM) or a control. Other invisible letters (e.g. U+3164 Hangul
+  filler) still pass. The fix ships without its test: the task's only test path is an existing, append-only file;
+  the test comes as its own task in a new file (tech-debt note), as for AUTO-20261201-11. Not taken: a Unicode
+  "printable" list (bigger rule, easy to get wrong). Undo: the two checks and `invisible` in `ItemCollection.checkedName`.
+- AUTO-20261209-3: how does the port get an atomic single-item step without breaking the test fakes that implement
+  `ItemCatalog`? `ItemCatalog.update(id, change)` is a default method doing plain `find` + `replace` (not atomic,
+  enough for one-thread fakes); `InMemoryItemCatalog` overrides it to run the whole step under its lock. A `change`
+  that returns another id is refused with `IllegalArgumentException`, item unchanged. Not taken: an abstract method
+  (every fake would need editing, and existing tests are protected); dropping `replace` (public port method other
+  callers use). The status history is still recorded after the catalogue step, outside the lock.
+  The edited item takes the cut stored at the moment of writing too (`current.cut().keptFor(type)` inside the step).
+- AUTO-20261209-15: creating a collection is atomic. `CollectionStore` got a default `insert` that throws
+  `DuplicateCollectionName` when the name key is taken (wins when both are) and returns `false` when only the id is;
+  `InMemoryCollectionStore` runs it under its lock. Not taken: an abstract method (the domain fake
+  `FakeCollectionStore` is a protected existing test file); a new exception for a taken id (the task's paths allow no
+  new file, and a boolean is enough for the one caller). `CollectionBook.create` retries with the refused id added
+  and, unlike `AddItem`, without a retry limit: each refused id was just inserted by another create, so the loop
+  always ends and a fixed limit would only turn heavy but valid contention into a 500.
+- WR-121: on `POST /items` a value that is not an exact enum name (`SHIRT`, `summer`) is a 400 `BAD_REQUEST` whose
+  `fields` names the keys, checked before completeness; absent, null, blank, empty seasons or `UNKNOWN` count as unknown
+  and go to `INCOMPLETE_CARD`. Not taken: reading a wrong word as unknown (it would hide a client bug behind
+  `INCOMPLETE_CARD`), or lower-case names (every other path takes exact names only). Undo: `AddItemController.word`.
+- WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
+  `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
+  `AddItemController.unreadable`.
+- AUTO-20261209-18: renaming a collection is atomic. `CollectionStore` got a default `rename(id, name)` that finds the
+  collection, refuses a name key another collection has (`DuplicateCollectionName`) and saves the renamed one,
+  returning empty when the id is gone; `InMemoryCollectionStore` runs it under the lock of `insert`.
+  `CollectionBook.rename` keeps its error order (unknown id, then a bad name) and drops `refuseTakenName`. Not taken:
+  a port step that takes the already renamed collection (it would write back items read before the lock, losing an
+  item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
+  `refuseTakenName` + `save` back in `CollectionBook.rename`.
 - AUTO-20261207-4: a query parameter that is not declared repeatable and arrives more than once is refused with
   400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint
   (`SingleQueryValues`, an interceptor counting names of the query string only). Not taken: last value wins, first

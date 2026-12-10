@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import wardrobe.domain.Colour;
+import wardrobe.domain.Cut;
 import wardrobe.domain.Fabric;
 import wardrobe.domain.Formality;
 import wardrobe.domain.Item;
@@ -44,6 +45,13 @@ class SampleWardrobeTest {
             assertTrue(id.matches("[a-z0-9]+(-[a-z0-9]+)*"), "not kebab-case: " + id);
             assertTrue(ids.add(id), "duplicate id: " + id);
         }
+    }
+
+    @Test
+    void everyCutInTheSeedLandsOnItsItem() {
+        // ADR-0005: a typo in an id of SampleWardrobe.CUTS would silently leave that item UNKNOWN.
+        assertEquals(java.util.Map.of(Cut.SHIRT, 3L, Cut.TEE, 3L, Cut.KNIT, 3L, Cut.UNKNOWN, 51L),
+                ITEMS.stream().collect(Collectors.groupingBy(Item::cut, Collectors.counting())));
     }
 
     @Test

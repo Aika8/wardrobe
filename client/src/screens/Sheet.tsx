@@ -1,10 +1,19 @@
-// Route `sheet` ('#/sheet'): every component of the UI kit, one sample each, under its name (WR-126). A developer
-// page: no link leads to it. A component task appends one entry to SHEET. Texts are invented. Draft — вид проверяет Aika.
+// Route `sheet` ('#/sheet'): the component catalogue — every component of the UI kit with its variants, under its
+// name (WR-126, ADR-0004). A developer page: no link leads to it. A component task appends one entry to SHEET;
+// test/catalogue.test.mjs fails when a component is missing. scripts/look.mjs shoots each entry by its testID.
+// Texts and items are invented. Draft — вид проверяет Aika.
 import type React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FitNote } from '../avatar/FitNote.tsx';
+import { MeasureRow } from '../avatar/MeasureRow.tsx';
+import type { Item } from '../items.ts';
 import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
+import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
+import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
+import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
+import { PaperDoll } from '../ui/PaperDoll.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
@@ -14,11 +23,41 @@ import { WhyItFits } from '../ui/WhyItFits.tsx';
 
 const nothing = () => {};
 
+const STATUSES = ['CLEAN', 'IN_WASH', 'IN_REPAIR', 'ON_TRIP'] as const;
+
+/** Invented items for the thumbs (the catalogue never loads data). */
+const SAMPLE: Pick<Item, 'name' | 'type' | 'colour' | 'status'>[] = [
+  { name: 'Рубашка', type: 'TOP', colour: 'WHITE', status: 'CLEAN' },
+  { name: 'Брюки', type: 'BOTTOM', colour: 'NAVY', status: 'IN_WASH' },
+  { name: 'Платье', type: 'DRESS', colour: 'GREEN', status: 'ON_TRIP' },
+  { name: 'Сумка', type: 'ACCESSORY', colour: 'YELLOW', status: 'IN_REPAIR' },
+];
+
+/** Striped drawings (pattern STRIPED, ADR-0005): light and dark cloth, a top of each cut, and shoes (not striped). */
+const STRIPED: [GarmentKind, string][] = [
+  ['tee', 'WHITE'],
+  ['tee', 'NAVY'],
+  ['shirt', 'BLUE'],
+  ['knit', 'RED'],
+  ['dress', 'YELLOW'],
+  ['shoes', 'WHITE'],
+];
+
+/** Sizes of the sample drawings in points (drawing sizes, not tokens: DESIGN.md). */
+const DRAWING = 56;
+const DOLL = 220;
+
+/** An entry's name as a testID part; scripts/look.mjs shoots each entry by it ('PaperCard + Tape' → 'papercard-tape'). */
+export function entrySlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
   { name: 'ScreenTitle', render: () => <ScreenTitle title="Мой гардероб" subtitle="24 вещи, 3 в стирке" /> },
   { name: 'SectionTitle', render: () => <SectionTitle title="Сегодня" link={{ label: 'все', onPress: nothing }} /> },
   { name: 'PaperCard', render: () => <PaperCard><Text>Карточка на бумаге</Text></PaperCard> },
   { name: 'PaperCard + Tape', render: () => <PaperCard tape="left"><Text>С полоской скотча</Text></PaperCard> },
+  { name: 'PaperCard + Tape right', render: () => <PaperCard tape="right"><Text>Скотч справа</Text></PaperCard> },
   {
     name: 'Chip',
     render: () => (
@@ -28,13 +67,40 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       </View>
     ),
   },
-  { name: 'StatusBadge', render: () => <StatusBadge status="IN_WASH" /> },
+  {
+    name: 'StatusBadge',
+    render: () => (
+      <View style={styles.row}>
+        {STATUSES.map((s) => <StatusBadge key={s} status={s} />)}
+      </View>
+    ),
+  },
   {
     name: 'StatusDot',
     render: () => (
       <View style={styles.row}>
-        <StatusDot status="CLEAN" />
+        {STATUSES.map((s) => <StatusDot key={s} status={s} />)}
         <StatusDot status="IN_REPAIR" withWord={false} />
+      </View>
+    ),
+  },
+  {
+    name: 'ItemThumb',
+    render: () => (
+      <View style={styles.row}>
+        {SAMPLE.map((item, i) => (
+          <ItemThumb key={item.name} item={item} shape={i % 2 === 0 ? 'round' : 'square'} withStatus={i > 1} />
+        ))}
+      </View>
+    ),
+  },
+  {
+    name: 'ClothingDrawing',
+    render: () => (
+      <View style={styles.row}>
+        {GARMENT_KINDS.map((kind, i) => (
+          <ClothingDrawing key={kind} kind={kind} colour={SAMPLE[i % SAMPLE.length]!.colour} size={DRAWING} />
+        ))}
       </View>
     ),
   },
@@ -58,6 +124,35 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       />
     ),
   },
+  {
+    name: 'MeasureRow',
+    render: () => (
+      <PaperCard>
+        <MeasureRow label="Рост" value="168 см" first />
+        <MeasureRow label="Обхват груди" value="88 см" />
+      </PaperCard>
+    ),
+  },
+  {
+    name: 'FitNote',
+    render: () => (
+      <PaperCard>
+        <FitNote n={1} name="Рубашка" text="сидит" ok />
+        <FitNote n={2} name="Брюки" text="длиннее на 2 см" ok={false} />
+      </PaperCard>
+    ),
+  },
+  { name: 'PaperDoll', render: () => <PaperDoll height={DOLL} clothes={{ shirt: 'WHITE', trousers: 'NAVY' }} /> },
+  {
+    name: 'ClothingDrawing striped',
+    render: () => (
+      <View style={styles.row}>
+        {STRIPED.map(([kind, colour]) => (
+          <ClothingDrawing key={`${kind}-${colour}`} kind={kind} colour={colour} size={DRAWING} striped />
+        ))}
+      </View>
+    ),
+  },
 ];
 
 export function Sheet(_props: unknown) {
@@ -66,7 +161,7 @@ export function Sheet(_props: unknown) {
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenTitle title="Компоненты" />
         {SHEET.map((entry) => (
-          <View key={entry.name} style={styles.entry}>
+          <View key={entry.name} style={styles.entry} testID={`sheet-${entrySlug(entry.name)}`}>
             <Text style={styles.name}>{entry.name}</Text>
             {entry.render()}
           </View>
@@ -81,5 +176,5 @@ const styles = StyleSheet.create({
   content: { paddingBottom: tokens.space.xl },
   entry: { marginTop: tokens.space.lg },
   name: { fontSize: tokens.font.size.xs, color: tokens.colour['ink-soft'], marginBottom: tokens.space.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.sm },
 });

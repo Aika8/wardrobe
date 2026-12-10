@@ -815,6 +815,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
   them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
   `ArchiveController`.
+- AUTO-20261210-5: a delete racing an add or remove no longer brings the collection back — already true on `main`:
+  AUTO-20261210-4 made `addItem` and `removeItem` one `CollectionStore.update` step under the store lock, which stores
+  nothing once the collection is gone. Checked locally with a throwaway race test (4 threads adding/removing, one
+  deleting, 500 rounds): green on `main`, red with the old find-then-save. This PR only says so in the Javadoc of
+  `CollectionStore.update`, `CollectionBook.addItem` and `InMemoryCollectionStore.update`. The test ships as its own
+  task in a new file (tech-debt note): the task's only test path, `CollectionItemsConcurrencyTest`, is an existing,
+  append-only file — as for AUTO-20261201-11 and AUTO-20261209-13. Not taken: parking (the fix is done; only the
+  test is missing). Undo: the Javadoc sentences.
 - WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
   a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
   sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate

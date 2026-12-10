@@ -83,7 +83,10 @@ public class InMemoryCollectionStore implements CollectionStore {
         }
     }
 
-    /** The find, the change and the replace happen under the one lock, so a racing add, remove or rename is kept. */
+    /**
+     * The find, the change and the replace happen under the one lock, so a racing add, remove or rename is kept and a
+     * racing {@link #delete} (same lock) is never undone by a replace.
+     */
     @Override
     public Optional<ItemCollection> update(CollectionId id, UnaryOperator<ItemCollection> change) {
         synchronized (lock) {

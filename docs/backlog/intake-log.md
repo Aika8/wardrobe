@@ -162,3 +162,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-4 ← docs/backlog/tech-debt/2026-12-10-AUTO-20261209-18-1.md#1 «Make adding and removing an item of a collection atomic, so two concurrent changes cannot lose one»
 - accepted: AUTO-20261210-5 ← issue#229#1 «Keep a deleted collection deleted when an add or remove of an item races the delete»
 - accepted: AUTO-20261210-6 ← docs/backlog/tech-debt/2026-12-10-AUTO-20261210-5-1.md#1 «Test that a deleted collection stays deleted while items are added and removed»
+- accepted: AUTO-20261210-7 ← docs/backlog/proposals/2026-12-10-analyst.md#1 «GET /collections never answers 404 when a collection is deleted while the list is built»
+- accepted: AUTO-20261210-8 ← docs/backlog/proposals/2026-12-10-analyst.md#2 «A collection change is answered from the collection it changed, not from a second read»
+- accepted: AUTO-20261210-9 ← docs/backlog/proposals/2026-12-10-analyst.md#3 «Test that no domain exception reaches the client as a 500»
+- accepted: AUTO-20261210-10 ← docs/backlog/proposals/2026-12-10-analyst.md#4 «POST /items refuses a key the NewItem card does not declare»
+- accepted: AUTO-20261210-11 ← docs/backlog/proposals/2026-12-10-analyst.md#5 «Collect the answers the server sends that the contract does not list, in one report for Aika»

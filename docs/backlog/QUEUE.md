@@ -5772,3 +5772,106 @@ A new test file only; change no production code. Use the shape of `CollectionIte
 a `CountDownLatch` start, 500 rounds). The deleting thread, after `book.delete(id)` returns, checks
 `store.find(id).isEmpty()` repeatedly while the other threads still run. Checked by hand: such a test fails when
 `InMemoryCollectionStore.update` does find, change and save outside the lock.
+
+### AUTO-20261210-7 — GET /collections never answers 404 when a collection is deleted while the list is built
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/test/java/wardrobe/domain/collection/CollectionBookListRaceTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.CollectionBookListRaceTest'`
+- expect: green; with a store whose `all()` lists collections «Офис» and «Лето» but whose `find` no longer has «Лето» (deleted between the two reads), `CollectionBook.all()` returns both views (or only «Офис») and never throws `UnknownCollection`; the test fails when `all()` builds each entry with `view(id)`
+- source: docs/backlog/proposals/2026-12-10-analyst.md#1
+- added: 2026-12-10
+- priority: bug
+- depends: AUTO-20261209-14
+
+Why: `app/src/main/java/wardrobe/app/web/CollectionsController.java:53-57` — the list reads `store.all()` and then calls `book.view(collection.id())`, which reads the store again (`CollectionBook.java:84-91` → `get(id)` → `UnknownCollection`); a `DELETE /collections/{id}` landing between the two reads turns the whole `GET /collections` into 404 `UNKNOWN_COLLECTION`, which the contract (`api/openapi.yaml`, `listCollections`) does not allow. AUTO-20261209-14 moves the list into `CollectionBook.all()` "each built like `view`" — built through `view(id)` it keeps the race.
+
+Read `CollectionBook.java` and `CollectionView.java` first. Make `CollectionBook.all()` (added by AUTO-20261209-14)
+build each entry from the `ItemCollection` of the one `store.all()` snapshot: add a `public CollectionView
+view(ItemCollection collection)` that resolves its items from the catalogue (skipping ids the catalogue lacks, as
+`view(CollectionId)` does), let `view(CollectionId)` call it after `get(id)`, and let `all()` map the snapshot through
+it — no second `find`. If AUTO-20261209-14 already did exactly this, only add the test. The test is a new file in the
+same package with a small store stub (implement `CollectionStore`; do not edit `FakeCollectionStore`) whose `all()`
+and `find` disagree as in `expect`, and the existing `CollectionCatalog` fake for items. Change no other file.
+
+### AUTO-20261210-8 — A collection change is answered from the collection it changed, not from a second read
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `app/src/main/java/wardrobe/app/web/CollectionsController.java`, `app/src/test/java/wardrobe/app/CollectionChangeAnswerTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.CollectionChangeAnswerTest' --tests 'wardrobe.app.CollectionChangesApiTest' --tests 'wardrobe.app.CollectionsApiTest'`
+- expect: green; with a store that deletes the collection right after a successful `update` or `rename`, `PUT /collections/ofis/items/blue-jeans` answers 200 with `blue-jeans` in `items`, `DELETE /collections/ofis/items/white-shirt` answers 200 without it, and `PUT /collections/ofis` answers 200 with the new name — not 404; every body valid against `Collection`; the new test fails before the change
+- source: docs/backlog/proposals/2026-12-10-analyst.md#2
+- added: 2026-12-10
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/CollectionsController.java:81-82,94-104` — `rename`, `addItem` and `removeItem` drop the `ItemCollection` the book returns and answer `book.view(collection)`, a second read of the store; a `DELETE` racing in between turns a change that was applied into a 404 `UNKNOWN_COLLECTION`, and the client then believes the change failed. The book already returns the changed collection (`CollectionBook.java:52,63,71`).
+
+If `CollectionBook` has no `public CollectionView view(ItemCollection collection)` yet (see the proposal above), add
+it: the items resolved from the catalogue, ids it lacks skipped, exactly like `view(CollectionId)`, which then calls
+it. In the controller answer each change with `CollectionView.of(book.view(<the collection the book returned>))`;
+`create` may stay as it is. The new test is a `@SpringBootTest` over real HTTP with a test `@Primary`
+`CollectionStore` bean that extends `InMemoryCollectionStore` and, in `update` and `rename`, calls `super`, then
+`delete(id)`, then returns the result. Do not edit existing tests.
+
+### AUTO-20261210-9 — Test that no domain exception reaches the client as a 500
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/DomainExceptionsHandledTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.DomainExceptionsHandledTest'`
+- expect: green; the test lists every class in `wardrobe.domain..` that extends `RuntimeException` and fails naming any that no `@ExceptionHandler` method in `wardrobe.app.web` handles (by its own class or a superclass other than `RuntimeException`/`Exception`) and that is not on a short allow-list with a reason (`InvalidMeasurement`: caught by name in `AvatarController`); removing the `DuplicateItem` handler from `ApiErrors` would make it fail
+- source: docs/backlog/proposals/2026-12-10-analyst.md#3
+- added: 2026-12-10
+
+Why: `domain/src/main/java/wardrobe/domain/DuplicateItem.java` was thrown by `POST /items` with no handler and reached the client as a bare 500 until AUTO-20261210-3 (`app/src/main/java/wardrobe/app/web/ApiErrors.java:63`); the next new domain exception has nothing that catches the same omission. CLAUDE.md: what a test can check is checked there.
+
+A new test file only; change no production code. Use ArchUnit's `ClassFileImporter` (already a test dependency of
+`app`, see `ArchitectureTest.java`) to import `wardrobe.domain` and `wardrobe.app.web`; collect the exception types
+named in every `@ExceptionHandler` annotation value (and, for a handler with no value, its parameter types); a domain
+exception counts as handled when it or one of its superclasses below `RuntimeException`/`IllegalArgumentException`/
+`IllegalStateException` is in that set. Keep the allow-list a `Map<String, String>` of class name → reason. Today
+every domain exception is handled except the allow-listed one (checked by hand on 2026-12-10).
+
+### AUTO-20261210-10 — POST /items refuses a key the NewItem card does not declare
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/AddItemController.java`, `app/src/test/java/wardrobe/app/AddItemUnknownKeyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.AddItemUnknownKeyTest' --tests 'wardrobe.app.AddItemApiTest' --tests 'wardrobe.app.DuplicateItemApiTest'`
+- expect: green; a complete card with an extra `"cut": "SLIM"` or a misspelt `"colur": "RED"` answers 400 `BAD_REQUEST` whose `fields` is `["cut"]` / `["colur"]` and adds nothing to `GET /items`; the same card without the extra key still answers 201; bodies valid against `Error`/`Item`; the new test fails before the change
+- source: docs/backlog/proposals/2026-12-10-analyst.md#4
+- added: 2026-12-10
+- priority: bug
+
+Why: `api/openapi.yaml` schema `NewItem` has `additionalProperties: false`, but `AddItemController.java:48` binds the body to a plain record and Jackson ignores unknown keys (no `FAIL_ON_UNKNOWN_PROPERTIES` in `app/src/main/resources/application.properties`), so a `cut` sent with the card is silently dropped — the item is added with a cut the person did not give (intent 01, invariant 5: a value is never guessed) — and a misspelt key is silently ignored.
+
+Decision (without Aika): only `POST /items` refuses undeclared keys, with 400 `BAD_REQUEST` naming them in `fields`;
+not taken: keep ignoring them (the contract says the body has no other keys), switching `FAIL_ON_UNKNOWN_PROPERTIES`
+on for every request body (wider: the avatar and outfit bodies the client builds would need checking first), adding
+`cut` to `NewItem` (a contract change, `api/**`, Aika's); undo: remove the annotation and the handler branch. Add this
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Put `@JsonIgnoreProperties(ignoreUnknown = false)` on the `NewItem` record (or the equivalent for the Jackson version
+in use) and, in the controller's `HttpMessageNotReadableException` handler, when the cause is an unrecognized-property
+exception answer `BAD_REQUEST` with message `"<key>: not a key of the card (name, type, colour, pattern, fabric,
+seasons, formality)"` and `fields: [<key>]`; other unreadable bodies keep today's message. Do not touch
+`ApiErrors.java` or any other controller; do not edit existing tests.
+
+### AUTO-20261210-11 — Collect the answers the server sends that the contract does not list, in one report for Aika
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/contract-gaps.md`
+- verify: `test -f docs/backlog/reports/contract-gaps.md && grep -c '^- ' docs/backlog/reports/contract-gaps.md`
+- expect: the file exists and lists at least 3 gaps, each one bullet naming the operation, the status and code the server sends, the class and method that send it, and the `DECISIONS.md` bullet or tech-debt note that left it out of the contract — at least: 415 `BAD_REQUEST` on every JSON body (`ApiErrors#unsupportedMediaType`, tech-debt `2026-11-30-AUTO-20261129-4-1.md`), 409 `DUPLICATE_NAME` on `POST /items` (`ApiErrors#duplicateItem`, AUTO-20261210-3), `wearable: false`/`next: []` for archived items not described under `/archive` (AUTO-20261210-2)
+- source: docs/backlog/proposals/2026-12-10-analyst.md#5
+- added: 2026-12-10
+
+Why: `scripts/backlog/backlog.py:97` puts `api/**` in `INTAKE_DENY`, so no proposal or tech-debt note can bring the contract up to date (intake-log 2026-12-10: the WR-121 note «not taken … api/openapi.yaml is protected»), while executors keep shipping answers the contract does not list and record «contract unchanged» (`DECISIONS.md:507-509`, `:808-811`, `:813-817`). The gaps are scattered over `DECISIONS.md`; Aika can close them in one contract task only if they are in one place.
+
+Decision (without Aika): contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
+Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
+only in `DECISIONS.md`; undo: delete the report. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `DECISIONS.md` (section `## Backlog run (December 2026)`) and `docs/backlog/tech-debt/` for every «contract
+unchanged», «not yet listed» or «protected path» about `api/openapi.yaml`, and check each against the controller and
+the contract. One bullet per gap, in path order of the contract, plus a first line saying the file is for Aika and is
+appended to by later tasks that leave a contract gap. Change no code.

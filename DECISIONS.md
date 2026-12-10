@@ -834,3 +834,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
   sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
   `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.
+- AUTO-20261210-12: an id that is in the archive keeps 404 `UNKNOWN_ITEM` and only its message changes to
+  `item <id> is in the archive; restore it first` (`ApiErrors.unknownItem`, from `ItemCatalog.archived()`); an id
+  that is nowhere keeps `no item with id <id>`. Not taken: a new error code or a 409 (the contract's enum and the
+  client's titles would have to change). A catalogue that cannot change (its `archived()` refuses) counts as having
+  no archive. Undo: remove the archive check in `ApiErrors.unknownItem`.

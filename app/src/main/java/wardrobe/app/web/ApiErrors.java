@@ -24,6 +24,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.IllegalStatusChange;
+import wardrobe.domain.ItemCatalog;
 import wardrobe.domain.UnknownItem;
 
 /**
@@ -39,7 +40,9 @@ import wardrobe.domain.UnknownItem;
  * {@code application/x-www-form-urlencoded} body over the size limit → 413) with code {@code BAD_REQUEST} and a
  * message that does not blame the query string; on {@code POST /items} an id still taken after the domain's retries
  * ({@link DuplicateItem}) → 409 {@code DUPLICATE_NAME} without {@code fields} (the client sent no id). The 409 messages are the domain's
- * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place.
+ * own ("item X cannot go from A to B"; the outfit's problems), so the wording lives in one place. An unknown id
+ * that is in the archive keeps 404 {@code UNKNOWN_ITEM} but says so ("item X is in the archive; restore it first")
+ * instead of "no item with id X".
  *
  * <p>Every error body — this advice's and the other {@code *Errors} advices' — is written as
  * {@code application/json} whatever the request's {@code Accept} says ({@link JsonErrors}), so an error keeps its
@@ -48,10 +51,32 @@ import wardrobe.domain.UnknownItem;
 @RestControllerAdvice
 public class ApiErrors {
 
+    private final ItemCatalog catalog;
+
+    public ApiErrors(ItemCatalog catalog) {
+        this.catalog = catalog;
+    }
+
     @ExceptionHandler(UnknownItem.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorView unknownItem(UnknownItem e) {
+        if (isArchived(e)) {
+            return new ErrorView(ErrorView.UNKNOWN_ITEM,
+                    "item " + e.id().value() + " is in the archive; restore it first");
+        }
         return new ErrorView(ErrorView.UNKNOWN_ITEM, "no item with id " + e.id());
+    }
+
+    /** A catalogue that cannot change has no archive ({@link ItemCatalog#archived()} then refuses). */
+    private boolean isArchived(UnknownItem e) {
+        if (e.id() == null) {
+            return false;
+        }
+        try {
+            return catalog.archived().stream().anyMatch(item -> item.id().equals(e.id()));
+        } catch (UnsupportedOperationException readOnly) {
+            return false;
+        }
     }
 
     @ExceptionHandler(IllegalStatusChange.class)

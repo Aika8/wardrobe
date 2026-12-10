@@ -35,14 +35,34 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
         return new ItemCollection(id, name, List.of());
     }
 
-    /** {@code name} trimmed; throws {@link IllegalArgumentException} when it is blank or too long. */
+    /**
+     * {@code name} trimmed of whitespace and of format characters ({@link Character#FORMAT}, such as a zero-width
+     * space) at both ends, so names that look the same are the same; format characters inside the name (a ZWJ in an
+     * emoji sequence) stay. Throws {@link IllegalArgumentException} when it is blank or too long.
+     */
     public static String checkedName(String name) {
-        String trimmed = name == null ? "" : name.strip();
+        String trimmed = trim(name == null ? "" : name);
         int length = trimmed.codePointCount(0, trimmed.length());
         if (length < 1 || length > MAX_NAME) {
             throw new IllegalArgumentException("a collection name has 1–" + MAX_NAME + " characters");
         }
         return trimmed;
+    }
+
+    private static boolean trimmable(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.getType(codePoint) == Character.FORMAT;
+    }
+
+    private static String trim(String name) {
+        int start = 0;
+        int end = name.length();
+        while (start < end && trimmable(name.codePointAt(start))) {
+            start += Character.charCount(name.codePointAt(start));
+        }
+        while (end > start && trimmable(name.codePointBefore(end))) {
+            end -= Character.charCount(name.codePointBefore(end));
+        }
+        return name.substring(start, end);
     }
 
     /** The key two names are compared by: they clash when their keys are equal (case is ignored). */

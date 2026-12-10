@@ -790,3 +790,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   value wins (today's accident), making `status` repeatable (a contract change). Undo: delete `SingleQueryValues`.
   `RepeatedQueryApiTest` keeps its repeatable set (`GET /items`: `type`, `colour`, `season`) equal to the contract's
   `type: array` query parameters.
+- AUTO-20261207-4 (fix after the closed PR #190): a query name is decoded as strict UTF-8 (percent escapes to bytes,
+  `UTF_8.newDecoder()` with `CodingErrorAction.REPORT`; `+` is a space) and skipped when it is not UTF-8, a broken
+  escape, or holds a raw non-ASCII character, so `GET /items?%FF=a&%FE=b` answers the percent-encoding 400 of
+  `ApiErrors` with no `fields`, not `fields: ["�"]`. Not taken: merging with `URLDecoder` and a `[tech-debt]` bug.
+  Undo: go back to `URLDecoder.decode` in `SingleQueryValues`.

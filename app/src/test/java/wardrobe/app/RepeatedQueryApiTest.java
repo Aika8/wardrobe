@@ -102,6 +102,44 @@ class RepeatedQueryApiTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"/items?%FF=a&%FE=b", "/items?%FF=a&%FF=b", "/items?%C3=a&%C3=b"})
+    void aNameThatIsNotUtf8IsLeftToThePercentEncodingAnswer(String path) throws Exception {
+        HttpResponse<String> response = get(path);
+        assertEquals(400, response.statusCode(), path + " → " + response.body());
+        List<Error> errors = ERROR.validate(response.body(), InputFormat.JSON);
+        assertTrue(errors.isEmpty(), errors + " in " + response.body());
+        JsonNode body = json.readTree(response.body());
+        assertEquals("BAD_REQUEST", body.get("code").asString(), body.toString());
+        assertTrue(body.get("message").asString().startsWith("the query string must be percent-encoded UTF-8"),
+                body.toString());
+        assertFalse(body.has("fields"), body.toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "/items?%71=a&q=b              | q",
+            "/items?%D1%88=a&%D1%88=b      | ш",
+            "/items?q+x=a&q%20x=b          | q x"})
+    void anEncodedNameIsCountedDecoded(String path, String parameter) throws Exception {
+        HttpResponse<String> response = get(path);
+        assertEquals(400, response.statusCode(), path + " → " + response.body());
+        JsonNode body = json.readTree(response.body());
+        assertEquals(parameter, body.get("fields").get(0).asString(), body.toString());
+    }
+
+    @Test
+    void theNameDecoderIsStrictUtf8() {
+        assertEquals("ш", SingleQueryValues.decoded("%D1%88"));
+        assertEquals("a b", SingleQueryValues.decoded("a+b"));
+        assertEquals("q", SingleQueryValues.decoded("q"));
+        assertEquals(null, SingleQueryValues.decoded("%FF"));
+        assertEquals(null, SingleQueryValues.decoded("%C3"));
+        assertEquals(null, SingleQueryValues.decoded("%ZZ"));
+        assertEquals(null, SingleQueryValues.decoded("a%4"));
+        assertEquals("\uFFFD", SingleQueryValues.decoded("%EF%BF%BD"));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"/items?type=TOP&type=DRESS", "/items?q=a&q=b"})
     void optionsIsLeftToSpring(String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))

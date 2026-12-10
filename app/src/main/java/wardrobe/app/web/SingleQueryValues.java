@@ -3,7 +3,10 @@ package wardrobe.app.web;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.net.URLDecoder;
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
@@ -30,8 +33,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * {@code ?celsius=20&celsius=-10} silently meant 20; here any other name seen twice in the query string is a 400
  * {@code BAD_REQUEST} naming it in {@code fields}, before the controller runs (DECISIONS.md, AUTO-20261207-4).
  *
- * <p>Only the query string is counted (not form fields of a body). A name that cannot be URL-decoded is skipped and
- * left to the other checks.
+ * <p>Only the query string is counted (not form fields of a body). A name that cannot be URL-decoded — a broken
+ * {@code %} escape, or bytes that are not UTF-8 — is skipped and left to the other checks (the percent-encoding
+ * answer of {@code ApiErrors}), never replaced by U+FFFD and counted.
  */
 @Configuration(proxyBeanMethods = false)
 @RestControllerAdvice
@@ -65,10 +69,8 @@ public class SingleQueryValues implements WebMvcConfigurer {
             }
             int eq = pair.indexOf('=');
             String raw = eq < 0 ? pair : pair.substring(0, eq);
-            String name;
-            try {
-                name = URLDecoder.decode(raw, StandardCharsets.UTF_8);
-            } catch (IllegalArgumentException e) {
+            String name = decoded(raw);
+            if (name == null) {
                 continue;
             }
             if (!seen.add(name) && !repeatable.contains(name)) {
@@ -76,6 +78,45 @@ public class SingleQueryValues implements WebMvcConfigurer {
             }
         }
         return null;
+    }
+
+    /**
+     * {@code raw} URL-decoded as strict UTF-8 ({@code +} is a space), or null when an escape is broken or the bytes
+     * are not UTF-8. {@code URLDecoder} would put U+FFFD in place of bad bytes, so two different names could count as
+     * one (DECISIONS.md, AUTO-20261207-4).
+     */
+    public static String decoded(String raw) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c == '%') {
+                if (i + 2 >= raw.length()) {
+                    return null;
+                }
+                int hi = Character.digit(raw.charAt(i + 1), 16);
+                int lo = Character.digit(raw.charAt(i + 2), 16);
+                if (hi < 0 || lo < 0) {
+                    return null;
+                }
+                bytes.write(hi * 16 + lo);
+                i += 2;
+            } else if (c == '+') {
+                bytes.write(' ');
+            } else if (c < 0x80) {
+                bytes.write(c);
+            } else {
+                return null;
+            }
+        }
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes.toByteArray()))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            return null;
+        }
     }
 
     static final class OnceOnly implements HandlerInterceptor {

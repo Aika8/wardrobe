@@ -823,3 +823,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task in a new file (tech-debt note): the task's only test path, `CollectionItemsConcurrencyTest`, is an existing,
   append-only file — as for AUTO-20261201-11 and AUTO-20261209-13. Not taken: parking (the fix is done; only the
   test is missing). Undo: the Javadoc sentences.
+- WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
+  a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
+  sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
+  sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
+  `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.

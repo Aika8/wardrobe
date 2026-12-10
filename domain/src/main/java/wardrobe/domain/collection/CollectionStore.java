@@ -70,7 +70,8 @@ public interface CollectionStore {
     /**
      * Applies {@code change} to the stored collection with this id and stores the result when it differs (the change
      * may not alter the id). Returns the changed collection, or empty when nothing has this id; then {@code change}
-     * is not called. The change sees the collection as stored now, so a racing update or {@link #rename} is not lost.
+     * is not called. The change sees the collection as stored now, so a racing update or {@link #rename} is not lost,
+     * and a racing {@link #delete} is never undone: once the collection is gone, the update stores nothing.
      *
      * <p>The default finds, changes and then {@link #save}s, so like {@link #insert} it is atomic only for one caller
      * at a time; a store used by concurrent requests overrides it to do all of it under the lock of {@link #insert}.

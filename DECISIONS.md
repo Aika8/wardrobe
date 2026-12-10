@@ -790,3 +790,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   a port step that takes the already renamed collection (it would write back items read before the lock, losing an
   item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
   `refuseTakenName` + `save` back in `CollectionBook.rename`.
+- AUTO-20261210-2: an archived item (the answer of `POST /items/{id}/archive` and every element of `GET /archive`) is
+  sent with `wearable: false` and `next: []`, its `status` kept; `api/openapi.yaml` is not changed (its descriptions of
+  `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
+  them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
+  `ArchiveController`.

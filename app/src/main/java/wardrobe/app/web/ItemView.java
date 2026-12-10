@@ -23,4 +23,16 @@ public record ItemView(String id, String name, String type, String colour, Strin
                 item.status().next().stream().sorted().map(ItemStatus::name).toList(),
                 item.availableForOutfit(), item.cut().name());
     }
+
+    /**
+     * An archived item: the same fields as {@link #of}, but {@code next} is empty and {@code wearable} is false.
+     * Archiving takes the item out of every view of the catalogue (no outfit offers it, {@code PUT
+     * /items/{id}/status} answers 404 for it), so nothing may be done to it but restore; its {@code status} is kept
+     * as it was. Used by {@link ArchiveController} for the archive answer and {@code GET /archive}.
+     */
+    static ItemView archived(Item item) {
+        ItemView view = of(item);
+        return new ItemView(view.id(), view.name(), view.type(), view.colour(), view.pattern(), view.fabric(),
+                view.seasons(), view.formality(), view.status(), List.of(), false, view.cut());
+    }
 }

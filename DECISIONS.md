@@ -790,3 +790,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   a port step that takes the already renamed collection (it would write back items read before the lock, losing an
   item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
   `refuseTakenName` + `save` back in `CollectionBook.rename`.
+- AUTO-20261207-4: a query parameter that is not declared repeatable and arrives more than once is refused with
+  400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint
+  (`SingleQueryValues`, an interceptor counting names of the query string only). Not taken: last value wins, first
+  value wins (today's accident), making `status` repeatable (a contract change). Undo: delete `SingleQueryValues`.
+  `RepeatedQueryApiTest` keeps its repeatable set (`GET /items`: `type`, `colour`, `season`) equal to the contract's
+  `type: array` query parameters.
+- AUTO-20261207-4 (fix after the closed PR #190): a query name is decoded as strict UTF-8 (percent escapes to bytes,
+  `UTF_8.newDecoder()` with `CodingErrorAction.REPORT`; `+` is a space) and skipped when it is not UTF-8, a broken
+  escape, or holds a raw non-ASCII character, so `GET /items?%FF=a&%FE=b` answers the percent-encoding 400 of
+  `ApiErrors` with no `fields`, not `fields: ["�"]`. Not taken: merging with `URLDecoder` and a `[tech-debt]` bug.
+  Undo: go back to `URLDecoder.decode` in `SingleQueryValues`.
+- AUTO-20261207-4 (fix round 1 of #227): a name that decodes to the empty string (`?=a&=b`) is skipped like an
+  undecodable one, so it keeps the percent-encoding 400 of `ApiErrors` with no `fields` (`Error.fields` items have
+  `minLength: 1`). Undo: drop the `isEmpty()` check in `SingleQueryValues.firstRepeated`.

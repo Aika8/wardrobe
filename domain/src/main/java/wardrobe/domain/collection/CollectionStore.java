@@ -1,7 +1,9 @@
 package wardrobe.domain.collection;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /** Port: where the collections are kept. */
 public interface CollectionStore {
@@ -63,6 +65,29 @@ public interface CollectionStore {
             save(renamed);
         }
         return Optional.of(renamed);
+    }
+
+    /**
+     * Applies {@code change} to the stored collection with this id and stores the result when it differs (the change
+     * may not alter the id). Returns the changed collection, or empty when nothing has this id; then {@code change}
+     * is not called. The change sees the collection as stored now, so a racing update or {@link #rename} is not lost.
+     *
+     * <p>The default finds, changes and then {@link #save}s, so like {@link #insert} it is atomic only for one caller
+     * at a time; a store used by concurrent requests overrides it to do all of it under the lock of {@link #insert}.
+     */
+    default Optional<ItemCollection> update(CollectionId id, UnaryOperator<ItemCollection> change) {
+        var found = find(id);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        var changed = Objects.requireNonNull(change.apply(found.get()), "changed collection");
+        if (!changed.id().equals(id)) {
+            throw new IllegalArgumentException("an update may not change the id " + id + " to " + changed.id());
+        }
+        if (!changed.equals(found.get())) {
+            save(changed);
+        }
+        return Optional.of(changed);
     }
 
     /** Removes the collection with this id; nothing happens when there is none. */

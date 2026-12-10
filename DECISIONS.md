@@ -771,3 +771,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
   `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
   `AddItemController.unreadable`.
+- AUTO-20261209-18: renaming a collection is atomic. `CollectionStore` got a default `rename(id, name)` that finds the
+  collection, refuses a name key another collection has (`DuplicateCollectionName`) and saves the renamed one,
+  returning empty when the id is gone; `InMemoryCollectionStore` runs it under the lock of `insert`.
+  `CollectionBook.rename` keeps its error order (unknown id, then a bad name) and drops `refuseTakenName`. Not taken:
+  a port step that takes the already renamed collection (it would write back items read before the lock, losing an
+  item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
+  `refuseTakenName` + `save` back in `CollectionBook.rename`.

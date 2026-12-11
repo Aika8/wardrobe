@@ -89,4 +89,15 @@ class ItemCollectionEdgeNameTest {
         book.create("Поездка " + flag("gbeng"));
         book.create("Поездка " + flag("gbsct"));
     }
+
+    @Test
+    void aPrependedConcatenationMarkAtTheStartIsKept() {
+        assertEquals("\u0600123", ItemCollection.checkedName("\u0600123"));
+        assertEquals("\u06DD12", ItemCollection.checkedName(ZWSP + "\u06DD12"));
+        assertNotEquals(ItemCollection.nameKey("\u06DD12"), ItemCollection.nameKey("12"));
+        for (int mark : new int[] {0x0601, 0x0605, 0x070F, 0x0890, 0x0891, 0x08E2, 0x110BD, 0x110CD}) {
+            String name = Character.toString(mark) + "7";
+            assertEquals(name, ItemCollection.checkedName(name));
+        }
+    }
 }

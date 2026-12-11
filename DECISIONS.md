@@ -848,3 +848,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
   sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
   `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.
+- AUTO-20261209-17: edge trimming of a collection name keeps the Unicode prepended concatenation marks (U+0600–0605,
+  U+06DD, U+070F, U+0890–0891, U+08E2, U+110BD, U+110CD) as it keeps emoji tags: they are FORMAT but visible signs
+  before digits, so `checkedName("؀123")` comes back unchanged and «۝12» does not clash with «12» (decision on
+  closed PR #223, after review round 4). Not taken: merging without it (a regression against `main`); an allow-list
+  of named invisible characters (cleaner, but a larger rewrite of the rule). Undo: remove
+  `prependedConcatenationMark` from `ItemCollection.trimmable()`; if another visible FORMAT range turns up, replace
+  the rule with the allow-list.

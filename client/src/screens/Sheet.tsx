@@ -21,6 +21,7 @@ import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatTile } from '../ui/StatTile.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
 import { StatusDot } from '../ui/StatusDot.tsx';
+import { StatusSwitch } from '../ui/StatusSwitch.tsx';
 import { tokens } from '../ui/tokens.ts';
 import { WeatherStrip } from '../ui/WeatherStrip.tsx';
 import { WhyItFits } from '../ui/WhyItFits.tsx';
@@ -201,6 +202,16 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       <View style={styles.row}>
         <View style={{ width: NEW_CARD }}><NewCard label="Новая подборка" minHeight={NEW_CARD_HEIGHT} onPress={nothing} /></View>
         <View style={{ width: NEW_CARD }}><NewCard label="Новая вещь" /></View>
+      </View>
+    ),
+  },
+  {
+    name: 'StatusSwitch',
+    render: () => (
+      <View style={styles.column}>
+        <StatusSwitch status="IN_WASH" next={['CLEAN', 'IN_REPAIR']} onMove={nothing} />
+        <StatusSwitch status="CLEAN" next={['IN_WASH', 'IN_REPAIR', 'ON_TRIP']} onMove={nothing} />
+        <StatusSwitch status="ON_TRIP" next={['CLEAN', 'IN_WASH']} onMove={nothing} busy />
       </View>
     ),
   },

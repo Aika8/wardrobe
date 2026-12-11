@@ -870,3 +870,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   the layout already makes. Undo: add such a helper to `client/src/ui/statTile.ts` with its test.
 - WR-129: the StatTile number is `lg`, weight 800, as the mockup's `.stat b` (DESIGN.md names body weights
   400/600/700; `WhyItFits` already uses 800 for its mark). Undo: change `fontWeight` in `StatTile.tsx` to '700'.
+- WR-131: `NewCard` has no default `minHeight`; it is as tall as its «+» and label unless a screen passes one (the
+  mockup's 190 px is the height of the collection cards beside it, which belongs to the wardrobe screen). The card
+  has an `sm` inner padding so the label does not touch the dashed border when it wraps (the mockup's `.newc` has
+  none, being always 190 px high). Not taken: a 190 default (a screen size inside a component). Undo: a default in
+  the props of `client/src/ui/NewCard.tsx`, and drop `padding` there.
+- WR-131, the screenshot: as WR-128, `WR-131.png` is the catalogue entry's shot from `npm run look -- shoot after`
+  (`component-newcard.png`), since `npm run screenshot -- WR-131 --route '/#/sheet'` shoots only the top of the
+  catalogue. Undo: rerun the screenshot command.

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import wardrobe.domain.ItemId;
 import wardrobe.domain.Slugs;
 import wardrobe.domain.collection.CollectionId;
@@ -20,7 +21,8 @@ import wardrobe.domain.collection.ItemCollection;
  *
  * <p>Safe for concurrent requests like {@link InMemoryItemCatalog}: one lock guards an insertion-ordered map, so the
  * seed order and then creation order are kept (a rename keeps the place) and {@link #all()} returns a snapshot.
- * {@link #insert} checks and adds under that lock (the lock is reentrant, so the port's default runs inside it).
+ * {@link #insert} checks and adds, {@link #rename} finds, checks and replaces, and {@link #update} finds, changes and
+ * replaces, under that lock (the lock is reentrant, so the port's defaults run inside it).
  *
  * <p>Not a component: {@code CollectionConfig} creates it.
  */
@@ -70,6 +72,25 @@ public class InMemoryCollectionStore implements CollectionStore {
     public boolean insert(ItemCollection collection) {
         synchronized (lock) {
             return CollectionStore.super.insert(collection);
+        }
+    }
+
+    /** The find, the name check and the replace happen under the one lock, so a racing create or rename cannot pass. */
+    @Override
+    public Optional<ItemCollection> rename(CollectionId id, String name) {
+        synchronized (lock) {
+            return CollectionStore.super.rename(id, name);
+        }
+    }
+
+    /**
+     * The find, the change and the replace happen under the one lock, so a racing add, remove or rename is kept and a
+     * racing {@link #delete} (same lock) is never undone by a replace.
+     */
+    @Override
+    public Optional<ItemCollection> update(CollectionId id, UnaryOperator<ItemCollection> change) {
+        synchronized (lock) {
+            return CollectionStore.super.update(id, change);
         }
     }
 

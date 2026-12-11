@@ -1,7 +1,9 @@
 package wardrobe.domain.collection;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /** Port: where the collections are kept. */
 public interface CollectionStore {
@@ -36,6 +38,57 @@ public interface CollectionStore {
         }
         save(collection);
         return true;
+    }
+
+    /**
+     * Gives the stored collection with this id the name {@code name} (its id and items stay), only when no other
+     * stored collection has that name ignoring case ({@link ItemCollection#nameKey}); its own name in another case is
+     * allowed. Returns the renamed collection, or empty when nothing has this id. Throws
+     * {@link DuplicateCollectionName} when another collection has the name; then the store is unchanged.
+     *
+     * <p>The default finds, checks and then {@link #save}s, so like {@link #insert} it is atomic only for one caller
+     * at a time; a store used by concurrent requests overrides it to do all of it under the lock of {@link #insert}.
+     */
+    default Optional<ItemCollection> rename(CollectionId id, String name) {
+        var found = find(id);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        String key = ItemCollection.nameKey(name);
+        for (var other : all()) {
+            if (!other.id().equals(id) && ItemCollection.nameKey(other.name()).equals(key)) {
+                throw new DuplicateCollectionName(name, other.id());
+            }
+        }
+        var renamed = found.get().renamed(name);
+        if (!renamed.equals(found.get())) {
+            save(renamed);
+        }
+        return Optional.of(renamed);
+    }
+
+    /**
+     * Applies {@code change} to the stored collection with this id and stores the result when it differs (the change
+     * may not alter the id). Returns the changed collection, or empty when nothing has this id; then {@code change}
+     * is not called. The change sees the collection as stored now, so a racing update or {@link #rename} is not lost,
+     * and a racing {@link #delete} is never undone: once the collection is gone, the update stores nothing.
+     *
+     * <p>The default finds, changes and then {@link #save}s, so like {@link #insert} it is atomic only for one caller
+     * at a time; a store used by concurrent requests overrides it to do all of it under the lock of {@link #insert}.
+     */
+    default Optional<ItemCollection> update(CollectionId id, UnaryOperator<ItemCollection> change) {
+        var found = find(id);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        var changed = Objects.requireNonNull(change.apply(found.get()), "changed collection");
+        if (!changed.id().equals(id)) {
+            throw new IllegalArgumentException("an update may not change the id " + id + " to " + changed.id());
+        }
+        if (!changed.equals(found.get())) {
+            save(changed);
+        }
+        return Optional.of(changed);
     }
 
     /** Removes the collection with this id; nothing happens when there is none. */

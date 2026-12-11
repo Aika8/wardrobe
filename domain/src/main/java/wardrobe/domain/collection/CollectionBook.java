@@ -43,39 +43,36 @@ public final class CollectionBook {
         }
     }
 
-    /** The collection under a new name; its id stays. Renaming to its own name in another case is allowed. */
+    /**
+     * The collection under a new name; its id stays. Renaming to its own name in another case is allowed. The name
+     * check and the replace are one step of the store ({@link CollectionStore#rename}): when another create or rename
+     * took the name first this throws {@link DuplicateCollectionName}.
+     */
     public ItemCollection rename(CollectionId id, String name) {
-        var collection = get(id);
+        get(id);
         String trimmed = ItemCollection.checkedName(name);
-        refuseTakenName(trimmed, id);
-        var renamed = collection.renamed(trimmed);
-        if (!renamed.equals(collection)) {
-            store.save(renamed);
-        }
-        return renamed;
+        return store.rename(id, trimmed).orElseThrow(() -> new UnknownCollection(id));
     }
 
-    /** Adds an item of the catalogue at the end; throws {@link UnknownItem} when the catalogue has no such item. */
+    /**
+     * Adds an item of the catalogue at the end; throws {@link UnknownItem} when the catalogue has no such item. The
+     * add is one step of the store ({@link CollectionStore#update}), so a racing add, remove or rename is kept, and a
+     * collection deleted before that step stays deleted ({@link UnknownCollection}).
+     */
     public ItemCollection addItem(CollectionId id, ItemId item) {
-        var collection = get(id);
+        get(id);
         if (catalog.find(item).isEmpty()) {
             throw new UnknownItem(item);
         }
-        var added = collection.with(item);
-        if (added != collection) {
-            store.save(added);
-        }
-        return added;
+        return store.update(id, c -> c.with(item)).orElseThrow(() -> new UnknownCollection(id));
     }
 
-    /** Removes an item; nothing changes when it is not there. */
+    /**
+     * Removes an item; nothing changes when it is not there. Like {@link #addItem}, one step of the store
+     * ({@link CollectionStore#update}).
+     */
     public ItemCollection removeItem(CollectionId id, ItemId item) {
-        var collection = get(id);
-        var removed = collection.without(item);
-        if (removed != collection) {
-            store.save(removed);
-        }
-        return removed;
+        return store.update(id, c -> c.without(item)).orElseThrow(() -> new UnknownCollection(id));
     }
 
     public void delete(CollectionId id) {
@@ -85,7 +82,16 @@ public final class CollectionBook {
 
     /** The collection with its items from the catalogue, skipping ids the catalogue no longer has. */
     public CollectionView view(CollectionId id) {
-        var collection = get(id);
+        return view(get(id));
+    }
+
+    /**
+     * This collection — e.g. the one a change returned — with its items from the catalogue, skipping ids the
+     * catalogue no longer has. It does not read the store again, so a collection deleted after the change is still
+     * shown as the change left it.
+     */
+    public CollectionView view(ItemCollection collection) {
+        Objects.requireNonNull(collection, "collection");
         var items = collection.items().stream()
                 .map(catalog::find)
                 .flatMap(Optional::stream)
@@ -95,14 +101,5 @@ public final class CollectionBook {
 
     private ItemCollection get(CollectionId id) {
         return store.find(id).orElseThrow(() -> new UnknownCollection(id));
-    }
-
-    private void refuseTakenName(String name, CollectionId self) {
-        String key = ItemCollection.nameKey(name);
-        for (var other : store.all()) {
-            if (!other.id().equals(self) && ItemCollection.nameKey(other.name()).equals(key)) {
-                throw new DuplicateCollectionName(name, other.id());
-            }
-        }
     }
 }

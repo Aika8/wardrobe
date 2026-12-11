@@ -777,3 +777,74 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-121: an unreadable `POST /items` body (not JSON, a value of the wrong JSON type) is answered by
   `AddItemController`'s own handler with an example card, not by `ApiErrors`' status example. Undo: drop
   `AddItemController.unreadable`.
+- WR-120: the body of `PUT /collections/{id}` (rename) reuses the schema `CollectionCreateRequest` (`{ name }`)
+  rather than a new `CollectionRenameRequest`; the two are the same today. Not taken: a second identical schema
+  (duplication). Undo: add the new schema and point the rename at it.
+- WR-120: a blank collection or item id in the new paths answers 400 `BAD_REQUEST` (fields `[id]` / `[itemId]`), as
+  `GET /collections/{id}` already did; a rename with a null name is checked after the id and before the collection
+  exists (400 wins over 404). Undo: change `CollectionsController.collectionId`/`itemId`.
+- AUTO-20261209-18: renaming a collection is atomic. `CollectionStore` got a default `rename(id, name)` that finds the
+  collection, refuses a name key another collection has (`DuplicateCollectionName`) and saves the renamed one,
+  returning empty when the id is gone; `InMemoryCollectionStore` runs it under the lock of `insert`.
+  `CollectionBook.rename` keeps its error order (unknown id, then a bad name) and drops `refuseTakenName`. Not taken:
+  a port step that takes the already renamed collection (it would write back items read before the lock, losing an
+  item added meanwhile); an abstract method (`FakeCollectionStore` is a protected test file). Undo: put
+  `refuseTakenName` + `save` back in `CollectionBook.rename`.
+- AUTO-20261207-4: a query parameter that is not declared repeatable and arrives more than once is refused with
+  400 `BAD_REQUEST`, message `the parameter <name> must be given once`, `fields: [<name>]`, on every endpoint
+  (`SingleQueryValues`, an interceptor counting names of the query string only). Not taken: last value wins, first
+  value wins (today's accident), making `status` repeatable (a contract change). Undo: delete `SingleQueryValues`.
+  `RepeatedQueryApiTest` keeps its repeatable set (`GET /items`: `type`, `colour`, `season`) equal to the contract's
+  `type: array` query parameters.
+- AUTO-20261207-4 (fix after the closed PR #190): a query name is decoded as strict UTF-8 (percent escapes to bytes,
+  `UTF_8.newDecoder()` with `CodingErrorAction.REPORT`; `+` is a space) and skipped when it is not UTF-8, a broken
+  escape, or holds a raw non-ASCII character, so `GET /items?%FF=a&%FE=b` answers the percent-encoding 400 of
+  `ApiErrors` with no `fields`, not `fields: ["�"]`. Not taken: merging with `URLDecoder` and a `[tech-debt]` bug.
+  Undo: go back to `URLDecoder.decode` in `SingleQueryValues`.
+- AUTO-20261207-4 (fix round 1 of #227): a name that decodes to the empty string (`?=a&=b`) is skipped like an
+  undecodable one, so it keeps the percent-encoding 400 of `ApiErrors` with no `fields` (`Error.fields` items have
+  `minLength: 1`). Undo: drop the `isEmpty()` check in `SingleQueryValues.firstRepeated`.
+- AUTO-20261210-3: `DuplicateItem` thrown after `AddItem.RETRIES` lost id races is answered 409 with the existing
+  `Error` code `DUPLICATE_NAME` (no `fields`: the client sent no id), message saying no free id was found and to send
+  the item again (`ApiErrors.duplicateItem`); `api/openapi.yaml` is not changed — the 409 under `POST /items` is known
+  and not yet listed in the contract (like the 415). Not taken: a new `Error` code with a 409 entry in the contract
+  (protected path, Aika's), 503. Undo: delete the handler.
+- AUTO-20261209-2: covered by #203 (AUTO-20261207-9) and UnreadableBodyMessageTest; no change
+- AUTO-20261210-2: an archived item (the answer of `POST /items/{id}/archive` and every element of `GET /archive`) is
+  sent with `wearable: false` and `next: []`, its `status` kept; `api/openapi.yaml` is not changed (its descriptions of
+  `wearable` and `next` already cover this). Not taken: leaving both as for an active item and having the client ignore
+  them (a rule in the client); adding a sentence to the contract (protected path). Undo: use `ItemView.of` again in
+  `ArchiveController`.
+- AUTO-20261210-5: a delete racing an add or remove no longer brings the collection back — already true on `main`:
+  AUTO-20261210-4 made `addItem` and `removeItem` one `CollectionStore.update` step under the store lock, which stores
+  nothing once the collection is gone. Checked locally with a throwaway race test (4 threads adding/removing, one
+  deleting, 500 rounds): green on `main`, red with the old find-then-save. This PR only says so in the Javadoc of
+  `CollectionStore.update`, `CollectionBook.addItem` and `InMemoryCollectionStore.update`. The test ships as its own
+  task in a new file (tech-debt note): the task's only test path, `CollectionItemsConcurrencyTest`, is an existing,
+  append-only file — as for AUTO-20261201-11 and AUTO-20261209-13. Not taken: parking (the fix is done; only the
+  test is missing). Undo: the Javadoc sentences.
+- **WR-128, weather display defaults**: until a weather source exists, a person taps one of five presets
+  (`WEATHER_PRESETS` in `client/src/weather.ts`): «мороз» −10° with snow, «холодно» 0°, «прохладно» 8°, «тепло» 18°,
+  «жарко» 28°; rain and snow are toggles of their own; the default is «прохладно»; the city is `CITY = 'Алматы'`.
+  These are display defaults, Aika's to change — what the weather asks of clothes stays the server's (WR-041). Undo:
+  the constants in `weather.ts`.
+- **WR-128, no weather word for «cloudy»**: the mockup's builder strip says «облачно», but the contract's `Weather`
+  has only `rain` and `snow`, so the word is «без осадков» when neither is set (as the task asks). Not taken: a
+  cloudiness flag (a contract change). Undo: `weatherWord`.
+- **WR-128, `Pressable` in WeatherStrip**: the task asks for `Pressable` when `onPress` is given, so the strip uses it,
+  unlike `Button` and `Chip`, which press through `pressProps` (WR-028). Not taken: `pressProps` (against the task's
+  text). Undo: swap `Pressable` for `<View {...pressProps(onPress, label)}>` in `WeatherStrip.tsx`.
+- **WR-128, the screenshot**: `npm run screenshot -- WR-128 --route '/#/sheet'` shoots only the first screen of the
+  catalogue, where the new entry (last in `SHEET`) is not seen; `WR-128.png` is the catalogue entry's own shot from
+  `npm run look -- shoot after` instead. Undo: rerun the screenshot command.
+- WR-124: how strictly the client reads a collection. It refuses what the contract cannot send (`count` not a whole
+  number from 0 up, `preview` longer than 4 or longer than `count`, a blank `id` or `name`), but does not check the
+  name's 1–40 length: that is the server's name rule (`ItemCollection.checkedName`) and one rule lives in one place.
+  A `preview` shorter than `min(count, 4)` is accepted and drawn as it is (the count text is still the server's).
+  Not taken: also checking `preview.length == min(count, 4)` (would blank the whole list over a cosmetic gap).
+  Undo: one line each in `parseCollectionSummary` (`client/src/collections.ts`).
+- WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
+  a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
+  sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
+  sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
+  `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.

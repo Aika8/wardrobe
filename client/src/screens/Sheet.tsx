@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FitNote } from '../avatar/FitNote.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
 import type { Item } from '../items.ts';
+import { BottomNav } from '../ui/BottomNav.tsx';
 import { Button } from '../ui/Button.tsx';
 import { CategoryTabs } from '../ui/CategoryTabs.tsx';
 import { Chip } from '../ui/Chip.tsx';
@@ -216,6 +217,14 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       </View>
     ),
   },
+  {
+    name: 'BottomNav',
+    render: () => (
+      <View style={styles.raised}>
+        <BottomNav active="wardrobe" onPlace={nothing} />
+      </View>
+    ),
+  },
 ];
 
 export function Sheet(_props: unknown) {
@@ -241,4 +250,6 @@ const styles = StyleSheet.create({
   name: { fontSize: tokens.font.size.xs, color: tokens.colour['ink-soft'], marginBottom: tokens.space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.space.sm },
   column: { gap: tokens.space.sm },
+  // Room above BottomNav for its raised round «+».
+  raised: { paddingTop: tokens.space.xl },
 });

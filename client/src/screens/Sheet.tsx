@@ -12,6 +12,7 @@ import { CategoryTabs } from '../ui/CategoryTabs.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
 import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
+import { HelperTile } from '../ui/HelperTile.tsx';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { NewCard } from '../ui/NewCard.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
@@ -57,6 +58,8 @@ const TILE = 96;
 /** A NewCard beside the collection cards: the mockup's `.newc` is 190 px high in a two-column grid. */
 const NEW_CARD = 150;
 const NEW_CARD_HEIGHT = 190;
+/** Width of a sample HelperTile: one of the two columns of the mockup's home tiles. */
+const HELPER = 150;
 
 /** An entry's name as a testID part; scripts/look.mjs shoots each entry by it ('PaperCard + Tape' → 'papercard-tape'). */
 export function entrySlug(name: string): string {
@@ -213,6 +216,17 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
         <RoundAction icon="want" accent="terracotta" label="Хочу" onPress={nothing} />
         <RoundAction icon="trip" accent="mustard" label="Поездка" onPress={nothing} />
         <RoundAction icon="shouldBuy" accent="sage" label="Нужно ли?" />
+      </View>
+    ),
+  },
+  {
+    name: 'HelperTile',
+    render: () => (
+      <View style={styles.row}>
+        <View style={{ width: HELPER }}><HelperTile icon="outfit" accent="terracotta" label="Собрать образ" onPress={nothing} /></View>
+        <View style={{ width: HELPER }}><HelperTile icon="pairs" accent="sage" label="Что с чем носить" onPress={nothing} /></View>
+        <View style={{ width: HELPER }}><HelperTile icon="suitcase" accent="mustard" label="Сборы в поездку" onPress={nothing} /></View>
+        <View style={{ width: HELPER }}><HelperTile icon="wash" accent="dusty-blue" label="Сейчас в стирке" count={3} onPress={nothing} /></View>
       </View>
     ),
   },

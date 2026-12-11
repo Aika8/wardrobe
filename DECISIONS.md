@@ -945,3 +945,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   word for it). The mockup's 84 px height and rounded phone corners are not copied: the bar is `sm` on top and `lg`
   below its words. Undo: App.tsx and BottomNav.tsx only.
 - WR-135, the screenshot: as WR-131/WR-133, `WR-135.png` is `component-bottomnav.png` of `npm run look -- shoot after`.
+- WR-137, CalendarMonth's today ring: the mockup's `inset 0 0 0 2px terracotta` with the 2 px as `space.xxs` (there is
+  no line token of 2); like the mockup, the ring replaces the card shadow on that day. Not taken: a new token (design
+  is Aika's). Undo: one style in CalendarMonth.tsx.
+- WR-137, which days answer `onDay`: only days of the month; neighbour-month days are not pressable (they show no
+  thumb). Not taken: every cell pressable (a press would open a day the month does not show). Undo: one condition.
+- WR-137, the screenshot: as WR-135/WR-136, `WR-137.png` is `component-calendarmonth.png` of
+  `npm run look -- shoot after` (the route shot of `#/sheet` shows only its top).

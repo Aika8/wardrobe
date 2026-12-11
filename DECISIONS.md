@@ -915,3 +915,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   since `npm run screenshot -- WR-133 --route '/#/sheet'` shoots only the top of the catalogue.
 - WR-132, merged after WR-133: `HelperAccent` is now an alias of RoundAction's `AccentColour` (one list of the five
   accent tokens, as WR-133 meant). Undo: declare the union in `HelperTile.tsx` again.
+- WR-134: the task moves the move-words table (`MOVE_LABEL`) from `client/src/items.ts` to
+  `client/src/ui/statusSwitch.ts`, but `items.ts` is outside the task's paths. Kept one table: `statusSwitch.ts`
+  re-exports `MOVE_LABEL` of `items.ts`, and `ItemDetails.tsx` imports it from `statusSwitch.ts`. Not taken: a
+  second copy in `statusSwitch.ts` (two tables). Undo / finish: move the declaration into `statusSwitch.ts` and
+  drop it from `items.ts` in a task whose paths include it (tech-debt note `2026-12-11-WR-134-1.md`).
+- WR-134: the icon is 20 × 20 and an off cell is at opacity .38 (`ICON`, `OFF_OPACITY` in
+  `client/src/ui/StatusSwitch.tsx`), as the mockup's `.sw`; the token block has neither. Cells are `chip` radius,
+  as the mockup. `ItemDetails` keeps its move buttons (the task changes only its import). Undo: the constants.
+- WR-134, the screenshot: as WR-128, `WR-134.png` is the catalogue entry's shot from `npm run look -- shoot after`
+  (`component-statusswitch.png`), since `npm run screenshot -- WR-134 --route '/#/sheet'` shoots only the top of
+  the catalogue. Undo: rerun the screenshot command.

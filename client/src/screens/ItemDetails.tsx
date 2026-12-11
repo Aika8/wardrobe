@@ -1,12 +1,13 @@
 // The item details screen (draft — вид проверяет Aika). Rows come from src/details.ts; built from the UI kit only.
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { describeItem } from '../details.ts';
-import { type Item, type ItemStatus, MOVE_LABEL } from '../items.ts';
+import type { Item, ItemStatus } from '../items.ts';
 import { Button } from '../ui/Button.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
+import { MOVE_LABEL } from '../ui/statusSwitch.ts';
 import { tokens } from '../ui/tokens.ts';
 
 /**

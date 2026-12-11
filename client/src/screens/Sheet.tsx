@@ -8,6 +8,7 @@ import { FitNote } from '../avatar/FitNote.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
 import type { Item } from '../items.ts';
 import { Button } from '../ui/Button.tsx';
+import { CategoryTabs } from '../ui/CategoryTabs.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
 import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
@@ -56,6 +57,15 @@ const TILE = 96;
 export function entrySlug(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
+
+const BUILDER_TABS = [
+  { key: 'all', title: 'Все' },
+  { key: 'top', title: 'Верх' },
+  { key: 'bottom', title: 'Низ' },
+  { key: 'outer', title: 'Верхняя' },
+  { key: 'shoes', title: 'Обувь' },
+  { key: 'accessories', title: 'Аксессуары' },
+];
 
 export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
   { name: 'ScreenTitle', render: () => <ScreenTitle title="Мой гардероб" subtitle="24 вещи, 3 в стирке" /> },
@@ -176,6 +186,10 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
         <View style={{ width: TILE }}><StatTile value="лён" label="любимая ткань" /></View>
       </View>
     ),
+  },
+  {
+    name: 'CategoryTabs',
+    render: () => <CategoryTabs tabs={BUILDER_TABS} selected="top" onSelect={nothing} />,
   },
 ];
 

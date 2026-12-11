@@ -894,3 +894,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-131, the screenshot: as WR-128, `WR-131.png` is the catalogue entry's shot from `npm run look -- shoot after`
   (`component-newcard.png`), since `npm run screenshot -- WR-131 --route '/#/sheet'` shoots only the top of the
   catalogue. Undo: rerun the screenshot command.
+- WR-133, the accent type: WR-132 (`HelperTile`) is not merged, so `AccentColour` (the five accent tokens:
+  terracotta, sage, mustard, dusty-blue, plum) is declared and exported in `RoundAction.tsx` for HelperTile to import.
+  Undo: move the type to HelperTile and import it here.
+- WR-133, the screenshot: as WR-131, `WR-133.png` is `component-roundaction.png` from `npm run look -- shoot after`,
+  since `npm run screenshot -- WR-133 --route '/#/sheet'` shoots only the top of the catalogue.

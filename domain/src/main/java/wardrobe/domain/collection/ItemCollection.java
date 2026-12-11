@@ -36,10 +36,11 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     }
 
     /**
-     * {@code name} trimmed of whitespace and of format characters ({@link Character#FORMAT}, such as a zero-width
-     * space) at both ends, so names that look the same are the same; format characters inside the name (a ZWJ in an
-     * emoji sequence, the tags of a subdivision flag) stay, and so do visible format characters at the edges (emoji
-     * tags, prepended concatenation marks such as the Arabic number sign). Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
+     * {@code name} trimmed of whitespace, of no-break spaces (U+00A0, U+2007, U+202F) and of format characters
+     * ({@link Character#FORMAT}, such as a zero-width space) at both ends, so names that look the same are the same;
+     * spaces inside the name stay, and so do format characters inside it (a ZWJ in an emoji sequence, the tags of a
+     * subdivision flag) and visible format characters at the edges (emoji tags, prepended concatenation marks such as
+     * the Arabic number sign). Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
      * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
@@ -80,6 +81,7 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
 
     private static boolean trimmable(int codePoint) {
         return Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint)
                 || (Character.getType(codePoint) == Character.FORMAT
                         && !emojiTag(codePoint)
                         && !prependedConcatenationMark(codePoint));

@@ -14,8 +14,10 @@ import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
 import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
 import { HelperTile } from '../ui/HelperTile.tsx';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
+import { NewCard } from '../ui/NewCard.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { PaperDoll } from '../ui/PaperDoll.tsx';
+import { RoundAction } from '../ui/RoundAction.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatTile } from '../ui/StatTile.tsx';
@@ -53,6 +55,9 @@ const DRAWING = 56;
 const DOLL = 220;
 /** Width of a sample StatTile: a third of the mockup's month summary (its catalogue cell is 96 px). */
 const TILE = 96;
+/** A NewCard beside the collection cards: the mockup's `.newc` is 190 px high in a two-column grid. */
+const NEW_CARD = 150;
+const NEW_CARD_HEIGHT = 190;
 /** Width of a sample HelperTile: one of the two columns of the mockup's home tiles. */
 const HELPER = 150;
 
@@ -193,6 +198,26 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
   {
     name: 'CategoryTabs',
     render: () => <CategoryTabs tabs={BUILDER_TABS} selected="top" onSelect={nothing} />,
+  },
+  {
+    name: 'NewCard',
+    render: () => (
+      <View style={styles.row}>
+        <View style={{ width: NEW_CARD }}><NewCard label="Новая подборка" minHeight={NEW_CARD_HEIGHT} onPress={nothing} /></View>
+        <View style={{ width: NEW_CARD }}><NewCard label="Новая вещь" /></View>
+      </View>
+    ),
+  },
+  {
+    name: 'RoundAction',
+    render: () => (
+      <View style={styles.row}>
+        <RoundAction icon="wear" accent="plum" label="Носка" onPress={nothing} />
+        <RoundAction icon="want" accent="terracotta" label="Хочу" onPress={nothing} />
+        <RoundAction icon="trip" accent="mustard" label="Поездка" onPress={nothing} />
+        <RoundAction icon="shouldBuy" accent="sage" label="Нужно ли?" />
+      </View>
+    ),
   },
   {
     name: 'HelperTile',

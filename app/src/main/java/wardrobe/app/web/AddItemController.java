@@ -34,8 +34,9 @@ import wardrobe.domain.card.IncompleteCard;
  * schema {@code NewItem}). The body becomes {@link Corrections} over {@link CardDraft#unknown()} and goes to
  * {@link AddItem}; what makes a card complete is decided only by the domain's {@code ConfirmCard}, and its
  * {@link IncompleteCard} becomes a 400 {@code INCOMPLETE_CARD} naming the keys. A value that is not one of its enum's
- * names is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not read as unknown. A key the schema does not
- * declare ({@code additionalProperties: false}) is a 400 {@code BAD_REQUEST} naming it; it is never silently dropped.
+ * names, or a {@code null} inside {@code seasons}, is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not
+ * read as unknown or dropped. A key the schema does not declare ({@code additionalProperties: false}) is a 400
+ * {@code BAD_REQUEST} naming it; it is never silently dropped.
  */
 @RestController
 public class AddItemController {
@@ -91,6 +92,9 @@ public class AddItemController {
         Optional<Fabric> fabric = word(Fabric.class, body.fabric, "fabric", bad);
         Set<Season> seasons = EnumSet.noneOf(Season.class);
         if (body.seasons != null) {
+            if (body.seasons.contains(null)) {
+                bad.add("seasons");
+            }
             body.seasons.forEach(s -> word(Season.class, s, "seasons", bad).ifPresent(seasons::add));
         }
         Optional<Formality> formality = word(Formality.class, body.formality, "formality", bad);

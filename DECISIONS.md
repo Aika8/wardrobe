@@ -915,3 +915,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   since `npm run screenshot -- WR-133 --route '/#/sheet'` shoots only the top of the catalogue.
 - WR-132, merged after WR-133: `HelperAccent` is now an alias of RoundAction's `AccentColour` (one list of the five
   accent tokens, as WR-133 meant). Undo: declare the union in `HelperTile.tsx` again.
+- AUTO-20261211-3: a `null` element of `seasons` on `POST /items` is a 400 `BAD_REQUEST` with `fields: ["seasons"]`
+  (not dropped; a value the person sent is never lost, intent 01 invariant 5). Not taken: keep dropping it; also
+  refusing a season named twice as `ShouldBuyController` does (a set collapses it harmlessly; wider change).
+  Undo: remove the null check in `AddItemController.corrections`.

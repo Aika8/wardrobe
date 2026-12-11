@@ -6128,3 +6128,17 @@ add the skip, changing this test with it. Add this bullet to `DECISIONS.md` unde
 naming the scarf example and the SAME_FORMALITY difference so Aika sees both in one place. Read
 `domain/.../match/FormalityRule.java` and `FormalityRuleTest.java` (for how items are built) first. Test only: do not
 change `FormalityRule` or any existing test.
+
+### AUTO-20261211-9 — Move the move-words table into statusSwitch.ts
+- status: todo
+- size: S
+- paths: `client/src/items.ts`, `client/src/ui/statusSwitch.ts`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test && npx tsc --noEmit`
+- expect: green; `MOVE_LABEL` is declared only in `client/src/ui/statusSwitch.ts`; `client/src/items.ts` no longer declares or exports it
+- source: docs/backlog/tech-debt/2026-12-11-WR-134-1.md#1
+- added: 2026-12-11
+
+Why: `client/src/ui/statusSwitch.ts` — WR-134 was to move `MOVE_LABEL` from `items.ts` into the switch, but `items.ts` was outside its paths, so `statusSwitch.ts` re-exports it (DECISIONS.md, WR-134); found by WR-134, executor, 2026-12-11
+
+Move the `MOVE_LABEL` declaration (with its doc comment) from `items.ts` into `statusSwitch.ts`, replacing the
+re-export. No other file imports it from `items.ts` (`ItemDetails.tsx` already takes it from `statusSwitch.ts`).

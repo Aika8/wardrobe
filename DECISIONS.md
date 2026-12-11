@@ -926,3 +926,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-134, the screenshot: as WR-128, `WR-134.png` is the catalogue entry's shot from `npm run look -- shoot after`
   (`component-statusswitch.png`), since `npm run screenshot -- WR-134 --route '/#/sheet'` shoots only the top of
   the catalogue. Undo: rerun the screenshot command.
+- WR-136, flat-lay zones: the zones are shares of the canvas (centre) and of its height (side), taken from the home
+  mockup's 340 × 182 sheet but moved where the task puts them (the mockup has the trousers upper right; the task says
+  BOTTOM lower middle). Layers from the back: outerwear, bottom, dress, top, shoes, accessory, unknown — a top lies
+  over the trousers as in a flat lay. A second item of one type steps aside by 30 % of its side (right, then left,
+  then further right), clamped inside. Not taken: a fixed pixel offset (does not scale with the canvas). Undo: the
+  `ZONES` table in `client/src/ui/flatLay.ts`.
+- WR-136, a canvas not yet measured (width or height 0, or not a number) lays out nothing (`[]`) instead of throwing:
+  `onLayout` reports the width only after the first render. Undo: one `if` in `flatLay`.
+- WR-136, the screenshot: as WR-128 and WR-134, `WR-136.png` is the catalogue entry's shot from
+  `npm run look -- shoot after` (`component-outfitcanvas.png`); the route screenshot shows only the top of the
+  catalogue. Undo: rerun the screenshot command.

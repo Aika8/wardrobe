@@ -886,3 +886,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-130, the screenshot: as for WR-128, `npm run screenshot -- WR-130 --route '/#/sheet'` shoots only the top of
   the catalogue, where the new entry (last in `SHEET`) is not seen; `WR-130.png` is the entry's own shot from
   `npm run look -- shoot after`. Undo: rerun the screenshot command.
+- WR-132: «break at the space nearest the middle» alone gives «Сборы в / поездку» and «Сейчас в / стирке», not the
+  mockup's «Сборы / в поездку», «Сейчас / в стирке». `splitLabel` therefore never breaks right after a one-letter
+  word (Russian typography keeps «в», «с», «и» with the next word) unless every space is such; among the rest the
+  nearest to the middle wins, the earlier one on a tie. All four mockup labels then break as drawn. Not taken: the
+  bare middle rule with explicit `\n` in every label (each screen would carry the typography). Undo: drop the
+  `hanging` preference in `client/src/ui/helperTile.ts`.
+- WR-132: an empty or blank tile label throws (a bug in the caller, like a negative counter). The counter pill sits
+  10 from the top (`sm` + `xxs`) and `md` from the right, as the mockup's `.count` (top 10 px, right 12 px). The
+  icon 30, the min height 88 and the label line height (1.2 × `sm`) are named constants in `HelperTile.tsx`; the
+  token block has no such sizes. The press uses `pressProps` as `Chip` does; its spoken label is the label in one
+  line plus «, 3» when counted. Undo: the constants / the throw in `helperTile.ts`.
+- WR-132, the screenshot: as for WR-128 and WR-130, `WR-132.png` is the catalogue entry's own shot from
+  `npm run look -- shoot after` (the plain screenshot shows only the top of the catalogue). Undo: rerun the
+  screenshot command.

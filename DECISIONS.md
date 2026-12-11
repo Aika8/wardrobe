@@ -839,6 +839,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   keep ignoring them (the contract says the body has no other keys), switching `FAIL_ON_UNKNOWN_PROPERTIES` on for
   every request body (wider: the avatar and outfit bodies the client builds would need checking first), adding `cut`
   to `NewItem` (a contract change, `api/**`, Aika's). How: `@JsonIgnoreProperties(ignoreUnknown = false)` does not
-  make Jackson 3 fail (it can only force ignoring), so `NewItem` collects undeclared keys in a `@JsonAnySetter`
-  component and the controller refuses them before the card reaches the domain. Undo: remove the `others` component,
-  the check in `add` and the `UnknownKeys` handler.
+  make Jackson 3 fail (it can only force ignoring), so `NewItem` collects undeclared keys through a `@JsonAnySetter`
+  method into a `LinkedHashMap` (order of the body) and the controller refuses them before the card reaches the
+  domain. `NewItem` is a class, not a record: a record component holding those keys was itself bound as a JSON key
+  (`"others"`) and let it through (review round 1). Undo: turn `NewItem` back into a record of the seven fields,
+  remove the check in `add` and the `UnknownKeys` handler.

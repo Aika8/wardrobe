@@ -72,6 +72,29 @@ class AddItemUnknownKeyTest {
     }
 
     @Test
+    void aKeyNamedOthersIs400NamingItWhateverItsValue() throws Exception {
+        refused("others", Map.of("cut", "SLIM"));
+        refused("others", Map.of());
+        refused("others", null);
+        refused("others", "SLIM");
+    }
+
+    @Test
+    void severalUndeclaredKeysAreNamedInTheOrderOfTheBody() throws Exception {
+        Map<String, Object> card = card();
+        card.put("zeta", "1");
+        card.put("alpha", "2");
+        card.put("mid", "3");
+
+        JsonNode error = refusedBody(json.writeValueAsString(card));
+
+        List<String> fields = new ArrayList<>();
+        error.get("fields").forEach(f -> fields.add(f.asString()));
+        assertEquals(List.of("zeta", "alpha", "mid"), fields, error.toString());
+        assertTrue(error.get("message").asString().startsWith("zeta, alpha, mid: "), error.toString());
+    }
+
+    @Test
     void theSameCardWithoutTheExtraKeyIs201() throws Exception {
         String body = json.writeValueAsString(card());
         assertTrue(NEW_ITEM.validate(body, InputFormat.JSON).isEmpty(), "a valid NewItem");
@@ -84,10 +107,20 @@ class AddItemUnknownKeyTest {
         assertEquals(before + 1, itemIds().size());
     }
 
-    void refused(String key, String value) throws Exception {
+    void refused(String key, Object value) throws Exception {
         Map<String, Object> card = card();
         card.put(key, value);
-        String body = json.writeValueAsString(card);
+
+        JsonNode error = refusedBody(json.writeValueAsString(card));
+
+        List<String> fields = new ArrayList<>();
+        error.get("fields").forEach(f -> fields.add(f.asString()));
+        assertEquals(List.of(key), fields, error.toString());
+        assertTrue(error.get("message").asString().startsWith(key + ": "), error.toString());
+    }
+
+    /** Posts a body the contract refuses; asserts a 400 {@code BAD_REQUEST} and that nothing was added. */
+    JsonNode refusedBody(String body) throws Exception {
         assertFalse(NEW_ITEM.validate(body, InputFormat.JSON).isEmpty(), "against the contract too");
         List<String> before = itemIds();
 
@@ -96,11 +129,8 @@ class AddItemUnknownKeyTest {
         assertEquals(400, res.statusCode(), res.body());
         JsonNode error = valid(ERROR, res.body());
         assertEquals("BAD_REQUEST", error.get("code").asString(), res.body());
-        List<String> fields = new ArrayList<>();
-        error.get("fields").forEach(f -> fields.add(f.asString()));
-        assertEquals(List.of(key), fields, res.body());
-        assertTrue(error.get("message").asString().startsWith(key + ": "), res.body());
         assertEquals(before, itemIds(), "nothing added");
+        return error;
     }
 
     JsonNode valid(Schema schema, String body) throws Exception {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,16 +49,35 @@ public class AddItemController {
     }
 
     /**
-     * Request body, schema {@code NewItem}: every field optional, enums as their names. {@code others} holds every key
-     * the schema does not declare (Jackson 3 ignores unknown keys by default), so the card can be refused for them.
+     * Request body, schema {@code NewItem}: every field optional, enums as their names. Every key the schema does not
+     * declare (Jackson 3 ignores unknown keys by default) is collected by {@link #other}, in the order of the body, so
+     * the card can be refused for it. A class, not a record: a record component holding those keys would itself be
+     * bound as a JSON key and let that key through.
      */
-    public record NewItem(String name, String type, String colour, String pattern, String fabric,
-            List<String> seasons, String formality, @JsonAnySetter Map<String, Object> others) {}
+    public static final class NewItem {
+        public String name;
+        public String type;
+        public String colour;
+        public String pattern;
+        public String fabric;
+        public List<String> seasons;
+        public String formality;
+        private final Map<String, Object> others = new LinkedHashMap<>();
+
+        @JsonAnySetter
+        public void other(String key, Object value) {
+            others.put(key, value);
+        }
+
+        List<String> undeclared() {
+            return List.copyOf(others.keySet());
+        }
+    }
 
     @PostMapping("/items")
     public ResponseEntity<ItemView> add(@RequestBody NewItem body) {
-        if (body.others() != null && !body.others().isEmpty()) {
-            throw new UnknownKeys(List.copyOf(body.others().keySet()));
+        if (!body.undeclared().isEmpty()) {
+            throw new UnknownKeys(body.undeclared());
         }
         Item item = addItem.add(CardDraft.unknown(), corrections(body));
         return ResponseEntity.created(URI.create("/items/" + item.id().value())).body(ItemView.of(item));
@@ -65,19 +85,19 @@ public class AddItemController {
 
     private static Corrections corrections(NewItem body) {
         List<String> bad = new ArrayList<>();
-        Optional<ItemType> type = word(ItemType.class, body.type(), "type", bad);
-        Optional<Colour> colour = word(Colour.class, body.colour(), "colour", bad);
-        Optional<Pattern> pattern = word(Pattern.class, body.pattern(), "pattern", bad);
-        Optional<Fabric> fabric = word(Fabric.class, body.fabric(), "fabric", bad);
+        Optional<ItemType> type = word(ItemType.class, body.type, "type", bad);
+        Optional<Colour> colour = word(Colour.class, body.colour, "colour", bad);
+        Optional<Pattern> pattern = word(Pattern.class, body.pattern, "pattern", bad);
+        Optional<Fabric> fabric = word(Fabric.class, body.fabric, "fabric", bad);
         Set<Season> seasons = EnumSet.noneOf(Season.class);
-        if (body.seasons() != null) {
-            body.seasons().forEach(s -> word(Season.class, s, "seasons", bad).ifPresent(seasons::add));
+        if (body.seasons != null) {
+            body.seasons.forEach(s -> word(Season.class, s, "seasons", bad).ifPresent(seasons::add));
         }
-        Optional<Formality> formality = word(Formality.class, body.formality(), "formality", bad);
+        Optional<Formality> formality = word(Formality.class, body.formality, "formality", bad);
         if (!bad.isEmpty()) {
             throw new BadValues(bad);
         }
-        return new Corrections(Optional.ofNullable(body.name()), type, colour, pattern, fabric, seasons, formality);
+        return new Corrections(Optional.ofNullable(body.name), type, colour, pattern, fabric, seasons, formality);
     }
 
     /** The enum constant named exactly {@code value}; empty for null; a wrong name adds {@code key} to {@code bad}. */

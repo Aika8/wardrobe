@@ -175,3 +175,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-11
 - not taken (not a small checkable task; the summary re-proposes it): issue#246#1 «A collection name with an unpaired surrogate is accepted»: description empty or longer than ~1500 tokens
 - accepted: AUTO-20261211-1 ← issue#249#1 «Trim no-break spaces at the edges of a collection name»
+- accepted: AUTO-20261211-2 ← docs/backlog/proposals/2026-12-11-analyst.md#1 «Client: Russian titles for DUPLICATE_NAME, UNKNOWN_COLLECTION and INCOMPLETE_CARD»
+- accepted: AUTO-20261211-3 ← docs/backlog/proposals/2026-12-11-analyst.md#2 «POST /items refuses a null inside seasons instead of dropping it»
+- accepted: AUTO-20261211-4 ← docs/backlog/proposals/2026-12-11-analyst.md#3 «Screenshot one catalogue entry with --entry»
+- accepted: AUTO-20261211-5 ← docs/backlog/proposals/2026-12-11-analyst.md#4 «CategoryTabs writes a tab's count like StatTile, «1 234»»
+- accepted: AUTO-20261211-6 ← docs/backlog/proposals/2026-12-11-user.md#1 «The SEASON tick of an outfit names the season every item shares»
+- accepted: AUTO-20261211-7 ← docs/backlog/proposals/2026-12-11-user.md#2 «StatTile's label agrees with its number»
+- accepted: AUTO-20261211-8 ← docs/backlog/proposals/2026-12-11-user.md#3 «Pin that a casual scarf with office clothes stays a formality clash, and record it»

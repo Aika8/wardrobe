@@ -179,3 +179,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261211-3 ← docs/backlog/proposals/2026-12-11-analyst.md#2 «POST /items refuses a null inside seasons instead of dropping it»
 - accepted: AUTO-20261211-4 ← docs/backlog/proposals/2026-12-11-analyst.md#3 «Screenshot one catalogue entry with --entry»
 - accepted: AUTO-20261211-5 ← docs/backlog/proposals/2026-12-11-analyst.md#4 «CategoryTabs writes a tab's count like StatTile, «1 234»»
+- accepted: AUTO-20261211-6 ← docs/backlog/proposals/2026-12-11-user.md#1 «The SEASON tick of an outfit names the season every item shares»
+- accepted: AUTO-20261211-7 ← docs/backlog/proposals/2026-12-11-user.md#2 «StatTile's label agrees with its number»
+- accepted: AUTO-20261211-8 ← docs/backlog/proposals/2026-12-11-user.md#3 «Pin that a casual scarf with office clothes stays a formality clash, and record it»
+- accepted: AUTO-20261211-9 ← docs/backlog/tech-debt/2026-12-11-WR-134-1.md#1 «Move the move-words table into statusSwitch.ts»

@@ -15,6 +15,7 @@ import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
 import { HelperTile } from '../ui/HelperTile.tsx';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { NewCard } from '../ui/NewCard.tsx';
+import { OutfitCanvas } from '../ui/OutfitCanvas.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { PaperDoll } from '../ui/PaperDoll.tsx';
 import { RoundAction } from '../ui/RoundAction.tsx';
@@ -23,6 +24,7 @@ import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatTile } from '../ui/StatTile.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
 import { StatusDot } from '../ui/StatusDot.tsx';
+import { StatusSwitch } from '../ui/StatusSwitch.tsx';
 import { tokens } from '../ui/tokens.ts';
 import { WeatherStrip } from '../ui/WeatherStrip.tsx';
 import { WhyItFits } from '../ui/WhyItFits.tsx';
@@ -50,6 +52,15 @@ const STRIPED: [GarmentKind, string][] = [
   ['shoes', 'WHITE'],
 ];
 
+/** The home mockup's outfit of the day (invented items): coat, shirt, trousers, shoes, scarf. */
+const OUTFIT = [
+  { id: 'coat', name: 'Пальто', type: 'OUTERWEAR', colour: 'BEIGE' },
+  { id: 'shirt', name: 'Рубашка', type: 'TOP', colour: 'WHITE' },
+  { id: 'trousers', name: 'Брюки', type: 'BOTTOM', colour: 'NAVY' },
+  { id: 'shoes', name: 'Ботинки', type: 'SHOES', colour: 'BROWN' },
+  { id: 'scarf', name: 'Шарф', type: 'ACCESSORY', colour: 'RED' },
+];
+
 /** Sizes of the sample drawings in points (drawing sizes, not tokens: DESIGN.md). */
 const DRAWING = 56;
 const DOLL = 220;
@@ -60,6 +71,10 @@ const NEW_CARD = 150;
 const NEW_CARD_HEIGHT = 190;
 /** Width of a sample HelperTile: one of the two columns of the mockup's home tiles. */
 const HELPER = 150;
+/** The home mockup's OutfitCanvas: 340 × 182 px; the empty one is lower. */
+const CANVAS = 340;
+const CANVAS_HEIGHT = 182;
+const CANVAS_EMPTY_HEIGHT = 96;
 
 /** An entry's name as a testID part; scripts/look.mjs shoots each entry by it ('PaperCard + Tape' → 'papercard-tape'). */
 export function entrySlug(name: string): string {
@@ -227,6 +242,25 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
         <View style={{ width: HELPER }}><HelperTile icon="pairs" accent="sage" label="Что с чем носить" onPress={nothing} /></View>
         <View style={{ width: HELPER }}><HelperTile icon="suitcase" accent="mustard" label="Сборы в поездку" onPress={nothing} /></View>
         <View style={{ width: HELPER }}><HelperTile icon="wash" accent="dusty-blue" label="Сейчас в стирке" count={3} onPress={nothing} /></View>
+      </View>
+    ),
+  },
+  {
+    name: 'StatusSwitch',
+    render: () => (
+      <View style={styles.column}>
+        <StatusSwitch status="IN_WASH" next={['CLEAN', 'IN_REPAIR']} onMove={nothing} />
+        <StatusSwitch status="CLEAN" next={['IN_WASH', 'IN_REPAIR', 'ON_TRIP']} onMove={nothing} />
+        <StatusSwitch status="ON_TRIP" next={['CLEAN', 'IN_WASH']} onMove={nothing} busy />
+      </View>
+    ),
+  },
+  {
+    name: 'OutfitCanvas',
+    render: () => (
+      <View style={styles.column}>
+        <View style={{ width: CANVAS }}><OutfitCanvas items={OUTFIT} height={CANVAS_HEIGHT} onItemPress={nothing} /></View>
+        <View style={{ width: CANVAS }}><OutfitCanvas items={[]} height={CANVAS_EMPTY_HEIGHT} /></View>
       </View>
     ),
   },

@@ -6068,3 +6068,77 @@ In `categoryTabs.ts` add `export function tabCountText(count: number): string` t
 from `./statTile.ts`); do not add the text to `TabCell` (the existing test pins that the count is not part of a cell).
 Use it in `CategoryTabs.tsx` for the shown count and the accessibility label. New test file only; do not edit
 existing tests.
+
+### AUTO-20261211-6 — The SEASON tick of an outfit names the season every item shares
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/match/SeasonRule.java`, `domain/src/main/java/wardrobe/domain/outfit/Explain.java`, `domain/src/test/java/wardrobe/domain/outfit/ExplainSeasonReasonTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.ExplainSeasonReasonTest' --tests 'wardrobe.domain.outfit.ExplainTest' --tests 'wardrobe.domain.match.SeasonRuleTest'`
+- expect: green; for trousers (WINTER, SPRING, AUTUMN), a tee (SPRING, SUMMER, AUTUMN), loafers (SPRING, SUMMER, AUTUMN) and a coat (WINTER, AUTUMN) the SEASON line of `Explain.outfit` is ✓, code SHARED_SEASON, reason `all are worn in AUTUMN`; for two items the reason is today's `both are worn in …`; for a light coat (SPRING, AUTUMN), a linen dress (SUMMER, AUTUMN) and sandals (SPRING, SUMMER) — pairs share, all three do not (AUTO-20261202-12) — the line stays ✓ with today's joined pair reasons
+- source: docs/backlog/proposals/2026-12-11-user.md#1
+- added: 2026-12-11
+
+Why: `POST /outfits/check` with `office-navy-wool-trousers`, `weekend-navy-striped-tee`, `office-black-loafers`, `office-camel-wool-coat` (sample wardrobe) answers SEASON ✓ «both are worn in SPRING; both are worn in WINTER; both are worn in AUTUMN»: «both» for four items, and spring and winter named though the coat is no spring item and the tee no winter one — only AUTUMN is shared by all. `Explain.ruleLine` joins each pair's `SeasonRule` reason (`Explain.java`, «its reason the pairs' distinct reasons joined»), and `SeasonRule` names the first shared season of a pair only
+
+Read `domain/.../match/SeasonRule.java`, `domain/.../outfit/Explain.java` and `ExplainTest.java` first. In
+`SeasonRule` add a public static `EnumSet<Season> sharedByAll(List<Item> items)` (the seasons every item has; empty
+for an empty list) — the season logic stays in the season rule (one rule in one place). In `Explain.ruleLine`, only for
+`WhyLine.Rule.SEASON`, when the line goes, has more than two items and `sharedByAll` is not empty, the reason is
+`"all are worn in " + <the shared seasons in enum order joined with " and ">` (e.g. `all are worn in WINTER and
+AUTUMN`); otherwise the reason is today's. Code, items and `goes` do not change; no other rule's line changes. Update
+the Javadoc of `Explain` (one sentence). New test file only; do not edit existing tests (none pins the joined season
+reason: `grep -rn "both are worn" */src/test` is empty on 11 December). Add a bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`: the wording, not taken: listing pair reasons (misleading with 3+ items), naming
+every season of every item; undo: drop the SEASON branch in `Explain.ruleLine`.
+
+### AUTO-20261211-7 — StatTile's label agrees with its number
+- status: todo
+- size: S
+- paths: `client/src/ui/statTile.ts`, `client/src/ui/StatTile.tsx`, `client/src/screens/Sheet.tsx`, `client/test/stat-label.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/stat-label.test.mjs test/stat-tile.test.mjs && npx tsc --noEmit`
+- expect: green; `statLabel(1, F)` → «вещь не надевалась», `statLabel(3, F)` → «вещи не надевались», `statLabel(1234, F)` → «вещи не надевались», `statLabel(11, F)` and `statLabel(0, F)` → «вещей не надевались» for `F = ['вещь не надевалась', 'вещи не надевались', 'вещей не надевались']`; a plain string label is returned as is; the `#/sheet` entry shows «1 234» over «вещи не надевались»
+- source: docs/backlog/proposals/2026-12-11-user.md#2
+- added: 2026-12-11
+
+Why: `client/src/screens/Sheet.tsx:193` shows `<StatTile value={1234} label="вещей не надевались" />` — «1 234 вещей», which no Russian reader writes; `StatTile` (`client/src/ui/StatTile.tsx`) takes one fixed `label`, so the screens that will use it («Итоги месяца», «Календарь образов») print «1 образов записано» or «3 вещей не надевались» for counts the server sends
+
+Read `client/src/plural.ts` (`plural`, `PluralForms`) and `client/src/ui/statTile.ts` first. In `statTile.ts` add
+`statLabel(n: number, label: string | PluralForms): string` — a string is returned as is; three forms are chosen
+with `plural(n, …)` of `plural.ts` (no second plural rule). `StatTile` accepts `label: string | PluralForms`; with a
+number value it shows `statLabel(value, label)`, with a node value and forms it shows the `many` form. In
+`Sheet.tsx` the 1234 entry passes the three forms above and the 14 entry `['образ записан', 'образа записано',
+'образов записано']`. New test file only; `stat-tile.test.mjs` stays unchanged. The `#/sheet` shot changes: list it
+as «вид проверяет Aika» in the PR. One `DECISIONS.md` bullet under `## Backlog run (December 2026)`: forms passed by
+the caller, not taken: a fixed label (wrong forms), the tile building the words itself; undo: `label: string` again.
+
+### AUTO-20261211-8 — Pin that a casual scarf with office clothes stays a formality clash, and record it
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/match/FormalityAccessoryTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.match.FormalityAccessoryTest'`
+- expect: green; `new FormalityRule().judge(scarf, trousers)` for an ACCESSORY of formality CASUAL and a BOTTOM of formality BUSINESS gives `goes == false`, code STEPS_APART, and the same both ways round; an ACCESSORY of SMART_CASUAL with the same trousers goes (CLOSE_ENOUGH); `DECISIONS.md` has the bullet
+- source: docs/backlog/proposals/2026-12-11-user.md#3
+- added: 2026-12-11
+
+Why: `POST /outfits/check` with `office-yellow-silk-blouse`, `office-grey-wool-trousers`, `office-black-loafers`, `weekend-grey-checked-scarf` answers «Grey wool trousers and Grey checked wool scarf do not go: formality BUSINESS and CASUAL are 2 steps apart (at most 1)». A person wears a warm scarf over office clothes all winter, and the ranking already leaves accessories out of SAME_FORMALITY (`RankCriterion`, DECISIONS.md) — the rule and the ranking disagree, and nothing records that it is on purpose
+
+Decision (without Aika): an ACCESSORY's formality is judged by `FormalityRule` like any item's; not taken: skipping
+accessories in `FormalityRule` (changes intent 01, invariant 4, so it needs an ADR first); undo: write that ADR and
+add the skip, changing this test with it. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+naming the scarf example and the SAME_FORMALITY difference so Aika sees both in one place. Read
+`domain/.../match/FormalityRule.java` and `FormalityRuleTest.java` (for how items are built) first. Test only: do not
+change `FormalityRule` or any existing test.
+
+### AUTO-20261211-9 — Move the move-words table into statusSwitch.ts
+- status: todo
+- size: S
+- paths: `client/src/items.ts`, `client/src/ui/statusSwitch.ts`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test && npx tsc --noEmit`
+- expect: green; `MOVE_LABEL` is declared only in `client/src/ui/statusSwitch.ts`; `client/src/items.ts` no longer declares or exports it
+- source: docs/backlog/tech-debt/2026-12-11-WR-134-1.md#1
+- added: 2026-12-11
+
+Why: `client/src/ui/statusSwitch.ts` — WR-134 was to move `MOVE_LABEL` from `items.ts` into the switch, but `items.ts` was outside its paths, so `statusSwitch.ts` re-exports it (DECISIONS.md, WR-134); found by WR-134, executor, 2026-12-11
+
+Move the `MOVE_LABEL` declaration (with its doc comment) from `items.ts` into `statusSwitch.ts`, replacing the
+re-export. No other file imports it from `items.ts` (`ItemDetails.tsx` already takes it from `statusSwitch.ts`).

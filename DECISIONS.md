@@ -855,3 +855,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   of named invisible characters (cleaner, but a larger rewrite of the rule). Undo: remove
   `prependedConcatenationMark` from `ItemCollection.trimmable()`; if another visible FORMAT range turns up, replace
   the rule with the allow-list.
+- AUTO-20261210-10: only `POST /items` refuses undeclared keys, with 400 `BAD_REQUEST` naming them in `fields`
+  (message `"<key>: not a key of the card (name, type, colour, pattern, fabric, seasons, formality)"`). Not taken:
+  keep ignoring them (the contract says the body has no other keys), switching `FAIL_ON_UNKNOWN_PROPERTIES` on for
+  every request body (wider: the avatar and outfit bodies the client builds would need checking first), adding `cut`
+  to `NewItem` (a contract change, `api/**`, Aika's). How: `@JsonIgnoreProperties(ignoreUnknown = false)` does not
+  make Jackson 3 fail (it can only force ignoring), so `NewItem` collects undeclared keys through a `@JsonAnySetter`
+  method into a `LinkedHashMap` (order of the body) and the controller refuses them before the card reaches the
+  domain. `NewItem` is a class, not a record: a record component holding those keys was itself bound as a JSON key
+  (`"others"`) and let it through (review round 1). Undo: turn `NewItem` back into a record of the seven fields,
+  remove the check in `add` and the `UnknownKeys` handler.
+- WR-129: the task's `expect` says «the label splitting is tested», but its description asks only for tests of
+  `numberText`, which splits a count into groups of three («1 234»). Read it as that grouping: the label is
+  wrapped by the text layout (`numberOfLines={2}`), not split in code, so there is nothing else to test. Not
+  taken: a helper that splits the label into two lines like the mockup's `<br>` — a second rule for line breaks
+  the layout already makes. Undo: add such a helper to `client/src/ui/statTile.ts` with its test.
+- WR-129: the StatTile number is `lg`, weight 800, as the mockup's `.stat b` (DESIGN.md names body weights
+  400/600/700; `WhyItFits` already uses 800 for its mark). Undo: change `fontWeight` in `StatTile.tsx` to '700'.

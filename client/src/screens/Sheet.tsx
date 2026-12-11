@@ -16,6 +16,7 @@ import { PaperCard } from '../ui/PaperCard.tsx';
 import { PaperDoll } from '../ui/PaperDoll.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
+import { StatTile } from '../ui/StatTile.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
 import { StatusDot } from '../ui/StatusDot.tsx';
 import { tokens } from '../ui/tokens.ts';
@@ -48,6 +49,8 @@ const STRIPED: [GarmentKind, string][] = [
 /** Sizes of the sample drawings in points (drawing sizes, not tokens: DESIGN.md). */
 const DRAWING = 56;
 const DOLL = 220;
+/** Width of a sample StatTile: a third of the mockup's month summary (its catalogue cell is 96 px). */
+const TILE = 96;
 
 /** An entry's name as a testID part; scripts/look.mjs shoots each entry by it ('PaperCard + Tape' → 'papercard-tape'). */
 export function entrySlug(name: string): string {
@@ -161,6 +164,16 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       <View style={styles.column}>
         <WeatherStrip date="2026-12-03" city={CITY} weather={{ celsius: -4, rain: false, snow: true }} />
         <WeatherStrip date="2026-12-04" city={CITY} weather={{ celsius: 12, rain: true, snow: false }} onPress={nothing} />
+      </View>
+    ),
+  },
+  {
+    name: 'StatTile',
+    render: () => (
+      <View style={styles.row}>
+        <View style={{ width: TILE }}><StatTile value={14} label="образов записано" /></View>
+        <View style={{ width: TILE }}><StatTile value={1234} label="вещей не надевались" /></View>
+        <View style={{ width: TILE }}><StatTile value="лён" label="любимая ткань" /></View>
       </View>
     ),
   },

@@ -36,12 +36,13 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     }
 
     /**
-     * {@code name} trimmed; throws {@link IllegalArgumentException} when it is blank or too long, contains a control
-     * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
+     * {@code name} trimmed of spaces at both ends, no-break spaces (U+00A0, U+2007, U+202F) included, so names that
+     * look the same are the same; spaces inside the name stay. Throws {@link IllegalArgumentException} when it is
+     * blank or too long, contains a control character, or has no visible character (only whitespace, format characters such as a zero-width space, or
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
     public static String checkedName(String name) {
-        String trimmed = name == null ? "" : name.strip();
+        String trimmed = trim(name == null ? "" : name);
         int length = trimmed.codePointCount(0, trimmed.length());
         if (length < 1 || length > MAX_NAME) {
             throw new IllegalArgumentException("a collection name has 1–" + MAX_NAME + " characters");
@@ -53,6 +54,22 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
             throw new IllegalArgumentException("a collection name has at least one visible character");
         }
         return trimmed;
+    }
+
+    private static boolean trimmable(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint);
+    }
+
+    private static String trim(String name) {
+        int start = 0;
+        int end = name.length();
+        while (start < end && trimmable(name.codePointAt(start))) {
+            start += Character.charCount(name.codePointAt(start));
+        }
+        while (end > start && trimmable(name.codePointBefore(end))) {
+            end -= Character.charCount(name.codePointBefore(end));
+        }
+        return name.substring(start, end);
     }
 
     private static boolean invisible(int codePoint) {

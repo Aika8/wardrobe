@@ -171,3 +171,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261210-13 ← docs/backlog/proposals/2026-12-10-user.md#2 «Say a restored id is already in the wardrobe, not that it does not exist»
 - accepted: AUTO-20261210-14 ← docs/backlog/proposals/2026-12-10-user.md#3 «Name the existing collection by its own name when a new name is taken»
 - accepted: AUTO-20261210-15 ← docs/backlog/proposals/2026-12-10-user.md#4 «Refuse an item name longer than 80 characters»
+
+## 2026-12-11
+- not taken (not a small checkable task; the summary re-proposes it): issue#246#1 «A collection name with an unpaired surrogate is accepted»: description empty or longer than ~1500 tokens

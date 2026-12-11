@@ -36,12 +36,15 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     }
 
     /**
-     * {@code name} trimmed; throws {@link IllegalArgumentException} when it is blank or too long, contains a control
+     * {@code name} trimmed of whitespace and of format characters ({@link Character#FORMAT}, such as a zero-width
+     * space) at both ends, so names that look the same are the same; format characters inside the name (a ZWJ in an
+     * emoji sequence, the tags of a subdivision flag) stay, and so do visible format characters at the edges (emoji
+     * tags, prepended concatenation marks such as the Arabic number sign). Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
      * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
     public static String checkedName(String name) {
-        String trimmed = name == null ? "" : name.strip();
+        String trimmed = trim(name == null ? "" : name);
         int length = trimmed.codePointCount(0, trimmed.length());
         if (length < 1 || length > MAX_NAME) {
             throw new IllegalArgumentException("a collection name has 1–" + MAX_NAME + " characters");
@@ -53,6 +56,45 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
             throw new IllegalArgumentException("a collection name has at least one visible character");
         }
         return trimmed;
+    }
+
+    /** Emoji tag characters (U+E0020–U+E007F): FORMAT, but part of a visible flag such as England's, so kept. */
+    private static boolean emojiTag(int codePoint) {
+        return codePoint >= 0xE0020 && codePoint <= 0xE007F;
+    }
+
+    /**
+     * Prepended concatenation marks (Unicode property {@code Prepended_Concatenation_Mark}: U+0600–U+0605, U+06DD,
+     * U+070F, U+0890–U+0891, U+08E2, U+110BD, U+110CD): FORMAT, but visible signs written before digits, so kept.
+     */
+    private static boolean prependedConcatenationMark(int codePoint) {
+        return (codePoint >= 0x0600 && codePoint <= 0x0605)
+                || codePoint == 0x06DD
+                || codePoint == 0x070F
+                || codePoint == 0x0890
+                || codePoint == 0x0891
+                || codePoint == 0x08E2
+                || codePoint == 0x110BD
+                || codePoint == 0x110CD;
+    }
+
+    private static boolean trimmable(int codePoint) {
+        return Character.isWhitespace(codePoint)
+                || (Character.getType(codePoint) == Character.FORMAT
+                        && !emojiTag(codePoint)
+                        && !prependedConcatenationMark(codePoint));
+    }
+
+    private static String trim(String name) {
+        int start = 0;
+        int end = name.length();
+        while (start < end && trimmable(name.codePointAt(start))) {
+            start += Character.charCount(name.codePointAt(start));
+        }
+        while (end > start && trimmable(name.codePointBefore(end))) {
+            end -= Character.charCount(name.codePointBefore(end));
+        }
+        return name.substring(start, end);
     }
 
     private static boolean invisible(int codePoint) {

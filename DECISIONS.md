@@ -837,6 +837,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - **WR-128, the screenshot**: `npm run screenshot -- WR-128 --route '/#/sheet'` shoots only the first screen of the
   catalogue, where the new entry (last in `SHEET`) is not seen; `WR-128.png` is the catalogue entry's own shot from
   `npm run look -- shoot after` instead. Undo: rerun the screenshot command.
+- WR-124: how strictly the client reads a collection. It refuses what the contract cannot send (`count` not a whole
+  number from 0 up, `preview` longer than 4 or longer than `count`, a blank `id` or `name`), but does not check the
+  name's 1–40 length: that is the server's name rule (`ItemCollection.checkedName`) and one rule lives in one place.
+  A `preview` shorter than `min(count, 4)` is accepted and drawn as it is (the count text is still the server's).
+  Not taken: also checking `preview.length == min(count, 4)` (would blank the whole list over a cosmetic gap).
+  Undo: one line each in `parseCollectionSummary` (`client/src/collections.ts`).
 - WR-123: a doubt whose `raw` is `null` (the contract allows it) is worded with empty quotes («не разобрать: „“»);
   a seasons value is the Russian season words joined by ", " in the order the server sent them; a doubt the server
   sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate

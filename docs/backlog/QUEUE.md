@@ -5982,3 +5982,89 @@ test.
 Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java` `trimmable()` uses `Character.isWhitespace`, which excludes the no-break spaces U+00A0, U+2007 and U+202F, so `checkedName(" Офис")` returns `" Офис"`. It does not clash with «Офис», and two cards whose titles look the same can exist. This is the same class of problem as AUTO-20261209-17, and the same on `main` (`strip()`). Found by the dim=deep review of AUTO-20261209-17 (PR #244), 2026-12-11; not a regression of that PR.
 
 In `ItemCollection.trimmable()`, also treat `Character.isSpaceChar(codePoint)` as trimmable at the edges (it covers the no-break spaces). Inner spaces stay as they are.
+
+### AUTO-20261211-2 — Client: Russian titles for DUPLICATE_NAME, UNKNOWN_COLLECTION and INCOMPLETE_CARD
+- status: todo
+- size: S
+- paths: `client/src/errors.ts`, `client/test/errors-collection-titles.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/errors-collection-titles.test.mjs test/errors.test.mjs && npx tsc --noEmit`
+- expect: green; `errorText` gives `DUPLICATE_NAME` → «Это название уже занято», `UNKNOWN_COLLECTION` → «Такой подборки нет», `INCOMPLETE_CARD` → «Карточка заполнена не до конца», each with the server's message as the detail; none of the three is `FALLBACK_TITLE`; the new test fails before the change
+- source: docs/backlog/proposals/2026-12-11-analyst.md#1
+- added: 2026-12-11
+
+Why: `api/openapi.yaml:2080` lists ten `Error` codes, `client/src/errors.ts:16-25` titles five of them, so a taken collection name, a deleted collection and an incomplete card all show «Что-то пошло не так». The queued AUTO-20261206-4 expects «every code has its own entry in `ERROR_TITLES`» but tells its executor to add only `NOT_FOUND` and `METHOD_NOT_ALLOWED` and «change nothing else» — its own test cannot pass while these three are missing. WR-152/WR-153 each say «add … if missing», so whichever runs first would choose the wording alone.
+
+Decision (without Aika): titles «Это название уже занято» (DUPLICATE_NAME), «Такой подборки нет» (UNKNOWN_COLLECTION),
+«Карточка заполнена не до конца» (INCOMPLETE_CARD); not taken: «Такая подборка уже есть» for DUPLICATE_NAME (the
+server also sends DUPLICATE_NAME on `POST /items` when no free item id is left, AUTO-20261210-3, so the title must not
+speak of collections only), leaving the fallback; undo: delete the three entries. Add this bullet to `DECISIONS.md`
+under `## Backlog run (December 2026)`.
+
+Read `client/src/errors.ts` and `client/test/errors.test.mjs`. Add the three entries to `ERROR_TITLES` beside the other
+server codes (the client calls a collection «подборка», see `client/src/screens/`); change nothing else in
+`errors.ts`. Write the new test file in the style of `errors.test.mjs` (build an `ApiError` per code, check
+`errorText(...).title` and that the detail is the message). Do not edit existing tests.
+
+### AUTO-20261211-3 — POST /items refuses a null inside seasons instead of dropping it
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/AddItemController.java`, `app/src/test/java/wardrobe/app/AddItemNullSeasonTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.AddItemNullSeasonTest' --tests 'wardrobe.app.AddItemApiTest' --tests 'wardrobe.app.AddItemUnknownKeyTest'`
+- expect: green; a complete card with `"seasons": [null, "SUMMER"]` and one with `"seasons": [null]` each answer 400 `BAD_REQUEST` whose `fields` is `["seasons"]` (not 201 with only SUMMER, not 400 `INCOMPLETE_CARD`), and `GET /items` has no new item; the same card with `"seasons": ["SUMMER"]` still answers 201; bodies valid against `Error`/`Item`; the new test fails before the change
+- source: docs/backlog/proposals/2026-12-11-analyst.md#2
+- added: 2026-12-11
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/AddItemController.java:93-94,104-107` — `word(...)` returns empty for `null`, so a `null` season is silently dropped (the item is saved with fewer seasons than sent; with `[null]` the person is told seasons are «still unknown» though they sent a value). The contract's `NewItem.seasons` items are season names, never null, and `ShouldBuyController.java:109-110` already refuses `seasons` containing null — the same body shape gets two answers.
+
+Decision (without Aika): a `null` element of `seasons` on `POST /items` is a 400 `BAD_REQUEST` with `fields: ["seasons"]`;
+not taken: keep dropping it (a value the person sent is lost, intent 01 invariant 5), also refusing a season named twice
+as `ShouldBuyController` does (a set collapses it harmlessly; wider change); undo: remove the null check in
+`corrections`. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `corrections`, when `body.seasons` contains `null`, add `"seasons"` to `bad` (once, like `word` does) so the
+existing `BadValues` 400 answers it; other keys are unchanged (a `null` top-level value still means «not given»). The
+new test is a `@SpringBootTest` over real HTTP in the style of `AddItemUnknownKeyTest`, in its own context so the seed
+of other tests is kept. Do not touch `ApiErrors.java`, other controllers, or existing tests.
+
+### AUTO-20261211-4 — Screenshot one catalogue entry with --entry
+- status: todo
+- size: S
+- paths: `client/scripts/screenshot.mjs`, `client/test/screenshot-entry-args.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/screenshot-entry-args.test.mjs test/screenshot-args.test.mjs`
+- expect: green; `parseScreenshotArgs(['WR-140', '--route', '/#/sheet', '--entry', 'new-card'], root).entry` is `'new-card'`; without `--entry` the result has no `entry` key at all (the existing deep-equal test stays green); `--entry` with no value, an empty value or a value that is not lower-case letters, digits and dashes throws with the usage line
+- source: docs/backlog/proposals/2026-12-11-analyst.md#3
+- added: 2026-12-11
+
+Why: `npm run screenshot -- <id> --route '/#/sheet'` shoots only the top of the catalogue, so four UI tasks in one day (WR-128, WR-130, WR-131, WR-133; `DECISIONS.md`, «the screenshot» bullets) each wrote the same workaround and shipped `look` shots instead of the PNG their task names. 38 queued tasks still name that command (`grep -c 'screenshot -- WR' docs/backlog/QUEUE.md`).
+
+Decision (without Aika): `screenshot.mjs` gets `--entry <slug>`, which shoots the element `[data-testid="sheet-<slug>"]`
+(scrolled into view) instead of the viewport; not taken: a full-page shot (the catalogue is long, the entry tiny in
+it), changing every queued task's command (the queue is Aika's); undo: remove the option. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `client/scripts/screenshot.mjs` and how `client/scripts/look.mjs` shoots a catalogue entry (`SHEET_ENTRY_PREFIX`,
+`scrollIntoViewIfNeeded`). In `parseScreenshotArgs` accept `--entry <slug>` (`/^[a-z0-9]+(?:-[a-z0-9]+)*$/`) and add
+`entry` to the result only when given; extend `USAGE`. In the main block, when `args.entry` is set, wait for that
+element (timeout as for the screen) and save `locator.screenshot({ path: args.out })`; otherwise keep
+`page.screenshot`. Change no other script and no existing test; do not touch `package.json`.
+
+### AUTO-20261211-5 — CategoryTabs writes a tab's count like StatTile, «1 234»
+- status: todo
+- size: S
+- paths: `client/src/ui/categoryTabs.ts`, `client/src/ui/CategoryTabs.tsx`, `client/test/category-tabs-count.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/category-tabs-count.test.mjs test/category-tabs.test.mjs test/stat-tile.test.mjs && npx tsc --noEmit`
+- expect: green; `tabCountText(1234)` is `'1 234'`, `tabCountText(0)` is `'0'`, and `-1`, `1.5`, `NaN` throw `RangeError`; `CategoryTabs.tsx` renders the count and its `accessibilityLabel` through `tabCountText`; `tabCells` output is unchanged (its test still green)
+- source: docs/backlog/proposals/2026-12-11-analyst.md#4
+- added: 2026-12-11
+
+Why: `client/src/ui/CategoryTabs.tsx:31,36` prints `{count}` as a raw number, while `client/src/ui/statTile.ts:8-16` (WR-129) writes counts with Russian digit groups and refuses a negative or fractional count — two rules for one count text, and a tab with 1234 items reads «1234» beside a tile reading «1 234». One rule lives in one place (CLAUDE.md).
+
+Decision (without Aika): a tab count is written by `numberText` of `statTile.ts`; not taken: leaving raw numbers,
+moving `numberText` to a new shared file (a rename of WR-129's export); undo: render `{count}` again. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`; the PR says «вид проверяет Aika» for the digit grouping.
+
+In `categoryTabs.ts` add `export function tabCountText(count: number): string` that returns `numberText(count)` (import
+from `./statTile.ts`); do not add the text to `TabCell` (the existing test pins that the count is not part of a cell).
+Use it in `CategoryTabs.tsx` for the shown count and the accessibility label. New test file only; do not edit
+existing tests.

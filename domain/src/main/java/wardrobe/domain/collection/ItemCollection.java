@@ -36,9 +36,12 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     }
 
     /**
-     * {@code name} trimmed of spaces at both ends, no-break spaces (U+00A0, U+2007, U+202F) included, so names that
-     * look the same are the same; spaces inside the name stay. Throws {@link IllegalArgumentException} when it is
-     * blank or too long, contains a control character, or has no visible character (only whitespace, format characters such as a zero-width space, or
+     * {@code name} trimmed of whitespace, of no-break spaces (U+00A0, U+2007, U+202F) and of format characters
+     * ({@link Character#FORMAT}, such as a zero-width space) at both ends, so names that look the same are the same;
+     * spaces inside the name stay, and so do format characters inside it (a ZWJ in an emoji sequence, the tags of a
+     * subdivision flag) and visible format characters at the edges (emoji tags, prepended concatenation marks such as
+     * the Arabic number sign). Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
+     * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
     public static String checkedName(String name) {
@@ -56,8 +59,32 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
         return trimmed;
     }
 
+    /** Emoji tag characters (U+E0020–U+E007F): FORMAT, but part of a visible flag such as England's, so kept. */
+    private static boolean emojiTag(int codePoint) {
+        return codePoint >= 0xE0020 && codePoint <= 0xE007F;
+    }
+
+    /**
+     * Prepended concatenation marks (Unicode property {@code Prepended_Concatenation_Mark}: U+0600–U+0605, U+06DD,
+     * U+070F, U+0890–U+0891, U+08E2, U+110BD, U+110CD): FORMAT, but visible signs written before digits, so kept.
+     */
+    private static boolean prependedConcatenationMark(int codePoint) {
+        return (codePoint >= 0x0600 && codePoint <= 0x0605)
+                || codePoint == 0x06DD
+                || codePoint == 0x070F
+                || codePoint == 0x0890
+                || codePoint == 0x0891
+                || codePoint == 0x08E2
+                || codePoint == 0x110BD
+                || codePoint == 0x110CD;
+    }
+
     private static boolean trimmable(int codePoint) {
-        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint);
+        return Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint)
+                || (Character.getType(codePoint) == Character.FORMAT
+                        && !emojiTag(codePoint)
+                        && !prependedConcatenationMark(codePoint));
     }
 
     private static String trim(String name) {

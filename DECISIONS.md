@@ -848,6 +848,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
   sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
   `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.
+- AUTO-20261209-17: edge trimming of a collection name keeps the Unicode prepended concatenation marks (U+0600–0605,
+  U+06DD, U+070F, U+0890–0891, U+08E2, U+110BD, U+110CD) as it keeps emoji tags: they are FORMAT but visible signs
+  before digits, so `checkedName("؀123")` comes back unchanged and «۝12» does not clash with «12» (decision on
+  closed PR #223, after review round 4). Not taken: merging without it (a regression against `main`); an allow-list
+  of named invisible characters (cleaner, but a larger rewrite of the rule). Undo: remove
+  `prependedConcatenationMark` from `ItemCollection.trimmable()`; if another visible FORMAT range turns up, replace
+  the rule with the allow-list.
 - AUTO-20261210-12: an id that is in the archive keeps 404 `UNKNOWN_ITEM` and only its message changes to
   `item <id> is in the archive; restore it first` (`ApiErrors.unknownItem`, from `ItemCatalog.archived()`); an id
   that is nowhere keeps `no item with id <id>`. Not taken: a new error code or a 409 (the contract's enum and the
@@ -879,3 +886,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-130, the screenshot: as for WR-128, `npm run screenshot -- WR-130 --route '/#/sheet'` shoots only the top of
   the catalogue, where the new entry (last in `SHEET`) is not seen; `WR-130.png` is the entry's own shot from
   `npm run look -- shoot after`. Undo: rerun the screenshot command.
+- WR-131: `NewCard` has no default `minHeight`; it is as tall as its «+» and label unless a screen passes one (the
+  mockup's 190 px is the height of the collection cards beside it, which belongs to the wardrobe screen). The card
+  has an `sm` inner padding so the label does not touch the dashed border when it wraps (the mockup's `.newc` has
+  none, being always 190 px high). Not taken: a 190 default (a screen size inside a component). Undo: a default in
+  the props of `client/src/ui/NewCard.tsx`, and drop `padding` there.
+- WR-131, the screenshot: as WR-128, `WR-131.png` is the catalogue entry's shot from `npm run look -- shoot after`
+  (`component-newcard.png`), since `npm run screenshot -- WR-131 --route '/#/sheet'` shoots only the top of the
+  catalogue. Undo: rerun the screenshot command.

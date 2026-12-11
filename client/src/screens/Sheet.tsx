@@ -13,6 +13,7 @@ import { Chip } from '../ui/Chip.tsx';
 import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
 import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
+import { NewCard } from '../ui/NewCard.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { PaperDoll } from '../ui/PaperDoll.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
@@ -52,6 +53,9 @@ const DRAWING = 56;
 const DOLL = 220;
 /** Width of a sample StatTile: a third of the mockup's month summary (its catalogue cell is 96 px). */
 const TILE = 96;
+/** A NewCard beside the collection cards: the mockup's `.newc` is 190 px high in a two-column grid. */
+const NEW_CARD = 150;
+const NEW_CARD_HEIGHT = 190;
 
 /** An entry's name as a testID part; scripts/look.mjs shoots each entry by it ('PaperCard + Tape' → 'papercard-tape'). */
 export function entrySlug(name: string): string {
@@ -190,6 +194,15 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
   {
     name: 'CategoryTabs',
     render: () => <CategoryTabs tabs={BUILDER_TABS} selected="top" onSelect={nothing} />,
+  },
+  {
+    name: 'NewCard',
+    render: () => (
+      <View style={styles.row}>
+        <View style={{ width: NEW_CARD }}><NewCard label="Новая подборка" minHeight={NEW_CARD_HEIGHT} onPress={nothing} /></View>
+        <View style={{ width: NEW_CARD }}><NewCard label="Новая вещь" /></View>
+      </View>
+    ),
   },
 ];
 

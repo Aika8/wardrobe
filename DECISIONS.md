@@ -823,6 +823,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task in a new file (tech-debt note): the task's only test path, `CollectionItemsConcurrencyTest`, is an existing,
   append-only file — as for AUTO-20261201-11 and AUTO-20261209-13. Not taken: parking (the fix is done; only the
   test is missing). Undo: the Javadoc sentences.
+- **WR-128, weather display defaults**: until a weather source exists, a person taps one of five presets
+  (`WEATHER_PRESETS` in `client/src/weather.ts`): «мороз» −10° with snow, «холодно» 0°, «прохладно» 8°, «тепло» 18°,
+  «жарко» 28°; rain and snow are toggles of their own; the default is «прохладно»; the city is `CITY = 'Алматы'`.
+  These are display defaults, Aika's to change — what the weather asks of clothes stays the server's (WR-041). Undo:
+  the constants in `weather.ts`.
+- **WR-128, no weather word for «cloudy»**: the mockup's builder strip says «облачно», but the contract's `Weather`
+  has only `rain` and `snow`, so the word is «без осадков» when neither is set (as the task asks). Not taken: a
+  cloudiness flag (a contract change). Undo: `weatherWord`.
+- **WR-128, `Pressable` in WeatherStrip**: the task asks for `Pressable` when `onPress` is given, so the strip uses it,
+  unlike `Button` and `Chip`, which press through `pressProps` (WR-028). Not taken: `pressProps` (against the task's
+  text). Undo: swap `Pressable` for `<View {...pressProps(onPress, label)}>` in `WeatherStrip.tsx`.
+- **WR-128, the screenshot**: `npm run screenshot -- WR-128 --route '/#/sheet'` shoots only the first screen of the
+  catalogue, where the new entry (last in `SHEET`) is not seen; `WR-128.png` is the catalogue entry's own shot from
+  `npm run look -- shoot after` instead. Undo: rerun the screenshot command.
 - WR-124: how strictly the client reads a collection. It refuses what the contract cannot send (`count` not a whole
   number from 0 up, `preview` longer than 4 or longer than `count`, a blank `id` or `name`), but does not check the
   name's 1–40 length: that is the server's name rule (`ItemCollection.checkedName`) and one rule lives in one place.

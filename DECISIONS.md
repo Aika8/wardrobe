@@ -870,3 +870,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   the layout already makes. Undo: add such a helper to `client/src/ui/statTile.ts` with its test.
 - WR-129: the StatTile number is `lg`, weight 800, as the mockup's `.stat b` (DESIGN.md names body weights
   400/600/700; `WhyItFits` already uses 800 for its mark). Undo: change `fontWeight` in `StatTile.tsx` to '700'.
+- WR-130: the selected tab's underline is 2.5 px (`UNDERLINE` in `client/src/ui/CategoryTabs.tsx`), as the task and
+  the mockup's `.tabs .on` say; the token block has no such width. It is the tab's own bottom border, drawn above
+  the row's `rule` hairline, as the mockup's inset shadow is. Not taken: a new token (DESIGN.md is Aika's). Undo:
+  the constant.
+- WR-130: the optional count after a tab title is `xs`, weight 600, in the title's colour (the mockups show no
+  count on these tabs; «small» in the task). Undo: the `count` style in `CategoryTabs.tsx`.
+- WR-130, the screenshot: as for WR-128, `npm run screenshot -- WR-130 --route '/#/sheet'` shoots only the top of
+  the catalogue, where the new entry (last in `SHEET`) is not seen; `WR-130.png` is the entry's own shot from
+  `npm run look -- shoot after`. Undo: rerun the screenshot command.

@@ -3,9 +3,13 @@
 // `location.hash`, so a link like '#/item/white-shirt' opens that screen and the browser's back button works.
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { back, current, type History, parseHash, push, reset, resolveRoute, type Route, sameRoute, toHash } from './src/nav.ts';
 import { DEFAULT_ROUTE, ROUTES } from './src/screens/routes.tsx';
+import { BottomNav } from './src/ui/BottomNav.tsx';
+import { placeOf, routeOfPlace, showsBar } from './src/ui/bottomNav.ts';
 import { Screen } from './src/ui/Screen.tsx';
+import { tokens } from './src/ui/tokens.ts';
 
 const KNOWN = Object.keys(ROUTES);
 const web = typeof window !== 'undefined' && window.location ? window : null;
@@ -42,10 +46,21 @@ export default function App() {
   );
   const Shown = ROUTES[route.name] ?? ROUTES[DEFAULT_ROUTE.name]!;
 
+  // BottomNav (WR-135) on the main routes only; a place is a tab switch (`reset`), and a place whose screen is not
+  // registered yet opens the default route, like any unknown name.
   return (
-    <Screen>
-      <Shown key={route.name} {...props} />
-      <StatusBar style="auto" />
-    </Screen>
+    <View style={styles.app}>
+      <Screen>
+        <Shown key={route.name} {...props} />
+        <StatusBar style="auto" />
+      </Screen>
+      {showsBar(route) ? (
+        <BottomNav active={placeOf(route)} onPlace={(key) => props.reset(known(routeOfPlace(key)))} />
+      ) : null}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  app: { flex: 1, backgroundColor: tokens.colour.paper },
+});

@@ -941,3 +941,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-136, the screenshot: as WR-128 and WR-134, `WR-136.png` is the catalogue entry's shot from
   `npm run look -- shoot after` (`component-outfitcanvas.png`); the route screenshot shows only the top of the
   catalogue. Undo: rerun the screenshot command.
+- WR-135, where «+» leads: `routeOfPlace('add')` → `{ name: 'builder' }` (a new outfit), since there is no
+  add-an-item screen yet; until `builder` is registered it opens the default route. Not taken: an add-an-item route
+  (no screen), a menu of both (a component DESIGN.md lacks). Undo: change one line in `client/src/ui/bottomNav.ts`.
+- WR-135, the bar's place: App wraps `Screen` and `BottomNav` in a `paper` View, the bar under the screen at full
+  width (outside Screen's padding); the round «+» is announced as «Добавить» to screen readers (the mockup has no
+  word for it). The mockup's 84 px height and rounded phone corners are not copied: the bar is `sm` on top and `lg`
+  below its words. Undo: App.tsx and BottomNav.tsx only.
+- WR-135, the screenshot: as WR-131/WR-133, `WR-135.png` is `component-bottomnav.png` of `npm run look -- shoot after`.

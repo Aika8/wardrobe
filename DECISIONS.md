@@ -886,6 +886,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-130, the screenshot: as for WR-128, `npm run screenshot -- WR-130 --route '/#/sheet'` shoots only the top of
   the catalogue, where the new entry (last in `SHEET`) is not seen; `WR-130.png` is the entry's own shot from
   `npm run look -- shoot after`. Undo: rerun the screenshot command.
+- WR-132: «break at the space nearest the middle» alone gives «Сборы в / поездку» and «Сейчас в / стирке», not the
+  mockup's «Сборы / в поездку», «Сейчас / в стирке». `splitLabel` therefore never breaks right after a one-letter
+  word (Russian typography keeps «в», «с», «и» with the next word) unless every space is such; among the rest the
+  nearest to the middle wins, the earlier one on a tie. All four mockup labels then break as drawn. Not taken: the
+  bare middle rule with explicit `\n` in every label (each screen would carry the typography). Undo: drop the
+  `hanging` preference in `client/src/ui/helperTile.ts`.
+- WR-132: an empty or blank tile label throws (a bug in the caller, like a negative counter). The counter pill sits
+  10 from the top (`sm` + `xxs`) and `md` from the right, as the mockup's `.count` (top 10 px, right 12 px). The
+  icon 30, the min height 88 and the label line height (1.2 × `sm`) are named constants in `HelperTile.tsx`; the
+  token block has no such sizes. The press uses `pressProps` as `Chip` does; its spoken label is the label in one
+  line plus «, 3» when counted. Undo: the constants / the throw in `helperTile.ts`.
+- WR-132, the screenshot: as for WR-128 and WR-130, `WR-132.png` is the catalogue entry's own shot from
+  `npm run look -- shoot after` (the plain screenshot shows only the top of the catalogue). Undo: rerun the
+  screenshot command.
 - WR-131: `NewCard` has no default `minHeight`; it is as tall as its «+» and label unless a screen passes one (the
   mockup's 190 px is the height of the collection cards beside it, which belongs to the wardrobe screen). The card
   has an `sm` inner padding so the label does not touch the dashed border when it wraps (the mockup's `.newc` has
@@ -899,6 +913,30 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Undo: move the type to HelperTile and import it here.
 - WR-133, the screenshot: as WR-131, `WR-133.png` is `component-roundaction.png` from `npm run look -- shoot after`,
   since `npm run screenshot -- WR-133 --route '/#/sheet'` shoots only the top of the catalogue.
+- WR-132, merged after WR-133: `HelperAccent` is now an alias of RoundAction's `AccentColour` (one list of the five
+  accent tokens, as WR-133 meant). Undo: declare the union in `HelperTile.tsx` again.
+- WR-134: the task moves the move-words table (`MOVE_LABEL`) from `client/src/items.ts` to
+  `client/src/ui/statusSwitch.ts`, but `items.ts` is outside the task's paths. Kept one table: `statusSwitch.ts`
+  re-exports `MOVE_LABEL` of `items.ts`, and `ItemDetails.tsx` imports it from `statusSwitch.ts`. Not taken: a
+  second copy in `statusSwitch.ts` (two tables). Undo / finish: move the declaration into `statusSwitch.ts` and
+  drop it from `items.ts` in a task whose paths include it (tech-debt note `2026-12-11-WR-134-1.md`).
+- WR-134: the icon is 20 × 20 and an off cell is at opacity .38 (`ICON`, `OFF_OPACITY` in
+  `client/src/ui/StatusSwitch.tsx`), as the mockup's `.sw`; the token block has neither. Cells are `chip` radius,
+  as the mockup. `ItemDetails` keeps its move buttons (the task changes only its import). Undo: the constants.
+- WR-134, the screenshot: as WR-128, `WR-134.png` is the catalogue entry's shot from `npm run look -- shoot after`
+  (`component-statusswitch.png`), since `npm run screenshot -- WR-134 --route '/#/sheet'` shoots only the top of
+  the catalogue. Undo: rerun the screenshot command.
+- WR-136, flat-lay zones: the zones are shares of the canvas (centre) and of its height (side), taken from the home
+  mockup's 340 × 182 sheet but moved where the task puts them (the mockup has the trousers upper right; the task says
+  BOTTOM lower middle). Layers from the back: outerwear, bottom, dress, top, shoes, accessory, unknown — a top lies
+  over the trousers as in a flat lay. A second item of one type steps aside by 30 % of its side (right, then left,
+  then further right), clamped inside. Not taken: a fixed pixel offset (does not scale with the canvas). Undo: the
+  `ZONES` table in `client/src/ui/flatLay.ts`.
+- WR-136, a canvas not yet measured (width or height 0, or not a number) lays out nothing (`[]`) instead of throwing:
+  `onLayout` reports the width only after the first render. Undo: one `if` in `flatLay`.
+- WR-136, the screenshot: as WR-128 and WR-134, `WR-136.png` is the catalogue entry's shot from
+  `npm run look -- shoot after` (`component-outfitcanvas.png`); the route screenshot shows only the top of the
+  catalogue. Undo: rerun the screenshot command.
 - WR-135, where «+» leads: `routeOfPlace('add')` → `{ name: 'builder' }` (a new outfit), since there is no
   add-an-item screen yet; until `builder` is registered it opens the default route. Not taken: an add-an-item route
   (no screen), a menu of both (a component DESIGN.md lacks). Undo: change one line in `client/src/ui/bottomNav.ts`.

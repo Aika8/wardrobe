@@ -848,3 +848,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   sends for a key that still has a value is shown next to that value, not used to blank it. Not taken: a separate
   sentence for a null `raw` (a fourth wording nobody asked for); hiding the value (a rule in the client). Undo:
   `DOUBT_TEXT` and `valueOf` in `client/src/cardDraft.ts`.
+- AUTO-20261210-10: only `POST /items` refuses undeclared keys, with 400 `BAD_REQUEST` naming them in `fields`
+  (message `"<key>: not a key of the card (name, type, colour, pattern, fabric, seasons, formality)"`). Not taken:
+  keep ignoring them (the contract says the body has no other keys), switching `FAIL_ON_UNKNOWN_PROPERTIES` on for
+  every request body (wider: the avatar and outfit bodies the client builds would need checking first), adding `cut`
+  to `NewItem` (a contract change, `api/**`, Aika's). How: `@JsonIgnoreProperties(ignoreUnknown = false)` does not
+  make Jackson 3 fail (it can only force ignoring), so `NewItem` collects undeclared keys through a `@JsonAnySetter`
+  method into a `LinkedHashMap` (order of the body) and the controller refuses them before the card reaches the
+  domain. `NewItem` is a class, not a record: a record component holding those keys was itself bound as a JSON key
+  (`"others"`) and let it through (review round 1). Undo: turn `NewItem` back into a record of the seven fields,
+  remove the check in `add` and the `UnknownKeys` handler.

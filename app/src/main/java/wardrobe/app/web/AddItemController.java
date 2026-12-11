@@ -1,9 +1,12 @@
 package wardrobe.app.web;
 
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -31,7 +34,8 @@ import wardrobe.domain.card.IncompleteCard;
  * schema {@code NewItem}). The body becomes {@link Corrections} over {@link CardDraft#unknown()} and goes to
  * {@link AddItem}; what makes a card complete is decided only by the domain's {@code ConfirmCard}, and its
  * {@link IncompleteCard} becomes a 400 {@code INCOMPLETE_CARD} naming the keys. A value that is not one of its enum's
- * names is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not read as unknown.
+ * names is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not read as unknown. A key the schema does not
+ * declare ({@code additionalProperties: false}) is a 400 {@code BAD_REQUEST} naming it; it is never silently dropped.
  */
 @RestController
 public class AddItemController {
@@ -44,31 +48,56 @@ public class AddItemController {
         this.addItem = addItem;
     }
 
-    /** Request body, schema {@code NewItem}: every field optional, enums as their names. */
-    public record NewItem(String name, String type, String colour, String pattern, String fabric,
-            List<String> seasons, String formality) {}
+    /**
+     * Request body, schema {@code NewItem}: every field optional, enums as their names. Every key the schema does not
+     * declare (Jackson 3 ignores unknown keys by default) is collected by {@link #other}, in the order of the body, so
+     * the card can be refused for it. A class, not a record: a record component holding those keys would itself be
+     * bound as a JSON key and let that key through.
+     */
+    public static final class NewItem {
+        public String name;
+        public String type;
+        public String colour;
+        public String pattern;
+        public String fabric;
+        public List<String> seasons;
+        public String formality;
+        private final Map<String, Object> others = new LinkedHashMap<>();
+
+        @JsonAnySetter
+        public void other(String key, Object value) {
+            others.put(key, value);
+        }
+
+        List<String> undeclared() {
+            return List.copyOf(others.keySet());
+        }
+    }
 
     @PostMapping("/items")
     public ResponseEntity<ItemView> add(@RequestBody NewItem body) {
+        if (!body.undeclared().isEmpty()) {
+            throw new UnknownKeys(body.undeclared());
+        }
         Item item = addItem.add(CardDraft.unknown(), corrections(body));
         return ResponseEntity.created(URI.create("/items/" + item.id().value())).body(ItemView.of(item));
     }
 
     private static Corrections corrections(NewItem body) {
         List<String> bad = new ArrayList<>();
-        Optional<ItemType> type = word(ItemType.class, body.type(), "type", bad);
-        Optional<Colour> colour = word(Colour.class, body.colour(), "colour", bad);
-        Optional<Pattern> pattern = word(Pattern.class, body.pattern(), "pattern", bad);
-        Optional<Fabric> fabric = word(Fabric.class, body.fabric(), "fabric", bad);
+        Optional<ItemType> type = word(ItemType.class, body.type, "type", bad);
+        Optional<Colour> colour = word(Colour.class, body.colour, "colour", bad);
+        Optional<Pattern> pattern = word(Pattern.class, body.pattern, "pattern", bad);
+        Optional<Fabric> fabric = word(Fabric.class, body.fabric, "fabric", bad);
         Set<Season> seasons = EnumSet.noneOf(Season.class);
-        if (body.seasons() != null) {
-            body.seasons().forEach(s -> word(Season.class, s, "seasons", bad).ifPresent(seasons::add));
+        if (body.seasons != null) {
+            body.seasons.forEach(s -> word(Season.class, s, "seasons", bad).ifPresent(seasons::add));
         }
-        Optional<Formality> formality = word(Formality.class, body.formality(), "formality", bad);
+        Optional<Formality> formality = word(Formality.class, body.formality, "formality", bad);
         if (!bad.isEmpty()) {
             throw new BadValues(bad);
         }
-        return new Corrections(Optional.ofNullable(body.name()), type, colour, pattern, fabric, seasons, formality);
+        return new Corrections(Optional.ofNullable(body.name), type, colour, pattern, fabric, seasons, formality);
     }
 
     /** The enum constant named exactly {@code value}; empty for null; a wrong name adds {@code key} to {@code bad}. */
@@ -100,6 +129,12 @@ public class AddItemController {
         return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), e.keys);
     }
 
+    @ExceptionHandler(UnknownKeys.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorView unknownKeys(UnknownKeys e) {
+        return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), e.keys);
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorView unreadable(HttpMessageNotReadableException e) {
@@ -115,6 +150,17 @@ public class AddItemController {
             super("not one of its names (exact upper-case names, as in GET /items): "
                     + String.join(", ", keys));
             this.keys = List.copyOf(keys);
+        }
+    }
+
+    /** Keys the {@code NewItem} schema does not declare. */
+    static final class UnknownKeys extends RuntimeException {
+        final List<String> keys;
+
+        UnknownKeys(List<String> keys) {
+            super(String.join(", ", keys) + ": not a key of the card (name, type, colour, pattern, fabric, seasons,"
+                    + " formality)");
+            this.keys = keys;
         }
     }
 }

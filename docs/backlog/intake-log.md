@@ -174,3 +174,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-11
 - not taken (not a small checkable task; the summary re-proposes it): issue#246#1 «A collection name with an unpaired surrogate is accepted»: description empty or longer than ~1500 tokens
+- accepted: AUTO-20261211-1 ← issue#249#1 «Trim no-break spaces at the edges of a collection name»

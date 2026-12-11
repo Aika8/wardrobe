@@ -886,3 +886,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-130, the screenshot: as for WR-128, `npm run screenshot -- WR-130 --route '/#/sheet'` shoots only the top of
   the catalogue, where the new entry (last in `SHEET`) is not seen; `WR-130.png` is the entry's own shot from
   `npm run look -- shoot after`. Undo: rerun the screenshot command.
+- WR-131: `NewCard` has no default `minHeight`; it is as tall as its «+» and label unless a screen passes one (the
+  mockup's 190 px is the height of the collection cards beside it, which belongs to the wardrobe screen). The card
+  has an `sm` inner padding so the label does not touch the dashed border when it wraps (the mockup's `.newc` has
+  none, being always 190 px high). Not taken: a 190 default (a screen size inside a component). Undo: a default in
+  the props of `client/src/ui/NewCard.tsx`, and drop `padding` there.
+- WR-131, the screenshot: as WR-128, `WR-131.png` is the catalogue entry's shot from `npm run look -- shoot after`
+  (`component-newcard.png`), since `npm run screenshot -- WR-131 --route '/#/sheet'` shoots only the top of the
+  catalogue. Undo: rerun the screenshot command.

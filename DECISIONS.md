@@ -855,6 +855,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   of named invisible characters (cleaner, but a larger rewrite of the rule). Undo: remove
   `prependedConcatenationMark` from `ItemCollection.trimmable()`; if another visible FORMAT range turns up, replace
   the rule with the allow-list.
+- AUTO-20261210-12: an id that is in the archive keeps 404 `UNKNOWN_ITEM` and only its message changes to
+  `item <id> is in the archive; restore it first` (`ApiErrors.unknownItem`, from `ItemCatalog.archived()`); an id
+  that is nowhere keeps `no item with id <id>`. Not taken: a new error code or a 409 (the contract's enum and the
+  client's titles would have to change). A catalogue that cannot change (its `archived()` refuses) counts as having
+  no archive. Undo: remove the archive check in `ApiErrors.unknownItem`.
 - AUTO-20261210-10: only `POST /items` refuses undeclared keys, with 400 `BAD_REQUEST` naming them in `fields`
   (message `"<key>: not a key of the card (name, type, colour, pattern, fabric, seasons, formality)"`). Not taken:
   keep ignoring them (the contract says the body has no other keys), switching `FAIL_ON_UNKNOWN_PROPERTIES` on for
@@ -872,3 +877,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   the layout already makes. Undo: add such a helper to `client/src/ui/statTile.ts` with its test.
 - WR-129: the StatTile number is `lg`, weight 800, as the mockup's `.stat b` (DESIGN.md names body weights
   400/600/700; `WhyItFits` already uses 800 for its mark). Undo: change `fontWeight` in `StatTile.tsx` to '700'.
+- WR-130: the selected tab's underline is 2.5 px (`UNDERLINE` in `client/src/ui/CategoryTabs.tsx`), as the task and
+  the mockup's `.tabs .on` say; the token block has no such width. It is the tab's own bottom border, drawn above
+  the row's `rule` hairline, as the mockup's inset shadow is. Not taken: a new token (DESIGN.md is Aika's). Undo:
+  the constant.
+- WR-130: the optional count after a tab title is `xs`, weight 600, in the title's colour (the mockups show no
+  count on these tabs; «small» in the task). Undo: the `count` style in `CategoryTabs.tsx`.
+- WR-130, the screenshot: as for WR-128, `npm run screenshot -- WR-130 --route '/#/sheet'` shoots only the top of
+  the catalogue, where the new entry (last in `SHEET`) is not seen; `WR-130.png` is the entry's own shot from
+  `npm run look -- shoot after`. Undo: rerun the screenshot command.

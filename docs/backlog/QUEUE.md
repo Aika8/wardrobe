@@ -5968,3 +5968,17 @@ the name after the existing unknown-field check (an incomplete card still answer
 refusal in `AddItemController` to 400 `BAD_REQUEST` with `fields: ["name"]` and a message `name: an item name has
 1–80 characters and no line breaks`. Seed names are all shorter; do not change them, the contract or any existing
 test.
+
+### AUTO-20261211-1 — Trim no-break spaces at the edges of a collection name
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/ItemCollectionNoBreakSpaceNameTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionNoBreakSpaceNameTest'`
+- expect: green; `ItemCollection.checkedName(" Офис")`, `checkedName("Офис ")` and `checkedName(" Офис ")` return `Офис`, so `nameKey(" Офис")` equals `nameKey("Офис")` (a `DUPLICATE_NAME`); a no-break space inside a name («Лето 2026» with U+00A0) stays. The new cases fail before the fix.
+- source: issue#249#1
+- added: 2026-12-11
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java` `trimmable()` uses `Character.isWhitespace`, which excludes the no-break spaces U+00A0, U+2007 and U+202F, so `checkedName(" Офис")` returns `" Офис"`. It does not clash with «Офис», and two cards whose titles look the same can exist. This is the same class of problem as AUTO-20261209-17, and the same on `main` (`strip()`). Found by the dim=deep review of AUTO-20261209-17 (PR #244), 2026-12-11; not a regression of that PR.
+
+In `ItemCollection.trimmable()`, also treat `Character.isSpaceChar(codePoint)` as trimmable at the edges (it covers the no-break spaces). Inner spaces stay as they are.

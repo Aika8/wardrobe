@@ -16,6 +16,7 @@ import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { NewCard } from '../ui/NewCard.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { PaperDoll } from '../ui/PaperDoll.tsx';
+import { RoundAction } from '../ui/RoundAction.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatTile } from '../ui/StatTile.tsx';
@@ -201,6 +202,17 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       <View style={styles.row}>
         <View style={{ width: NEW_CARD }}><NewCard label="Новая подборка" minHeight={NEW_CARD_HEIGHT} onPress={nothing} /></View>
         <View style={{ width: NEW_CARD }}><NewCard label="Новая вещь" /></View>
+      </View>
+    ),
+  },
+  {
+    name: 'RoundAction',
+    render: () => (
+      <View style={styles.row}>
+        <RoundAction icon="wear" accent="plum" label="Носка" onPress={nothing} />
+        <RoundAction icon="want" accent="terracotta" label="Хочу" onPress={nothing} />
+        <RoundAction icon="trip" accent="mustard" label="Поездка" onPress={nothing} />
+        <RoundAction icon="shouldBuy" accent="sage" label="Нужно ли?" />
       </View>
     ),
   },

@@ -823,6 +823,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   task in a new file (tech-debt note): the task's only test path, `CollectionItemsConcurrencyTest`, is an existing,
   append-only file — as for AUTO-20261201-11 and AUTO-20261209-13. Not taken: parking (the fix is done; only the
   test is missing). Undo: the Javadoc sentences.
+- **WR-128, weather display defaults**: until a weather source exists, a person taps one of five presets
+  (`WEATHER_PRESETS` in `client/src/weather.ts`): «мороз» −10° with snow, «холодно» 0°, «прохладно» 8°, «тепло» 18°,
+  «жарко» 28°; rain and snow are toggles of their own; the default is «прохладно»; the city is `CITY = 'Алматы'`.
+  These are display defaults, Aika's to change — what the weather asks of clothes stays the server's (WR-041). Undo:
+  the constants in `weather.ts`.
+- **WR-128, no weather word for «cloudy»**: the mockup's builder strip says «облачно», but the contract's `Weather`
+  has only `rain` and `snow`, so the word is «без осадков» when neither is set (as the task asks). Not taken: a
+  cloudiness flag (a contract change). Undo: `weatherWord`.
+- **WR-128, `Pressable` in WeatherStrip**: the task asks for `Pressable` when `onPress` is given, so the strip uses it,
+  unlike `Button` and `Chip`, which press through `pressProps` (WR-028). Not taken: `pressProps` (against the task's
+  text). Undo: swap `Pressable` for `<View {...pressProps(onPress, label)}>` in `WeatherStrip.tsx`.
+- **WR-128, the screenshot**: `npm run screenshot -- WR-128 --route '/#/sheet'` shoots only the first screen of the
+  catalogue, where the new entry (last in `SHEET`) is not seen; `WR-128.png` is the catalogue entry's own shot from
+  `npm run look -- shoot after` instead. Undo: rerun the screenshot command.
 - WR-124: how strictly the client reads a collection. It refuses what the contract cannot send (`count` not a whole
   number from 0 up, `preview` longer than 4 or longer than `count`, a blank `id` or `name`), but does not check the
   name's 1–40 length: that is the server's name rule (`ItemCollection.checkedName`) and one rule lives in one place.
@@ -839,3 +853,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   that is nowhere keeps `no item with id <id>`. Not taken: a new error code or a 409 (the contract's enum and the
   client's titles would have to change). A catalogue that cannot change (its `archived()` refuses) counts as having
   no archive. Undo: remove the archive check in `ApiErrors.unknownItem`.
+- AUTO-20261210-10: only `POST /items` refuses undeclared keys, with 400 `BAD_REQUEST` naming them in `fields`
+  (message `"<key>: not a key of the card (name, type, colour, pattern, fabric, seasons, formality)"`). Not taken:
+  keep ignoring them (the contract says the body has no other keys), switching `FAIL_ON_UNKNOWN_PROPERTIES` on for
+  every request body (wider: the avatar and outfit bodies the client builds would need checking first), adding `cut`
+  to `NewItem` (a contract change, `api/**`, Aika's). How: `@JsonIgnoreProperties(ignoreUnknown = false)` does not
+  make Jackson 3 fail (it can only force ignoring), so `NewItem` collects undeclared keys through a `@JsonAnySetter`
+  method into a `LinkedHashMap` (order of the body) and the controller refuses them before the card reaches the
+  domain. `NewItem` is a class, not a record: a record component holding those keys was itself bound as a JSON key
+  (`"others"`) and let it through (review round 1). Undo: turn `NewItem` back into a record of the seven fields,
+  remove the check in `add` and the `UnknownKeys` handler.
+- WR-129: the task's `expect` says «the label splitting is tested», but its description asks only for tests of
+  `numberText`, which splits a count into groups of three («1 234»). Read it as that grouping: the label is
+  wrapped by the text layout (`numberOfLines={2}`), not split in code, so there is nothing else to test. Not
+  taken: a helper that splits the label into two lines like the mockup's `<br>` — a second rule for line breaks
+  the layout already makes. Undo: add such a helper to `client/src/ui/statTile.ts` with its test.
+- WR-129: the StatTile number is `lg`, weight 800, as the mockup's `.stat b` (DESIGN.md names body weights
+  400/600/700; `WhyItFits` already uses 800 for its mark). Undo: change `fontWeight` in `StatTile.tsx` to '700'.

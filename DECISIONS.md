@@ -945,3 +945,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   word for it). The mockup's 84 px height and rounded phone corners are not copied: the bar is `sm` on top and `lg`
   below its words. Undo: App.tsx and BottomNav.tsx only.
 - WR-135, the screenshot: as WR-131/WR-133, `WR-135.png` is `component-bottomnav.png` of `npm run look -- shoot after`.
+- WR-138, the cells: a collage cell holds the `ClothingDrawing` (70% of the cell) on flat `paper`, not an `ItemThumb`:
+  the square `ItemThumb` is a `card`-coloured card with a shadow, the mockup's `.coll .g div` is flat `paper` with an
+  `svg` at 70%. The cell side is measured from the grid (`onLayout`), so the card follows its column width. Not taken:
+  an `ItemThumb` inside each cell (a card in a card) or a new `ItemThumb` look (DESIGN.md is Aika's). Undo:
+  CollectionCard.tsx only.
+- WR-138, the screenshot: as WR-135, `WR-138.png` is `component-collectioncard.png` of `npm run look -- shoot after`
+  (the task's `npm run screenshot -- WR-138 --route '/#/sheet'` shoots only the top of the sheet, without the card).
+  The mockup's skirt is drawn as trousers: the contract has no skirt cut and a BOTTOM's drawing is `trousers`.

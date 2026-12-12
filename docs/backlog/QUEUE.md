@@ -6180,3 +6180,37 @@ list of refusals. Write `ItemCollectionSurrogateNameTest` with the four refused 
 Why: `client/App.tsx:40` — `go(r)` pushes `r` as it is. On the home screen (WR-142), the «Собрать образ» and «Сборы в поездку» tiles go to `builder` / `trip`, which are not registered yet. The app renders the default screen under the name `builder` and writes `#/builder`. The hashchange then resolves that to `home` and resets the whole history, so the screen mounts twice (two fetches) and «назад» loses its place. BottomNav avoids this by calling `known()` first; `go`/`reset` do not. Found by WR-142, reviewer (dim=deep), 2026-12-12.
 
 Run the route through `known()` (`resolveRoute` with `DEFAULT_ROUTE`) inside `go` and `reset` in `App.tsx`, or add a pure helper to `nav.ts` that does it and test it in `nav.test.mjs`. A move to an unknown name should then act like a move to the default route.
+
+### AUTO-20261212-3 — Wire the item card's «все N» to the outfit builder and load the item by GET /items/{id}
+- status: todo
+- size: S
+- paths: `client/src/screens/ItemScreen.tsx`, `client/test/item-screen-builder.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; pressing «все N» on the card goes to `{name:'builder', param:<item id>}`; the item comes from `getItem`
+- source: docs/backlog/tech-debt/2026-12-12-WR-146-2.md#1
+- added: 2026-12-12
+
+Why: `client/src/screens/ItemScreen.tsx` — WR-146 gave `ItemDetails` an `onOpenBuilder` prop, but the route screen
+
+  (outside WR-146's paths) does not pass it, so «все N» does nothing; it also still finds the item in `GET /items`
+  though `getItem` now exists. Found by WR-146, executor, 2026-12-12.
+
+In `ItemScreen`, pass `onOpenBuilder={() => go({ name: 'builder', param: item.id })}` to `ItemDetails` (once a
+`builder` route exists; until then it lands on the default route) and load the item with `getItem` of
+`client/src/api/items.ts`, keeping the late-answer guards of AUTO-20261126-4/5 and their tests green.
+
+### AUTO-20261212-4 — Remove or reuse describeItem now that the item card shows chips
+- status: todo
+- size: S
+- paths: `client/src/details.ts`, `client/test/details.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; no unused module left in `client/src`
+- source: docs/backlog/tech-debt/2026-12-12-WR-146-3.md#1
+- added: 2026-12-12
+
+Why: `client/src/details.ts` — WR-146 reworked `ItemDetails` to the mockup's chips, so `describeItem` (rows with
+
+  colour, pattern and the formality hint) is used by no screen any more. Found by WR-146, executor, 2026-12-12.
+
+Either delete `details.ts` and its test (if no screen needs colour and pattern rows), or show its rows in a
+collapsed «Подробнее» on the card. Decide by the easiest to undo and write it in DECISIONS.md.

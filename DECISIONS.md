@@ -1002,3 +1002,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   plain spaces of the other texts). Cheap to undo: one constant.
 - WR-141, the wear client does not check the dates it sends: they go to the server unchanged as the task says, and
   a wrong one comes back as `ApiError` 400 `BAD_REQUEST`. Only the answer's dates are checked (`YYYY-MM-DD`).
+- WR-144, saving an outfit = recording it as worn today: «Сохранить» in the builder calls `POST /wear` (`logWear`)
+  with the chosen ids and no `on`, so «today» is the server's today, then opens `calendar`. There is no stored
+  "outfit" of its own. Not taken: a saved-outfits store (a new contract and storage format — costly). Reversible:
+  `save` in `client/src/screens/Builder.tsx`.
+- WR-144, the builder's reasons are two `WhyItFits` lists one under the other (the `why` lines, then the ✗ checks),
+  not one: `WhyItFits` keys its lines by title, and a `why` line and a check can share one («Сезон»), which in one
+  list would be a duplicate React key. Undo: one list once `WhyItFits` keys by index (tech-debt
+  `2026-12-12-WR-144-1.md`).
+- WR-144, an item id in the route that the wardrobe does not have is dropped (nothing chosen at the start), not sent
+  to the server. While a fit request is out, the old reasons are cleared, so stale reasons about removed items are
+  never shown. Saving with nothing chosen is sent as is: an empty outfit is the server's 400, shown with its message
+  (the client refuses nothing). Undo: `startChosen` in `client/src/builder.ts`, `save` in `Builder.tsx`.
+- WR-144, the screenshot: `npm run screenshot -- WR-144 --route '/#/builder/white-shirt'` shoots as soon as the
+  screen is there, before the fit answer arrives, so the reasons were missing; the committed `WR-144.png` is the same
+  route at 390 × 844, scale 2, shot by Playwright after «Строгость» appeared. The «‹ Назад» quiet `Button` stays as
+  WR-126 decided; `ScreenTitle` at its own size wraps «Новый образ» onto two lines in the header row (the mockup
+  draws it smaller) — Aika's look to judge.

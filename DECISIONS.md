@@ -972,3 +972,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   included); without it none of them. Not taken: dropping `false` flags (the server's default is the same).
 - WR-140, an empty result the server gives no reason for (no `missing`, no `rejections`): one line «ни один образ не
   подошёл (проверено: N образов)», so the empty answer is never an empty list.
+- AUTO-20261212-1: a collection name that contains a lone (unpaired) UTF-16 surrogate anywhere is refused with
+  `IllegalArgumentException` (the REST layer turns it into 400). Not taken: replacing lone surrogates with U+FFFD and
+  accepting the name (silently changes what was sent), leaving it as is. Undo: remove the one check in `checkedName`.

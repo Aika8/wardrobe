@@ -915,6 +915,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   since `npm run screenshot -- WR-133 --route '/#/sheet'` shoots only the top of the catalogue.
 - WR-132, merged after WR-133: `HelperAccent` is now an alias of RoundAction's `AccentColour` (one list of the five
   accent tokens, as WR-133 meant). Undo: declare the union in `HelperTile.tsx` again.
+- AUTO-20261211-3: a `null` element of `seasons` on `POST /items` is a 400 `BAD_REQUEST` with `fields: ["seasons"]`
+  (not dropped; a value the person sent is never lost, intent 01 invariant 5). Not taken: keep dropping it; also
+  refusing a season named twice as `ShouldBuyController` does (a set collapses it harmlessly; wider change).
+  Undo: remove the null check in `AddItemController.corrections`.
 - WR-134: the task moves the move-words table (`MOVE_LABEL`) from `client/src/items.ts` to
   `client/src/ui/statusSwitch.ts`, but `items.ts` is outside the task's paths. Kept one table: `statusSwitch.ts`
   re-exports `MOVE_LABEL` of `items.ts`, and `ItemDetails.tsx` imports it from `statusSwitch.ts`. Not taken: a
@@ -945,6 +949,29 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   word for it). The mockup's 84 px height and rounded phone corners are not copied: the bar is `sm` on top and `lg`
   below its words. Undo: App.tsx and BottomNav.tsx only.
 - WR-135, the screenshot: as WR-131/WR-133, `WR-135.png` is `component-bottomnav.png` of `npm run look -- shoot after`.
+- WR-137, CalendarMonth's today ring: the mockup's `inset 0 0 0 2px terracotta` with the 2 px as `space.xxs` (there is
+  no line token of 2); like the mockup, the ring replaces the card shadow on that day. Not taken: a new token (design
+  is Aika's). Undo: one style in CalendarMonth.tsx.
+- WR-137, which days answer `onDay`: only days of the month; neighbour-month days are not pressable (they show no
+  thumb). Not taken: every cell pressable (a press would open a day the month does not show). Undo: one condition.
+- WR-137, the screenshot: as WR-135/WR-136, `WR-137.png` is `component-calendarmonth.png` of
+  `npm run look -- shoot after` (the route shot of `#/sheet` shows only its top).
+- WR-140, a title for `CheckName` `PAIRS`: the task lists ten titles for eleven names and none for `PAIRS`;
+  «Пары» (the check looks at pairs of items). Undo: one entry of `CHECK_TITLE` in `client/src/checks.ts`.
+- WR-140, the example «3 вещи в стирке» for a `PREFILTER`/`NOT_CLEAN` rejection: the server's `NOT_CLEAN` covers
+  wash, repair and trip alike, so the line says «3 вещи — в стирке, в ремонте или в поездке» instead of naming one
+  status it cannot know (never guess). Rejection lines are «count — reason» so a verb never has to agree with the
+  count. Not taken: «в стирке» (wrong for an item in repair). Undo: `PREFILTER_TEXT` in `checks.ts`.
+- WR-140, item names in check lines: `checkText(line, itemsById?)` takes the items map like `whyText` (the line has
+  ids only) and adds «: name, name» after the templates about particular items (✗ outcomes), never after ✓ ones.
+- WR-140, unknown enum values in an answer: an unknown `CheckName`, `CheckCode`, `missing` type, `OutfitProblem`
+  code or `ScoreLine` criterion throws (a body the contract does not allow); a `WhyLine.code` is read as any string,
+  because `whyText` (WR-030) already words an unknown code with the server's reason. Not taken: tolerating unknown
+  check codes (a `Rejection` has no reason to fall back to).
+- WR-140, the weather in a query: with `weather` given, `celsius`, `rain` and `snow` are all sent (`rain=false`
+  included); without it none of them. Not taken: dropping `false` flags (the server's default is the same).
+- WR-140, an empty result the server gives no reason for (no `missing`, no `rejections`): one line «ни один образ не
+  подошёл (проверено: N образов)», so the empty answer is never an empty list.
 - WR-138, the cells: a collage cell holds the `ClothingDrawing` (70% of the cell) on flat `paper`, not an `ItemThumb`:
   the square `ItemThumb` is a `card`-coloured card with a shadow, the mockup's `.coll .g div` is flat `paper` with an
   `svg` at 70%. The cell side is measured from the grid (`onLayout`), so the card follows its column width. Not taken:

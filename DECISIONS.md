@@ -972,6 +972,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   included); without it none of them. Not taken: dropping `false` flags (the server's default is the same).
 - WR-140, an empty result the server gives no reason for (no `missing`, no `rejections`): one line «ни один образ не
   подошёл (проверено: N образов)», so the empty answer is never an empty list.
+- AUTO-20261212-1: a collection name that contains a lone (unpaired) UTF-16 surrogate anywhere is refused with
+  `IllegalArgumentException` (the REST layer turns it into 400). Not taken: replacing lone surrogates with U+FFFD and
+  accepting the name (silently changes what was sent), leaving it as is. Undo: remove the one check in `checkedName`.
 - WR-139, the screenshot: as WR-131/WR-133/WR-135, `WR-139.png` is `component-itemstrip.png` of
   `npm run look -- shoot after` (the strip is the last catalogue entry, below the fold of `npm run screenshot`).
 - WR-139, the selected thumb: the `ink` outline is an outer 1.5 px ring (`boxShadow`) around the thumb, the width of
@@ -995,3 +998,23 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   server still judges the outfit). The weather starts at `DEFAULT_PRESET` without rain; tapping a preset sets its
   temperature and its snow, keeps rain; «дождь» and «снег» toggle on their own. Not taken: remembering the last
   choice (needs storage) or asking EVENING/SPORT by the hour (a guess). Cheap to undo: one function, one state line.
+- WR-141, `perWearText` when the price is unknown **and** the item was never worn: «цена не указана» wins over
+  «ещё не носили» — the missing price is the thing Aika can fix. Cheap to undo: swap two lines in
+  `client/src/wearText.ts`.
+- WR-141, the space before «₸» (and nothing else) is a no-break space U+00A0, so the sign never wraps alone onto a
+  new line; the digit groups stay U+202F (`numberText`), and «5 раз», «12 дней назад» keep a plain space like
+  `countText` of WR-103. Alternative not taken: U+202F before «₸» too (typographically tighter, but differs from the
+  plain spaces of the other texts). Cheap to undo: one constant.
+- WR-141, the wear client does not check the dates it sends: they go to the server unchanged as the task says, and
+  a wrong one comes back as `ApiError` 400 `BAD_REQUEST`. Only the answer's dates are checked (`YYYY-MM-DD`).
+- WR-143, the status dot of a chip: `Chip` takes only a label and a count, so each status chip of «Где вещи сейчас»
+  is a `StatusDot` (no word) followed by the `Chip`, side by side in one row; the mockup draws the dot inside the
+  pill. Not taken: a dot inside `Chip` (another look of a DESIGN.md component — Aika's; proposed in
+  `docs/backlog/tech-debt/2026-12-12-WR-143-1.md`), chips without the dot (the task asks for the status colour).
+  Undo: drop the `StatusDot` beside the chip in `client/src/screens/Wardrobe.tsx`.
+- WR-143, the «Все» chip is drawn selected, as in the mockup: the wardrobe screen has no filter of its own, and «Все»
+  opens the whole list. The mockup's «изменить» link beside «Подборки» is left out: no screen edits collections yet.
+- WR-143, the collections grid measures its width (`onLayout`) and gives each cell half of it less the gap, in
+  points: with a `48%` width the 2×2 collage of `CollectionCard` (which measures its own grid) wrapped into one column
+  on the web. `statusChips` takes the keys, order and words from `filterChips([])` of `filter.ts`, so they stay in
+  one place.

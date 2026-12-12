@@ -186,3 +186,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-12
 - accepted: AUTO-20261212-1 ← docs/backlog/proposals/2026-12-11-summary.md#1 «Refuse a collection name that holds a lone UTF-16 surrogate»
+- accepted: AUTO-20261212-2 ← issue#269#1 «Resolve unknown routes in App's go/reset, so the history never holds an unregistered route»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-12-12-WR-143-1.md#1 «Let Chip show a status dot inside the pill, as the mockup «2 · Шкаф» does»: path docs/design/DESIGN.md is protected, visual, or build/test/contract configuration

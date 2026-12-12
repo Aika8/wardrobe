@@ -41,7 +41,8 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
      * spaces inside the name stay, and so do format characters inside it (a ZWJ in an emoji sequence, the tags of a
      * subdivision flag) and visible format characters at the edges (emoji tags, prepended concatenation marks such as
      * the Arabic number sign). Throws {@link IllegalArgumentException} when it is blank or too long, contains a control
-     * character, or has no visible character (only whitespace, format characters such as a zero-width space, or
+     * character, contains an unpaired UTF-16 surrogate (it shows as «�», and two different ones would look the same
+     * yet not clash), or has no visible character (only whitespace, format characters such as a zero-width space, or
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
     public static String checkedName(String name) {
@@ -52,6 +53,9 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
         }
         if (trimmed.codePoints().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException("a collection name has no control characters");
+        }
+        if (trimmed.codePoints().anyMatch(cp -> Character.getType(cp) == Character.SURROGATE)) {
+            throw new IllegalArgumentException("a collection name has no unpaired surrogate");
         }
         if (trimmed.codePoints().allMatch(ItemCollection::invisible)) {
             throw new IllegalArgumentException("a collection name has at least one visible character");

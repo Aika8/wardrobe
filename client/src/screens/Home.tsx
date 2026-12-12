@@ -56,26 +56,29 @@ export function Home({ go }: ScreenProps) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [result, setResult] = useState<SuggestResult | null>(null);
   const [shown, setShown] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  // Kept apart so that a new outfit question clears only its own old message (the items load once).
+  const [itemsError, setItemsError] = useState<string | null>(null);
+  const [todayError, setTodayError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
     listItems(API_URL)
       .then((list) => live && setItems(list))
-      .catch((e: unknown) => live && setError(messageOf(e)));
+      .catch((e: unknown) => live && setItemsError(messageOf(e)));
     return () => {
       live = false;
     };
   }, []);
 
-  // A new question (weather or occasion) drops the old answer; one that arrives late is ignored.
+  // A new question (weather or occasion) drops the old answer and the old error; one that arrives late is ignored.
   useEffect(() => {
     let live = true;
     setResult(null);
+    setTodayError(null);
     setShown(0);
     getToday(API_URL, { occasion, weather })
       .then((r) => live && setResult(r))
-      .catch((e: unknown) => live && setError(messageOf(e)));
+      .catch((e: unknown) => live && setTodayError(messageOf(e)));
     return () => {
       live = false;
     };
@@ -115,14 +118,13 @@ export function Home({ go }: ScreenProps) {
         </View>
       )}
 
-      {error !== null && <Text style={styles.error}>{error}</Text>}
-
       <SectionTitle
         title="Образ на сегодня"
         link={suggestions.length > 1 ? { label: 'другой', onPress: () => setShown((i) => nextIndex(i, suggestions.length)) } : undefined}
       />
+      {todayError !== null && <Text style={styles.error}>{todayError}</Text>}
       <PaperCard tape="left" style={styles.outfit}>
-        {result === null && error === null && <ActivityIndicator color={tokens.colour['ink-soft']} />}
+        {result === null && todayError === null && <ActivityIndicator color={tokens.colour['ink-soft']} />}
         {result !== null && suggestion && (
           <>
             <OutfitCanvas
@@ -164,7 +166,8 @@ export function Home({ go }: ScreenProps) {
       </View>
 
       <SectionTitle title="Недавно добавлены" link={{ label: 'все', onPress: () => go({ name: 'list' }) }} />
-      {items === null && error === null && <ActivityIndicator color={tokens.colour['ink-soft']} />}
+      {itemsError !== null && <Text style={styles.error}>{itemsError}</Text>}
+      {items === null && itemsError === null && <ActivityIndicator color={tokens.colour['ink-soft']} />}
       {items !== null && (
         <View style={styles.recent}>
           {recentItems(items, RECENT).map((item) => (

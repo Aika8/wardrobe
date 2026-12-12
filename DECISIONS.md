@@ -999,3 +999,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   plain spaces of the other texts). Cheap to undo: one constant.
 - WR-141, the wear client does not check the dates it sends: they go to the server unchanged as the task says, and
   a wrong one comes back as `ApiError` 400 `BAD_REQUEST`. Only the answer's dates are checked (`YYYY-MM-DD`).
+- WR-143, the status dot of a chip: `Chip` takes only a label and a count, so each status chip of «Где вещи сейчас»
+  is a `StatusDot` (no word) followed by the `Chip`, side by side in one row; the mockup draws the dot inside the
+  pill. Not taken: a dot inside `Chip` (another look of a DESIGN.md component — Aika's; proposed in
+  `docs/backlog/tech-debt/2026-12-12-WR-143-1.md`), chips without the dot (the task asks for the status colour).
+  Undo: drop the `StatusDot` beside the chip in `client/src/screens/Wardrobe.tsx`.
+- WR-143, the «Все» chip is drawn selected, as in the mockup: the wardrobe screen has no filter of its own, and «Все»
+  opens the whole list. The mockup's «изменить» link beside «Подборки» is left out: no screen edits collections yet.
+- WR-143, the collections grid measures its width (`onLayout`) and gives each cell half of it less the gap, in
+  points: with a `48%` width the 2×2 collage of `CollectionCard` (which measures its own grid) wrapped into one column
+  on the web. `statusChips` takes the keys, order and words from `filterChips([])` of `filter.ts`, so they stay in
+  one place.

@@ -95,6 +95,22 @@ export function toggleSeason(c: CandidateDraft, s: Season): CandidateDraft {
   return { ...c, seasons };
 }
 
+/**
+ * Tickets for the latest check only: `next()` starts a check (and makes every earlier ticket stale), `drop()` makes
+ * the running one stale too (the draft changed), `isCurrent(t)` says whether an answer for ticket `t` may still be
+ * shown. A verdict for an old candidate must never appear under the chips she has changed since.
+ */
+export function latestOnly(): { next(): number; drop(): void; isCurrent(ticket: number): boolean } {
+  let current = 0;
+  return {
+    next: () => ++current,
+    drop: () => {
+      current++;
+    },
+    isCurrent: (ticket) => ticket === current,
+  };
+}
+
 /** The draft as the request body: only the contract's fields. */
 export function candidateBody(c: BuyCandidate): BuyCandidate {
   return {

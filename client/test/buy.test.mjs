@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../src/api/http.ts';
 import { checkBuy, parseBuyCheck } from '../src/api/buy.ts';
-import { ANSWER_TITLE, BUY_OPTIONS, EMPTY_DRAFT, candidateComplete, reasonLines, reasonText, toggleSeason } from '../src/buy.ts';
+import { ANSWER_TITLE, BUY_OPTIONS, EMPTY_DRAFT, candidateComplete, latestOnly, reasonLines, reasonText, toggleSeason } from '../src/buy.ts';
 
 const contract = readFileSync(new URL('../../api/openapi.yaml', import.meta.url), 'utf8');
 const RUSSIAN = /[а-яё]/i;
@@ -159,4 +159,16 @@ test('a body the contract does not allow throws', () => {
   ];
   for (const body of bad) assert.throws(() => parseBuyCheck(body), undefined, JSON.stringify(body));
   assert.equal(parseBuyCheck({ ...okBody, outfits: null }).outfits, null);
+});
+
+test('an answer for a check started before the draft changed is stale; only the latest check may show', () => {
+  const latest = latestOnly();
+  const first = latest.next();
+  assert.equal(latest.isCurrent(first), true);
+  latest.drop(); // a chip changed while the first check was in flight
+  assert.equal(latest.isCurrent(first), false);
+  const second = latest.next();
+  const third = latest.next(); // pressed again
+  assert.equal(latest.isCurrent(second), false);
+  assert.equal(latest.isCurrent(third), true);
 });

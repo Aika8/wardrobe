@@ -1,7 +1,7 @@
 // Route `buy` (WR-149, wardrobe action «Нужно ли?»). Draft — вид проверяет Aika: there is no mockup, the screen is
 // built only from DESIGN.md components. She describes the candidate with chips (no text field); the verdict is the
 // server's (`POST /buy/check`, WR-092) and the screen only words it. Nothing is stored.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { checkBuy } from '../api/buy.ts';
 import { failureText } from '../builder.ts';
@@ -12,6 +12,7 @@ import {
   type CandidateDraft,
   candidateComplete,
   EMPTY_DRAFT,
+  latestOnly,
   reasonLines,
   toggleSeason,
 } from '../buy.ts';
@@ -40,8 +41,11 @@ export function ShouldBuy({ back }: ScreenProps) {
   const [answer, setAnswer] = useState<BuyCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const latest = useRef(latestOnly()).current;
 
   const change = (next: CandidateDraft) => {
+    latest.drop();
+    setChecking(false);
     setDraft(next);
     setAnswer(null);
     setError(null);
@@ -49,12 +53,19 @@ export function ShouldBuy({ back }: ScreenProps) {
 
   const check = () => {
     if (checking || !candidateComplete(draft)) return;
+    const ticket = latest.next();
     setChecking(true);
     setError(null);
     checkBuy(API_URL, draft)
-      .then((a) => setAnswer(a))
-      .catch((e: unknown) => setError(failureText(e)))
-      .finally(() => setChecking(false));
+      .then((a) => {
+        if (latest.isCurrent(ticket)) setAnswer(a);
+      })
+      .catch((e: unknown) => {
+        if (latest.isCurrent(ticket)) setError(failureText(e));
+      })
+      .finally(() => {
+        if (latest.isCurrent(ticket)) setChecking(false);
+      });
   };
 
   const chipRow = (field: OneField, labels: Record<string, string>) => (

@@ -1064,3 +1064,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
   `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
   Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).
+- WR-148: the trip screen's temperature chips are display presets, not a rule (what to pack is the server's
+  `PackTrip`): «мороз» −15…−5, «холодно» −5…5, «прохладно» 5…15, «тепло» 15…25, «жара» 25…35 °C, sent as `minTemp` /
+  `maxTemp` (`TRIP_TEMPS` in `client/src/trip.ts`). Chosen before the first tap: 5 days, «тепло», no laundry
+  (`DEFAULT_DAYS`, `DEFAULT_TEMP` in `client/src/screens/Trip.tsx`). Shortages are `ink-soft` text lines
+  («Обувь: нужно 2, нашлось 1»), not `WhyItFits`: its lines need a rule name and a reason, not a plain line. Not taken:
+  a free number field (the task asks for chips only), the server's English `message` on screen (not Russian).
+  Undo: change the table or the two constants.

@@ -201,3 +201,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-12 ← docs/backlog/proposals/2026-12-12-user.md#2 «Draft an ADR for Aika: a knit top over a shirt is one outfit»
 - accepted: AUTO-20261212-13 ← docs/backlog/proposals/2026-12-12-user.md#3 «The garment word of a card answer also names the cut (domain only)»
 - accepted: AUTO-20261212-14 ← issue#276#1 «Calendar: do not crash on the last months of year 9999»
+- accepted: AUTO-20261212-15 ← issue#280#1 «Keep one device-today helper for the client screens»

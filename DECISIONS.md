@@ -972,6 +972,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   included); without it none of them. Not taken: dropping `false` flags (the server's default is the same).
 - WR-140, an empty result the server gives no reason for (no `missing`, no `rejections`): one line «ни один образ не
   подошёл (проверено: N образов)», so the empty answer is never an empty list.
+- WR-139, the screenshot: as WR-131/WR-133/WR-135, `WR-139.png` is `component-itemstrip.png` of
+  `npm run look -- shoot after` (the strip is the last catalogue entry, below the fold of `npm run screenshot`).
+- WR-139, the selected thumb: the `ink` outline is an outer 1.5 px ring (`boxShadow`) around the thumb, the width of
+  Chip's selected outline; options not taken: a border (shifts the drawing), the inset ring (hidden under the card).
+  Faded entries are pressable and their accessibility label is «name, status word». Undo: ItemStrip.tsx only.
 - WR-138, the cells: a collage cell holds the `ClothingDrawing` (70% of the cell) on flat `paper`, not an `ItemThumb`:
   the square `ItemThumb` is a `card`-coloured card with a shadow, the mockup's `.coll .g div` is flat `paper` with an
   `svg` at 70%. The cell side is measured from the grid (`onLayout`), so the card follows its column width. Not taken:

@@ -17,6 +17,11 @@ export type Item = {
   next: ItemStatus[];
   /** How the item is cut within its type (ADR-0005); 'UNKNOWN' from a server that does not send it. */
   cut: string;
+  /**
+   * Whether the item can be worn today: the server's rule (`Item.availableForOutfit()`, sent as `wearable` since
+   * WR-110). `null` from a server that does not send it: then nothing is guessed from `status`.
+   */
+  wearable: boolean | null;
 };
 
 const STATUSES: readonly ItemStatus[] = ['CLEAN', 'IN_WASH', 'IN_REPAIR', 'ON_TRIP'];
@@ -43,7 +48,7 @@ function isStringArray(v: unknown): v is string[] {
 /**
  * Reads one item of the contract (`Item` in `api/openapi.yaml`). Throws on a shape the contract does not allow,
  * instead of showing half an item. `next` may be absent (an older server): then no moves are offered. `cut` may be
- * absent too: then it is 'UNKNOWN' and the item is drawn by its type.
+ * absent too: then it is 'UNKNOWN' and the item is drawn by its type. `wearable` may be absent: then it is `null`.
  */
 export function parseItem(raw: unknown, where = 'item'): Item {
   const o = raw as Record<string, unknown>;
@@ -60,6 +65,7 @@ export function parseItem(raw: unknown, where = 'item'): Item {
     next = o.next as ItemStatus[];
   }
   if (o.cut !== undefined && typeof o.cut !== 'string') throw new Error(`${where}: 'cut' is not a string`);
+  if (o.wearable !== undefined && typeof o.wearable !== 'boolean') throw new Error(`${where}: 'wearable' is not a boolean`);
   return {
     id: o.id as string,
     name: o.name as string,
@@ -72,6 +78,7 @@ export function parseItem(raw: unknown, where = 'item'): Item {
     status: o.status as ItemStatus,
     next,
     cut: (o.cut as string | undefined) ?? 'UNKNOWN',
+    wearable: (o.wearable as boolean | undefined) ?? null,
   };
 }
 

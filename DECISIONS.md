@@ -949,3 +949,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   word for it). The mockup's 84 px height and rounded phone corners are not copied: the bar is `sm` on top and `lg`
   below its words. Undo: App.tsx and BottomNav.tsx only.
 - WR-135, the screenshot: as WR-131/WR-133, `WR-135.png` is `component-bottomnav.png` of `npm run look -- shoot after`.
+- WR-139, the screenshot: as WR-131/WR-133/WR-135, `WR-139.png` is `component-itemstrip.png` of
+  `npm run look -- shoot after` (the strip is the last catalogue entry, below the fold of `npm run screenshot`).
+- WR-139, the selected thumb: the `ink` outline is an outer 1.5 px ring (`boxShadow`) around the thumb, the width of
+  Chip's selected outline; options not taken: a border (shifts the drawing), the inset ring (hidden under the card).
+  Faded entries are pressable and their accessibility label is «name, status word». Undo: ItemStrip.tsx only.

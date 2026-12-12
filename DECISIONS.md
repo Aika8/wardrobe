@@ -1018,3 +1018,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   points: with a `48%` width the 2×2 collage of `CollectionCard` (which measures its own grid) wrapped into one column
   on the web. `statusChips` takes the keys, order and words from `filterChips([])` of `filter.ts`, so they stay in
   one place.
+- WR-146, «в стирке с 1 декабря»: `StatusBadge` takes only a status and shows its word, and this task may not change
+  it; the card shows the badge and «с 1 декабря» (`sinceText`) beside it in `xs` bold `ink-soft`, and the pair's
+  accessibility label is the whole `badgeText`. Not taken: a second badge drawn in the screen (a new look of a
+  DESIGN.md component). A tech-debt note proposes a `label` on `StatusBadge`.
+- WR-146, the card loads its extras (history, matches, the pair checks) in `ItemDetails` itself, keyed by the item's id
+  and status, because the route screen `ItemScreen.tsx` is outside the task's paths; a move still goes through
+  `ItemScreen` (`changeStatus`, then the moved item comes back and the extras reload). If they fail, the card shows no
+  «since» and no «С чем носить» rather than a guess. `getItem` is added to `api/items.ts` (WR-125's shape) but the
+  route screen still finds the item in `GET /items`.
+- WR-146, «все N» calls an optional `onOpenBuilder` of `ItemDetails`; `ItemScreen` does not pass it yet (outside the
+  paths, and no `builder` route exists), so the link does nothing for now — a tech-debt note records it.
+- WR-146, the chips start with a capital letter as in the mockup («Низ», «Джинса»), from the lower-case labels of
+  `labels.ts`; a partner line's bold title is the partner's name (the mockup), its text the `whyText` of the chosen
+  verdict line. The mockup's small drawing in each partner line is left out: `WhyItFits` has no place for it.

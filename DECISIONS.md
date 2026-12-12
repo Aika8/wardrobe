@@ -953,3 +953,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-138, the screenshot: as WR-135, `WR-138.png` is `component-collectioncard.png` of `npm run look -- shoot after`
   (the task's `npm run screenshot -- WR-138 --route '/#/sheet'` shoots only the top of the sheet, without the card).
   The mockup's skirt is drawn as trousers: the contract has no skirt cut and a BOTTOM's drawing is `trousers`.
+- WR-138, the collage's cell plan (review round 1): `collageCells(card)` (4 cells: item, «+N» or empty) is a pure
+  function exported from `CollectionCard.tsx` itself, between `collage-cells` markers, not a new
+  `src/ui/collectionCard.ts` as the reviewer suggested: a new file is outside the task's `paths`, and the merge gate
+  refuses it. Node cannot import .tsx, so `collection-card.test.mjs` cuts that block out, transpiles it with
+  `typescript` and runs it. Cheap to undo: moving the function to its own `.ts` file is a later task.

@@ -186,3 +186,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-12
 - accepted: AUTO-20261212-1 ← docs/backlog/proposals/2026-12-11-summary.md#1 «Refuse a collection name that holds a lone UTF-16 surrogate»
+- accepted: AUTO-20261212-2 ← issue#269#1 «Resolve unknown routes in App's go/reset, so the history never holds an unregistered route»

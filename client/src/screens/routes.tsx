@@ -3,6 +3,7 @@ import type React from 'react';
 import { type Route, type ScreenProps } from '../nav.ts';
 import { Avatar } from './Avatar.tsx';
 import { Builder } from './Builder.tsx';
+import { Calendar } from './Calendar.tsx';
 import { Home } from './Home.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
@@ -17,6 +18,7 @@ export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   me: Avatar,
   builder: Builder,
   wardrobe: Wardrobe,
+  calendar: Calendar,
 };
 
 /** Shown at start and for any unknown route: the home screen (WR-142). */

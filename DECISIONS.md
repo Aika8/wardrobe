@@ -1013,3 +1013,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   points: with a `48%` width the 2×2 collage of `CollectionCard` (which measures its own grid) wrapped into one column
   on the web. `statusChips` takes the keys, order and words from `filterChips([])` of `filter.ts`, so they stay in
   one place.
+- WR-145, which item of a day's outfit the calendar shows: the **last** event logged that day, and of it the first
+  DRESS, else the first TOP, else the first item (`dayThumbs` in `client/src/calendarScreen.ts`). A display choice:
+  the dress or top says most about an outfit at 28 px. Not taken: the first event of the day (a later change of
+  clothes would be hidden), every item (a cell has room for one drawing). Ids the catalogue lacks are skipped.
+- WR-145, a route param that is not a real `YYYY-MM` shows this month by the device clock (as no param does), rather
+  than an error; «‹ ›» beside the year are plain text arrows in the mockup's `.weather` style next to `ScreenTitle`
+  (it has no slot on the right), not a new component. «1 образ записан», «3 образа записано», «14 образов записано»:
+  the verb agrees only with 1 (21, 31 …).

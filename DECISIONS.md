@@ -985,3 +985,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `src/ui/collectionCard.ts` as the reviewer suggested: a new file is outside the task's `paths`, and the merge gate
   refuses it. Node cannot import .tsx, so `collection-card.test.mjs` cuts that block out, transpiles it with
   `typescript` and runs it. Cheap to undo: moving the function to its own `.ts` file is a later task.
+- WR-141, `perWearText` when the price is unknown **and** the item was never worn: «цена не указана» wins over
+  «ещё не носили» — the missing price is the thing Aika can fix. Cheap to undo: swap two lines in
+  `client/src/wearText.ts`.
+- WR-141, the space before «₸» (and nothing else) is a no-break space U+00A0, so the sign never wraps alone onto a
+  new line; the digit groups stay U+202F (`numberText`), and «5 раз», «12 дней назад» keep a plain space like
+  `countText` of WR-103. Alternative not taken: U+202F before «₸» too (typographically tighter, but differs from the
+  plain spaces of the other texts). Cheap to undo: one constant.
+- WR-141, the wear client does not check the dates it sends: they go to the server unchanged as the task says, and
+  a wrong one comes back as `ApiError` 400 `BAD_REQUEST`. Only the answer's dates are checked (`YYYY-MM-DD`).

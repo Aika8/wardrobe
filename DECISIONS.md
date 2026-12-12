@@ -993,6 +993,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `src/ui/collectionCard.ts` as the reviewer suggested: a new file is outside the task's `paths`, and the merge gate
   refuses it. Node cannot import .tsx, so `collection-card.test.mjs` cuts that block out, transpiles it with
   `typescript` and runs it. Cheap to undo: moving the function to its own `.ts` file is a later task.
+- WR-142, the home screen's defaults: the occasion asked for until one is tapped is `defaultOccasion(today)` —
+  OFFICE Monday–Friday, WEEKEND Saturday–Sunday (`client/src/home.ts`); a display default, not a wardrobe rule (the
+  server still judges the outfit). The weather starts at `DEFAULT_PRESET` without rain; tapping a preset sets its
+  temperature and its snow, keeps rain; «дождь» and «снег» toggle on their own. Not taken: remembering the last
+  choice (needs storage) or asking EVENING/SPORT by the hour (a guess). Cheap to undo: one function, one state line.
 - WR-141, `perWearText` when the price is unknown **and** the item was never worn: «цена не указана» wins over
   «ещё не носили» — the missing price is the thing Aika can fix. Cheap to undo: swap two lines in
   `client/src/wearText.ts`.

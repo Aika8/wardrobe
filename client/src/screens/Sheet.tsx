@@ -7,7 +7,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FitNote } from '../avatar/FitNote.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
 import { type Item, parseItems } from '../items.ts';
+import { monthGrid } from '../dates.ts';
 import { BottomNav } from '../ui/BottomNav.tsx';
+import { CalendarMonth } from '../ui/CalendarMonth.tsx';
 import { Button } from '../ui/Button.tsx';
 import { CategoryTabs } from '../ui/CategoryTabs.tsx';
 import { Chip } from '../ui/Chip.tsx';
@@ -91,6 +93,17 @@ const HELPER = 150;
 const CANVAS = 340;
 const CANVAS_HEIGHT = 182;
 const CANVAS_EMPTY_HEIGHT = 96;
+
+/** December 2026 for CalendarMonth: three invented outfits, one of them on a day of the next month (not shown). */
+const CALENDAR_WEEKS = monthGrid(2026, 12);
+const CALENDAR_THUMBS = {
+  '2026-12-01': { name: 'Свитер', type: 'TOP', cut: 'KNIT', colour: 'GREEN' },
+  '2026-12-04': { name: 'Платье', type: 'DRESS', colour: 'PURPLE', pattern: 'STRIPED' },
+  '2026-12-09': { name: 'Пальто', type: 'OUTERWEAR', colour: 'BEIGE' },
+  '2027-01-02': { name: 'Шарф', type: 'ACCESSORY', colour: 'RED' },
+};
+/** The mockup's calendar is a full phone width less the gutters. */
+const CALENDAR = 358;
 
 /** An entry's name as a testID part; scripts/look.mjs shoots each entry by it ('PaperCard + Tape' → 'papercard-tape'). */
 export function entrySlug(name: string): string {
@@ -285,6 +298,14 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
     render: () => (
       <View style={styles.raised}>
         <BottomNav active="wardrobe" onPlace={nothing} />
+      </View>
+    ),
+  },
+  {
+    name: 'CalendarMonth',
+    render: () => (
+      <View style={{ width: CALENDAR }}>
+        <CalendarMonth weeks={CALENDAR_WEEKS} thumbs={CALENDAR_THUMBS} today="2026-12-11" onDay={nothing} />
       </View>
     ),
   },

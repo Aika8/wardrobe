@@ -7,12 +7,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FitNote } from '../avatar/FitNote.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
 import { type Item, parseItems } from '../items.ts';
+import { collectionCard } from '../collections.ts';
 import { monthGrid } from '../dates.ts';
 import { BottomNav } from '../ui/BottomNav.tsx';
 import { CalendarMonth } from '../ui/CalendarMonth.tsx';
 import { Button } from '../ui/Button.tsx';
 import { CategoryTabs } from '../ui/CategoryTabs.tsx';
 import { Chip } from '../ui/Chip.tsx';
+import { CollectionCard } from '../ui/CollectionCard.tsx';
 import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
 import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
 import { HelperTile } from '../ui/HelperTile.tsx';
@@ -78,6 +80,27 @@ const STRIP: Item[] = parseItems([
   { id: 'jumper', name: 'Джемпер', type: 'TOP', cut: 'KNIT', colour: 'GREEN', pattern: 'STRIPED', fabric: 'KNIT',
     seasons: ['WINTER'], formality: 'CASUAL', status: 'CLEAN', wearable: true },
 ]);
+/** An invented item of a sample collection (only what a thumb draws matters). */
+const collItem = (id: string, type: string, colour: string, cut = 'UNKNOWN'): Item => ({
+  id, name: id, type, colour, cut, pattern: 'PLAIN', fabric: 'COTTON', seasons: ['SUMMER'], formality: 'CASUAL',
+  status: 'CLEAN', next: [], wearable: true,
+});
+
+/** The wardrobe mockup's three collections (invented items), as `collectionCard` lays them out: «+14», «+20», «+5». */
+const COLLECTIONS = [
+  { id: 'office', name: 'Офис', count: 17, preview: [
+    collItem('Рубашка', 'TOP', 'WHITE', 'SHIRT'), collItem('Брюки', 'BOTTOM', 'NAVY'),
+    collItem('Пальто', 'OUTERWEAR', 'BEIGE'), collItem('Ботинки', 'SHOES', 'BROWN'),
+  ] },
+  { id: 'weekend', name: 'Выходные', count: 23, preview: [
+    collItem('Свитер', 'TOP', 'GREEN', 'KNIT'), collItem('Джинсы', 'BOTTOM', 'BLUE'),
+    collItem('Кеды', 'SHOES', 'WHITE'), collItem('Футболка', 'TOP', 'GREY', 'TEE'),
+  ] },
+  { id: 'summer', name: 'Лето', count: 8, preview: [
+    collItem('Платье', 'DRESS', 'PURPLE'), collItem('Сумка', 'ACCESSORY', 'YELLOW'),
+    collItem('Юбка', 'BOTTOM', 'RED'), collItem('Сандалии', 'SHOES', 'BEIGE'),
+  ] },
+].map(collectionCard);
 
 /** Sizes of the sample drawings in points (drawing sizes, not tokens: DESIGN.md). */
 const DRAWING = 56;
@@ -87,6 +110,8 @@ const TILE = 96;
 /** A NewCard beside the collection cards: the mockup's `.newc` is 190 px high in a two-column grid. */
 const NEW_CARD = 150;
 const NEW_CARD_HEIGHT = 190;
+/** Width of a sample CollectionCard: one of the two columns of the mockup's `.coll` grid. */
+const COLLECTION = 150;
 /** Width of a sample HelperTile: one of the two columns of the mockup's home tiles. */
 const HELPER = 150;
 /** The home mockup's OutfitCanvas: 340 × 182 px; the empty one is lower. */
@@ -242,6 +267,16 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
   {
     name: 'CategoryTabs',
     render: () => <CategoryTabs tabs={BUILDER_TABS} selected="top" onSelect={nothing} />,
+  },
+  {
+    name: 'CollectionCard',
+    render: () => (
+      <View style={styles.row}>
+        {COLLECTIONS.map((c) => (
+          <View key={c.id} style={{ width: COLLECTION }}><CollectionCard card={c} onPress={nothing} /></View>
+        ))}
+      </View>
+    ),
   },
   {
     name: 'NewCard',

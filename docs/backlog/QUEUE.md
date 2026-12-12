@@ -6167,3 +6167,16 @@ Read `ItemCollection.checkedName` and its javadoc, and `ItemCollectionEdgeNameTe
 halves match), with a message such as "a collection name has no unpaired surrogate"; mention it in the javadoc's
 list of refusals. Write `ItemCollectionSurrogateNameTest` with the four refused names and two accepted ones from
 `expect`. Do not change trimming, `nameKey` or any other class.
+
+### AUTO-20261212-2 — Resolve unknown routes in App's go/reset, so the history never holds an unregistered route
+- status: todo
+- size: S
+- paths: `client/App.tsx`, `client/src/nav.ts`, `client/test/nav.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; a new nav test shows that a move to an unregistered name ends at the fallback route, with a history of one entry for it, not two
+- source: issue#269#1
+- added: 2026-12-12
+
+Why: `client/App.tsx:40` — `go(r)` pushes `r` as it is. On the home screen (WR-142), the «Собрать образ» and «Сборы в поездку» tiles go to `builder` / `trip`, which are not registered yet. The app renders the default screen under the name `builder` and writes `#/builder`. The hashchange then resolves that to `home` and resets the whole history, so the screen mounts twice (two fetches) and «назад» loses its place. BottomNav avoids this by calling `known()` first; `go`/`reset` do not. Found by WR-142, reviewer (dim=deep), 2026-12-12.
+
+Run the route through `known()` (`resolveRoute` with `DEFAULT_ROUTE`) inside `go` and `reset` in `App.tsx`, or add a pure helper to `nav.ts` that does it and test it in `nav.test.mjs`. A move to an unknown name should then act like a move to the default route.

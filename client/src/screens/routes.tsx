@@ -8,6 +8,7 @@ import { Home } from './Home.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
 import { Sheet } from './Sheet.tsx';
+import { ShouldBuy } from './ShouldBuy.tsx';
 import { Wardrobe } from './Wardrobe.tsx';
 
 export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
@@ -19,6 +20,7 @@ export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   builder: Builder,
   wardrobe: Wardrobe,
   calendar: Calendar,
+  buy: ShouldBuy,
 };
 
 /** Shown at start and for any unknown route: the home screen (WR-142). */

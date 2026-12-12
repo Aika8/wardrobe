@@ -13,8 +13,25 @@ import { garmentKind } from './garments.ts';
 import { PaperCard } from './PaperCard.tsx';
 import { tokens } from './tokens.ts';
 
-/** The collage has 4 cells, two to a row. */
-const CELLS = 4;
+/** What one collage cell holds: an item's drawing, the «+N», or nothing. */
+export type CollageCell = { item: Item } | { more: string } | null;
+
+// collage-cells:start — a pure function with no imports, so test/collection-card.test.mjs transpiles and runs it.
+/**
+ * The collage's cell plan, always 4 cells, two to a row: the thumbs fill the cells in order; the fourth cell holds
+ * «+N» when `more` is set and no thumb took it; the remaining cells stay empty. Nothing is counted here.
+ */
+export function collageCells(card: { thumbs: readonly Item[]; more: string | null }): CollageCell[] {
+  const cells: CollageCell[] = [];
+  for (let i = 0; i < 4; i++) {
+    const item = card.thumbs[i];
+    if (item) cells.push({ item });
+    else if (i === 3 && card.more !== null) cells.push({ more: card.more });
+    else cells.push(null);
+  }
+  return cells;
+}
+// collage-cells:end
 /** Share of a cell the drawing takes, as in the mockup (`.coll .g svg { width: 70% }`). */
 const DRAWING_SHARE = 0.7;
 
@@ -43,11 +60,10 @@ export function CollectionCard({ card, onPress }: { card: CollectionCardView; on
     const next = Math.floor((e.nativeEvent.layout.width - tokens.space.xs) / 2);
     if (next !== side) setSide(next);
   };
-  const cells = Array.from({ length: CELLS }, (_, i) => {
-    const thumb = card.thumbs[i];
-    if (thumb) return <Cell key={thumb.id} item={thumb} side={side} />;
-    if (i === CELLS - 1 && card.more !== null) return <Cell key="more" more={card.more} side={side} />;
-    return <Cell key={`empty-${i}`} side={side} />;
+  const cells = collageCells(card).map((cell, i) => {
+    if (cell === null) return <Cell key={`empty-${i}`} side={side} />;
+    if ('item' in cell) return <Cell key={cell.item.id} item={cell.item} side={side} />;
+    return <Cell key="more" more={cell.more} side={side} />;
   });
   const inside = (
     <PaperCard style={styles.card}>

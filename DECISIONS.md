@@ -1049,3 +1049,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-146, the chips start with a capital letter as in the mockup («Низ», «Джинса»), from the lower-case labels of
   `labels.ts`; a partner line's bold title is the partner's name (the mockup), its text the `whyText` of the chosen
   verdict line. The mockup's small drawing in each partner line is left out: `WhyItFits` has no place for it.
+- AUTO-20261212-5, the item card's ✓ partner: the card walks `matches.goes` in order and checks at most the first five
+  partners one by one with `checkOutfit([item.id, partner.id])`; the first whose verdict has no problem with code
+  `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` gives the ✓ line (its COLOUR line, as before); none → no ✓ line.
+  `/matches` stays pair-only and «все N» still counts its `goes`. Not taken: filtering `/matches` on the server
+  (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
+  `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
+  Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).

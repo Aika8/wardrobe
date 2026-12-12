@@ -6214,3 +6214,106 @@ Why: `client/src/details.ts` — WR-146 reworked `ItemDetails` to the mockup's c
 
 Either delete `details.ts` and its test (if no screen needs colour and pattern rows), or show its rows in a
 collapsed «Подробнее» on the card. Decide by the easiest to undo and write it in DECISIONS.md.
+
+### AUTO-20261212-5 — The item card's ✓ partner is one the server lets you wear with the item
+- status: todo
+- size: S
+- paths: `client/src/api/itemCard.ts`, `client/test/item-card-wearable-partner.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/item-card-wearable-partner.test.mjs test/item-card.test.mjs && npx tsc --noEmit`
+- expect: green; when the first partners of `goes` get a `POST /outfits/check` verdict with a `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` problem, the ✓ line names the first later partner whose verdict has neither; when none of the first five has such a clean verdict there is no ✓ line (the ✗ line is unchanged); `goesCount` is still `matches.goes.length`; the new test fails before the change; `item-card.test.mjs` stays green unchanged
+- source: docs/backlog/proposals/2026-12-12-analyst.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/api/itemCard.ts:102,105` takes `matches.goes[0]` as the ✓ line of «С чем носить». `GET /items/{id}/matches` is the pair rules only (`app/src/main/java/wardrobe/app/web/MatchesController.java:49-55`, pinned by `MatchesApiTest.verdictsAndReasonsAreTheDomainsOwn`), while `domain/src/main/java/wardrobe/domain/outfit/OutfitCheck.java:49,59` forbids two tops and a dress with a top or a bottom. Run against the sample wardrobe (`SPRING_PROFILES_ACTIVE=sample`): for all 16 tops the first `goes` partner is another TOP (e.g. `office-white-cotton-shirt`: 6 of its 27 `goes` are tops), and in the default seed `green-dress` «goes» with `white-shirt`. The card (WR-146) therefore says ✓ «wear this shirt with that shirt».
+
+Decision (without Aika): the card walks `matches.goes` in order and checks at most the first five partners one by one with
+`checkOutfit([item.id, partner.id])` (it already calls it for the ✓ line); the first whose verdict has no problem with
+code `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` gives the ✓ line (its COLOUR line, as now); none → no ✓ line. `/matches`
+itself stays pair-only, and «все N» still counts its `goes`. Not taken: filtering `/matches` on the server (breaks an
+existing pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots itself from
+`type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (answers 409 for an item that is not clean, and
+the card is opened for items in the wash). Undo: take `matches.goes[0]` again. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `client/src/api/itemCard.ts` (`partnerLine`, `loadCardExtras`), `client/src/api/outfits.ts` (`OutfitVerdict`,
+`OutfitProblem`) and `client/test/item-card.test.mjs` (its `fakeFetch` and `why` helpers; copy what you need into the
+new file — do not import from or edit the existing test). Read the problem codes from the verdict; never compare
+`type`s on the client. Keep the ✗ line and the call order otherwise as they are: the existing test expects the checks
+`[j,t]` and `[j,w]` when the first partner is fine.
+
+### AUTO-20261212-6 — The item card keeps «since» when one partner check fails
+- status: todo
+- size: S
+- paths: `client/src/api/itemCard.ts`, `client/test/item-card-partial.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/item-card-partial.test.mjs test/item-card.test.mjs && npx tsc --noEmit`
+- expect: green; with history and matches answered and `POST /outfits/check` answering 500 (or 404) for one partner, `loadCardExtras` resolves with `since` from the history, the right `goesCount` and only the other partner's line; with every check failing it resolves with `lines: []`; a failing history or matches call still rejects with `ApiError` (the existing test stays green); the new test fails before the change
+- source: docs/backlog/proposals/2026-12-12-analyst.md#2
+- added: 2026-12-12
+
+Why: `client/src/api/itemCard.ts:101-110` awaits the pair checks with `Promise.all`, and `client/src/screens/ItemDetails.tsx:47-49` turns any rejection into no extras at all. One partner archived between `GET /matches` and `POST /outfits/check` (or one dropped request) therefore hides «с 1 декабря», «все N» and both partner lines, though the history answered fine.
+
+Decision (without Aika): a pair check that fails gives no line for that partner and nothing else changes; history and
+matches stay required. Not taken: retrying the check (more calls, same outcome when the partner is gone), showing an
+error line in «С чем носить» (a new look). Undo: `Promise.all` without the per-check catch. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Catch per partner check (e.g. a small `try/catch` in `partnerLine` returning `null`), not around the whole function.
+If the task «The item card's ✓ partner is one the server lets you wear with the item» has landed, a failed check of a
+✓ candidate counts as "not this one" and the walk goes on. New test file only.
+
+### AUTO-20261212-7 — The avatar's default outfit prefers what the server calls wearable
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/avatar-wearable-pick.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar-wearable-pick.test.mjs test/avatar.test.mjs && npx tsc --noEmit`
+- expect: green; with no route param, a TOP with `status: 'CLEAN', wearable: false` is passed over for a later TOP with `wearable: true`; a TOP with `status: 'IN_WASH', wearable: true` is picked first; items without `wearable` (an older server, as in `avatar.test.mjs`) are picked as today; the new test fails before the change
+- source: docs/backlog/proposals/2026-12-12-analyst.md#3
+- added: 2026-12-12
+
+Why: `client/src/avatar/outfit.ts:44-45` picks «clean ones first» by `i.status === 'CLEAN'`, the only place left in `client/src` that decides wearability from the status (`grep -rn "=== 'CLEAN'" client/src`). Since WR-110/WR-139 the server sends `wearable` (`Item.availableForOutfit()`), and `client/src/items.ts` says nothing is to be decided from `status` when the server has said it (one rule in one place, CLAUDE.md).
+
+Decision (without Aika): prefer `wearable === true`; only when the server did not send `wearable` (`null` or absent)
+fall back to `status === 'CLEAN'`, so old servers and the existing test behave as before. Not taken: `wearable` only
+(breaks the existing test, whose items carry no `wearable`), leaving it. Undo: one line in `outfitRequest`. Add this
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Change only the default pick in `outfitRequest`; named ids keep their order. Do not edit `avatar.test.mjs`.
+
+### AUTO-20261212-8 — The outfit of the day also says why it suits the occasion and the weather (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/home.ts`, `client/src/screens/Home.tsx`, `client/test/home-checks.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/home-checks.test.mjs test/home.test.mjs && npm test`
+- expect: green; `todayChecks(checks)` keeps the lines whose `check` is OCCASION, SEASON, OUTERWEAR, FABRIC or SHOES, in the server's order, and drops the rest (PREFILTER, ACCENTS, COMPLETE, ACCESSORIES, REPEAT, PAIRS); the home card's `WhyItFits` shows the `why` lines and then these, each worded by `checkText` of `client/src/checks.ts`; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-analyst.md#4
+- added: 2026-12-12
+
+Why: `client/src/screens/Home.tsx:90-95` words only `suggestion.why` (the pair rules: formality, colour, pattern, season, clean). The outfit was picked by `GET /outfits/today` for the chosen occasion and weather (`client/src/api/outfits.ts:219`), and its `checks` (`Suggestion.checks`, `client/src/api/outfits.ts:27`) say why it suits them — but the card never shows them, so «Образ на сегодня» for «офис, 0°, снег» never says the coat or the shoes were chosen for the weather. Intent 01: every suggested outfit says why it fits.
+
+Decision (without Aika): show the five checks about today's question after the rule lines; not taken: every check
+(PAIRS repeats the `why` lines, PREFILTER and COMPLETE say nothing about this outfit to a person), a separate block
+(a new look). Undo: drop `todayChecks` from the card. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+`todayChecks` is pure (in `home.ts`); the screen maps each kept line through `checkText(line, itemsById)` to a
+`RuleLine` `{ rule: title, fits: line.goes, reason: text }`. No new component, no DESIGN.md change; new test file only.
+
+### AUTO-20261212-9 — Home says the weather is a guess until it is chosen (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/home.ts`, `client/src/screens/Home.tsx`, `client/test/home-weather-hint.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/home-weather-hint.test.mjs test/home.test.mjs && npm test`
+- expect: green; `weatherHint(false)` is «погода примерная — нажми, чтобы указать» and `weatherHint(true)` is `null`; the home screen shows the hint under `WeatherStrip` until the person taps any weather chip (a preset, «дождь» or «снег»), then never again on that screen; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-analyst.md#5
+- added: 2026-12-12
+
+Why: `client/src/screens/Home.tsx:53` starts from `DEFAULT_PRESET` (8°, no rain; `DECISIONS.md`, WR-128) and the strip prints «Сб, 12 декабря · Алматы · 8° без осадков» as if it were today's weather, and the outfit of the day is chosen for it. There is no weather source in version 1 (intent 01, out of scope), so the number is a default, not a fact; intent 01, invariant 5: what nobody gave is not presented as known.
+
+Decision (without Aika): keep the default (the server needs a temperature to suggest) and say under the strip that it
+is approximate until chosen; not taken: no outfit until the weather is chosen (an empty home every morning), a word
+inside `WeatherStrip` (a DESIGN.md component's look is Aika's), remembering the choice (needs storage). Undo: remove
+the hint line. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+The hint is a small `Text` in `xs` `ink-soft` (tokens only) below the strip; a `weatherChosen` state in the screen
+becomes true on any weather chip's press (not on an occasion chip). Pure `weatherHint` in `home.ts`; new test file only.

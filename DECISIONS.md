@@ -1071,3 +1071,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   («Обувь: нужно 2, нашлось 1»), not `WhyItFits`: its lines need a rule name and a reason, not a plain line. Not taken:
   a free number field (the task asks for chips only), the server's English `message` on screen (not Russian).
   Undo: change the table or the two constants.
+- WR-147, the periods end today by the device clock (as the calendar) and include it: «30 дней» is today and the 29
+  days before it, «90 дней» today and the 89 before; «всё время» sends no `from`. Alternative not taken: today and 30
+  whole days before it (31 days). Cheap to undo: `periodRange` in `client/src/wearScreen.ts`.
+- WR-147, the period chip is the screen's own state, not a route parameter: changing it does not add a step to «‹».
+  The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
+  «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
+  catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.

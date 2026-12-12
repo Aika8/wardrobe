@@ -6430,3 +6430,16 @@ Make the calendar's accepted month range one the grid can draw: e.g. `parseYearM
 it) refuses a month whose `monthGrid` would leave years 1–9999, so the screen falls back to this month as for any bad
 param, and hide or disable «‹»/«›» when `shiftMonth` would leave that range. Keep `dates.ts` as is unless the grid
 itself is the better place; one rule in one place.
+
+### AUTO-20261212-15 — Keep one device-today helper for the client screens
+- status: todo
+- size: S
+- paths: `client/src/screens/Calendar.tsx`, `client/src/screens/WearStats.tsx`, `client/src/screen-today.ts`, `client/test/screen-today.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; `grep -rn "function deviceToday" client/src` prints one line, and both screens import it
+- source: issue#280#1
+- added: 2026-12-12
+
+Why: `client/src/screens/WearStats.tsx:54` repeats the private `deviceToday()` of `client/src/screens/Calendar.tsx:45`. If one copy changes (for example how today is read from the device clock) the calendar and the wear screen could use different "today" values. Found by WR-147, reviewer, 2026-12-12
+
+Move the three-line `deviceToday()` (today from the device clock as an ISO day, via `isoDate` of `dates.ts`) into one small client module and import it from both screens. No behaviour change.

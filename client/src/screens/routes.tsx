@@ -3,17 +3,21 @@ import type React from 'react';
 import { type Route, type ScreenProps } from '../nav.ts';
 import { Avatar } from './Avatar.tsx';
 import { Builder } from './Builder.tsx';
+import { Home } from './Home.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
 import { Sheet } from './Sheet.tsx';
+import { Wardrobe } from './Wardrobe.tsx';
 
 export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
+  home: Home,
   list: ItemList,
   item: ItemScreen,
   sheet: Sheet,
   me: Avatar,
   builder: Builder,
+  wardrobe: Wardrobe,
 };
 
-/** Shown at start and for any unknown route. The home task changes it. */
-export const DEFAULT_ROUTE: Route = { name: 'list' };
+/** Shown at start and for any unknown route: the home screen (WR-142). */
+export const DEFAULT_ROUTE: Route = { name: 'home' };

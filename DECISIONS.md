@@ -993,6 +993,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `src/ui/collectionCard.ts` as the reviewer suggested: a new file is outside the task's `paths`, and the merge gate
   refuses it. Node cannot import .tsx, so `collection-card.test.mjs` cuts that block out, transpiles it with
   `typescript` and runs it. Cheap to undo: moving the function to its own `.ts` file is a later task.
+- WR-142, the home screen's defaults: the occasion asked for until one is tapped is `defaultOccasion(today)` —
+  OFFICE Monday–Friday, WEEKEND Saturday–Sunday (`client/src/home.ts`); a display default, not a wardrobe rule (the
+  server still judges the outfit). The weather starts at `DEFAULT_PRESET` without rain; tapping a preset sets its
+  temperature and its snow, keeps rain; «дождь» and «снег» toggle on their own. Not taken: remembering the last
+  choice (needs storage) or asking EVENING/SPORT by the hour (a guess). Cheap to undo: one function, one state line.
 - WR-141, `perWearText` when the price is unknown **and** the item was never worn: «цена не указана» wins over
   «ещё не носили» — the missing price is the thing Aika can fix. Cheap to undo: swap two lines in
   `client/src/wearText.ts`.
@@ -1019,3 +1024,28 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   route at 390 × 844, scale 2, shot by Playwright after «Строгость» appeared. The «‹ Назад» quiet `Button` stays as
   WR-126 decided; `ScreenTitle` at its own size wraps «Новый образ» onto two lines in the header row (the mockup
   draws it smaller) — Aika's look to judge.
+- WR-143, the status dot of a chip: `Chip` takes only a label and a count, so each status chip of «Где вещи сейчас»
+  is a `StatusDot` (no word) followed by the `Chip`, side by side in one row; the mockup draws the dot inside the
+  pill. Not taken: a dot inside `Chip` (another look of a DESIGN.md component — Aika's; proposed in
+  `docs/backlog/tech-debt/2026-12-12-WR-143-1.md`), chips without the dot (the task asks for the status colour).
+  Undo: drop the `StatusDot` beside the chip in `client/src/screens/Wardrobe.tsx`.
+- WR-143, the «Все» chip is drawn selected, as in the mockup: the wardrobe screen has no filter of its own, and «Все»
+  opens the whole list. The mockup's «изменить» link beside «Подборки» is left out: no screen edits collections yet.
+- WR-143, the collections grid measures its width (`onLayout`) and gives each cell half of it less the gap, in
+  points: with a `48%` width the 2×2 collage of `CollectionCard` (which measures its own grid) wrapped into one column
+  on the web. `statusChips` takes the keys, order and words from `filterChips([])` of `filter.ts`, so they stay in
+  one place.
+- WR-146, «в стирке с 1 декабря»: `StatusBadge` takes only a status and shows its word, and this task may not change
+  it; the card shows the badge and «с 1 декабря» (`sinceText`) beside it in `xs` bold `ink-soft`, and the pair's
+  accessibility label is the whole `badgeText`. Not taken: a second badge drawn in the screen (a new look of a
+  DESIGN.md component). A tech-debt note proposes a `label` on `StatusBadge`.
+- WR-146, the card loads its extras (history, matches, the pair checks) in `ItemDetails` itself, keyed by the item's id
+  and status, because the route screen `ItemScreen.tsx` is outside the task's paths; a move still goes through
+  `ItemScreen` (`changeStatus`, then the moved item comes back and the extras reload). If they fail, the card shows no
+  «since» and no «С чем носить» rather than a guess. `getItem` is added to `api/items.ts` (WR-125's shape) but the
+  route screen still finds the item in `GET /items`.
+- WR-146, «все N» calls an optional `onOpenBuilder` of `ItemDetails`; `ItemScreen` does not pass it yet (outside the
+  paths, and no `builder` route exists), so the link does nothing for now — a tech-debt note records it.
+- WR-146, the chips start with a capital letter as in the mockup («Низ», «Джинса»), from the lower-case labels of
+  `labels.ts`; a partner line's bold title is the partner's name (the mockup), its text the `whyText` of the chosen
+  verdict line. The mockup's small drawing in each partner line is left out: `WhyItFits` has no place for it.

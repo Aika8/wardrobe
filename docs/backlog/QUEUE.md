@@ -6214,3 +6214,219 @@ Why: `client/src/details.ts` — WR-146 reworked `ItemDetails` to the mockup's c
 
 Either delete `details.ts` and its test (if no screen needs colour and pattern rows), or show its rows in a
 collapsed «Подробнее» on the card. Decide by the easiest to undo and write it in DECISIONS.md.
+
+### AUTO-20261212-5 — The item card's ✓ partner is one the server lets you wear with the item
+- status: todo
+- size: S
+- paths: `client/src/api/itemCard.ts`, `client/test/item-card-wearable-partner.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/item-card-wearable-partner.test.mjs test/item-card.test.mjs && npx tsc --noEmit`
+- expect: green; when the first partners of `goes` get a `POST /outfits/check` verdict with a `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` problem, the ✓ line names the first later partner whose verdict has neither; when none of the first five has such a clean verdict there is no ✓ line (the ✗ line is unchanged); `goesCount` is still `matches.goes.length`; the new test fails before the change; `item-card.test.mjs` stays green unchanged
+- source: docs/backlog/proposals/2026-12-12-analyst.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/api/itemCard.ts:102,105` takes `matches.goes[0]` as the ✓ line of «С чем носить». `GET /items/{id}/matches` is the pair rules only (`app/src/main/java/wardrobe/app/web/MatchesController.java:49-55`, pinned by `MatchesApiTest.verdictsAndReasonsAreTheDomainsOwn`), while `domain/src/main/java/wardrobe/domain/outfit/OutfitCheck.java:49,59` forbids two tops and a dress with a top or a bottom. Run against the sample wardrobe (`SPRING_PROFILES_ACTIVE=sample`): for all 16 tops the first `goes` partner is another TOP (e.g. `office-white-cotton-shirt`: 6 of its 27 `goes` are tops), and in the default seed `green-dress` «goes» with `white-shirt`. The card (WR-146) therefore says ✓ «wear this shirt with that shirt».
+
+Decision (without Aika): the card walks `matches.goes` in order and checks at most the first five partners one by one with
+`checkOutfit([item.id, partner.id])` (it already calls it for the ✓ line); the first whose verdict has no problem with
+code `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` gives the ✓ line (its COLOUR line, as now); none → no ✓ line. `/matches`
+itself stays pair-only, and «все N» still counts its `goes`. Not taken: filtering `/matches` on the server (breaks an
+existing pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots itself from
+`type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (answers 409 for an item that is not clean, and
+the card is opened for items in the wash). Undo: take `matches.goes[0]` again. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `client/src/api/itemCard.ts` (`partnerLine`, `loadCardExtras`), `client/src/api/outfits.ts` (`OutfitVerdict`,
+`OutfitProblem`) and `client/test/item-card.test.mjs` (its `fakeFetch` and `why` helpers; copy what you need into the
+new file — do not import from or edit the existing test). Read the problem codes from the verdict; never compare
+`type`s on the client. Keep the ✗ line and the call order otherwise as they are: the existing test expects the checks
+`[j,t]` and `[j,w]` when the first partner is fine.
+
+### AUTO-20261212-6 — The item card keeps «since» when one partner check fails
+- status: todo
+- size: S
+- paths: `client/src/api/itemCard.ts`, `client/test/item-card-partial.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/item-card-partial.test.mjs test/item-card.test.mjs && npx tsc --noEmit`
+- expect: green; with history and matches answered and `POST /outfits/check` answering 500 (or 404) for one partner, `loadCardExtras` resolves with `since` from the history, the right `goesCount` and only the other partner's line; with every check failing it resolves with `lines: []`; a failing history or matches call still rejects with `ApiError` (the existing test stays green); the new test fails before the change
+- source: docs/backlog/proposals/2026-12-12-analyst.md#2
+- added: 2026-12-12
+
+Why: `client/src/api/itemCard.ts:101-110` awaits the pair checks with `Promise.all`, and `client/src/screens/ItemDetails.tsx:47-49` turns any rejection into no extras at all. One partner archived between `GET /matches` and `POST /outfits/check` (or one dropped request) therefore hides «с 1 декабря», «все N» and both partner lines, though the history answered fine.
+
+Decision (without Aika): a pair check that fails gives no line for that partner and nothing else changes; history and
+matches stay required. Not taken: retrying the check (more calls, same outcome when the partner is gone), showing an
+error line in «С чем носить» (a new look). Undo: `Promise.all` without the per-check catch. Add this bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Catch per partner check (e.g. a small `try/catch` in `partnerLine` returning `null`), not around the whole function.
+If the task «The item card's ✓ partner is one the server lets you wear with the item» has landed, a failed check of a
+✓ candidate counts as "not this one" and the walk goes on. New test file only.
+
+### AUTO-20261212-7 — The avatar's default outfit prefers what the server calls wearable
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/avatar-wearable-pick.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar-wearable-pick.test.mjs test/avatar.test.mjs && npx tsc --noEmit`
+- expect: green; with no route param, a TOP with `status: 'CLEAN', wearable: false` is passed over for a later TOP with `wearable: true`; a TOP with `status: 'IN_WASH', wearable: true` is picked first; items without `wearable` (an older server, as in `avatar.test.mjs`) are picked as today; the new test fails before the change
+- source: docs/backlog/proposals/2026-12-12-analyst.md#3
+- added: 2026-12-12
+
+Why: `client/src/avatar/outfit.ts:44-45` picks «clean ones first» by `i.status === 'CLEAN'`, the only place left in `client/src` that decides wearability from the status (`grep -rn "=== 'CLEAN'" client/src`). Since WR-110/WR-139 the server sends `wearable` (`Item.availableForOutfit()`), and `client/src/items.ts` says nothing is to be decided from `status` when the server has said it (one rule in one place, CLAUDE.md).
+
+Decision (without Aika): prefer `wearable === true`; only when the server did not send `wearable` (`null` or absent)
+fall back to `status === 'CLEAN'`, so old servers and the existing test behave as before. Not taken: `wearable` only
+(breaks the existing test, whose items carry no `wearable`), leaving it. Undo: one line in `outfitRequest`. Add this
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Change only the default pick in `outfitRequest`; named ids keep their order. Do not edit `avatar.test.mjs`.
+
+### AUTO-20261212-8 — The outfit of the day also says why it suits the occasion and the weather (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/home.ts`, `client/src/screens/Home.tsx`, `client/test/home-checks.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/home-checks.test.mjs test/home.test.mjs && npm test`
+- expect: green; `todayChecks(checks)` keeps the lines whose `check` is OCCASION, SEASON, OUTERWEAR, FABRIC or SHOES, in the server's order, and drops the rest (PREFILTER, ACCENTS, COMPLETE, ACCESSORIES, REPEAT, PAIRS); the home card's `WhyItFits` shows the `why` lines and then these, each worded by `checkText` of `client/src/checks.ts`; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-analyst.md#4
+- added: 2026-12-12
+
+Why: `client/src/screens/Home.tsx:90-95` words only `suggestion.why` (the pair rules: formality, colour, pattern, season, clean). The outfit was picked by `GET /outfits/today` for the chosen occasion and weather (`client/src/api/outfits.ts:219`), and its `checks` (`Suggestion.checks`, `client/src/api/outfits.ts:27`) say why it suits them — but the card never shows them, so «Образ на сегодня» for «офис, 0°, снег» never says the coat or the shoes were chosen for the weather. Intent 01: every suggested outfit says why it fits.
+
+Decision (without Aika): show the five checks about today's question after the rule lines; not taken: every check
+(PAIRS repeats the `why` lines, PREFILTER and COMPLETE say nothing about this outfit to a person), a separate block
+(a new look). Undo: drop `todayChecks` from the card. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+`todayChecks` is pure (in `home.ts`); the screen maps each kept line through `checkText(line, itemsById)` to a
+`RuleLine` `{ rule: title, fits: line.goes, reason: text }`. No new component, no DESIGN.md change; new test file only.
+
+### AUTO-20261212-9 — Home says the weather is a guess until it is chosen (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/home.ts`, `client/src/screens/Home.tsx`, `client/test/home-weather-hint.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/home-weather-hint.test.mjs test/home.test.mjs && npm test`
+- expect: green; `weatherHint(false)` is «погода примерная — нажми, чтобы указать» and `weatherHint(true)` is `null`; the home screen shows the hint under `WeatherStrip` until the person taps any weather chip (a preset, «дождь» or «снег»), then never again on that screen; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-analyst.md#5
+- added: 2026-12-12
+
+Why: `client/src/screens/Home.tsx:53` starts from `DEFAULT_PRESET` (8°, no rain; `DECISIONS.md`, WR-128) and the strip prints «Сб, 12 декабря · Алматы · 8° без осадков» as if it were today's weather, and the outfit of the day is chosen for it. There is no weather source in version 1 (intent 01, out of scope), so the number is a default, not a fact; intent 01, invariant 5: what nobody gave is not presented as known.
+
+Decision (without Aika): keep the default (the server needs a temperature to suggest) and say under the strip that it
+is approximate until chosen; not taken: no outfit until the weather is chosen (an empty home every morning), a word
+inside `WeatherStrip` (a DESIGN.md component's look is Aika's), remembering the choice (needs storage). Undo: remove
+the hint line. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+The hint is a small `Text` in `xs` `ink-soft` (tokens only) below the strip; a `weatherChosen` state in the screen
+becomes true on any weather chip's press (not on an occasion chip). Pure `weatherHint` in `home.ts`; new test file only.
+
+### AUTO-20261212-10 — Key WhyItFits lines by position, not by rule title
+- status: todo
+- size: S
+- paths: `client/src/ui/WhyItFits.tsx`, `client/src/screens/Builder.tsx`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; `WhyItFits` renders two lines with the same title without a duplicate React key; the builder shows its reasons in one `WhyItFits`
+- source: docs/backlog/tech-debt/2026-12-12-WR-144-1.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/ui/WhyItFits.tsx:15` — `key={line.rule}`: two lines with one title (a `why` «Сезон» and a check «Сезон» of `POST /outfits/fit`) give React a duplicate key, which can drop or repeat a line on update; WR-144 worked around it with two lists (DECISIONS.md); found by WR-144, executor, 2026-12-12
+
+Use the line's index (or `rule` + index) as the key in `WhyItFits`. Then the builder can pass `[...why, ...failed]`
+to one `WhyItFits` and the WR-144 bullet about two lists in `DECISIONS.md` can be marked undone.
+
+### AUTO-20261212-11 — A T-shirt's short sleeve is not "рукав короче"
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Cut.java`, `domain/src/main/java/wardrobe/domain/avatar/Fit.java`, `domain/src/test/java/wardrobe/domain/avatar/FitShortSleeveTest.java`, `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarTeeSleeveApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' --tests 'wardrobe.domain.CutTest' && ./gradlew :app:test --tests 'wardrobe.app.AvatarTeeSleeveApiTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; on an arm of 580: `Fit.check(body, TOP, size.withSleeve(200), true)` gives no sleeve note, `withSleeve(611)` with `true` still gives SLEEVE_LONG; the same 200 sleeve with `false` (and the existing 3-argument `check`) still gives SLEEVE_SHORT; `Cut.TEE.shortSleeved()` true, `SHIRT`, `KNIT`, `UNKNOWN` false; over HTTP with the sample wardrobe `weekend-white-cotton-tee` with `{"sleeve":200}` answers `fit: []` and `office-white-cotton-shirt` with `{"sleeve":200}` answers `SLEEVE_SHORT`; `FitTest`, `AvatarApiTest` unchanged and green; `wardrobe.domain.avatar` does not import `Cut`
+- source: docs/backlog/proposals/2026-12-12-user.md#1
+- added: 2026-12-12
+
+Why: `POST /avatar/dress` with `{"id":"weekend-white-cotton-tee","size":{"chest":980,"sleeve":200}}` on the app's own figure (arm 580, `client/src/avatar/outfit.ts` `INVENTED_FIGURE`) answered `{"kind":"SLEEVE_SHORT","part":"SLEEVE"}`, which the screen words «рукав короче» (`outfit.ts`, `noteText`). The server files that item as cut `TEE` (`GET /items`), yet `Fit.check` (`Fit.java`, `length(... SLEEVE ...)`) compares every TOP's sleeve with the whole arm. A person reads "the T-shirt doesn't fit"
+
+Decision (without Aika): a TEE-cut top gets no SLEEVE_SHORT; SLEEVE_LONG still applies; not taken: leaving the note,
+skipping the whole sleeve check for a tee; undo: remove the 4-argument `Fit.check` and `Cut.shortSleeved`, the
+controller calls the 3-argument one again. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, pointing at the WR-018 and ADR-0005 bullets.
+
+The avatar package must not depend on `Cut` (ADR-0005: the cut is the look; queued AUTO-20261209-5 will forbid it by
+ArchUnit), so: add `public boolean shortSleeved()` to `wardrobe.domain.Cut` (true only for `TEE`; Javadoc: a cut
+whose sleeve is short by design). Add `Fit.check(Measurements body, ItemType type, GarmentSize size, boolean
+shortSleeved)`: the same as today, except that when `shortSleeved` is true a sleeve below the arm minus the tolerance
+gives no note. The existing 3-argument `check` delegates with `false` and keeps its behaviour. In `AvatarController`
+(the loop over `ordered`, `Fit.check(measurements, item.type(), size)`) pass `item.cut().shortSleeved()`. Fit
+stays the one place of the rule; the controller decides nothing. Two new test files only (domain: plain JUnit on a
+figure of arm 580; app: in the style of `AvatarApiTest`, sample profile). Do not change existing tests or
+`api/openapi.yaml` (the answer's shape does not change). Run `make test`.
+
+### AUTO-20261212-12 — Draft an ADR for Aika: a knit top over a shirt is one outfit
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/adr-draft-second-top-layer.md`, `DECISIONS.md`
+- verify: `test -f docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'Status: Proposed' docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'ADR-0005' docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'AUTO-20261209-5' docs/backlog/reports/adr-draft-second-top-layer.md`
+- expect: the file exists, follows the sections of `docs/adr/0000-template.md`, has `Status: Proposed`, names ADR-0005 and AUTO-20261209-5, lists the classes that would change; no code or test changed
+- source: docs/backlog/proposals/2026-12-12-user.md#2
+- added: 2026-12-12
+
+Why: on the sample wardrobe `POST /avatar/dress` with `office-white-cotton-shirt` + `office-grey-wool-jumper` + `office-camel-wool-coat` answered 409 «White cotton shirt and Grey fine wool jumper are both TOP; an outfit has one», and `office-grey-checked-blazer` + `office-camel-wool-coat` «both OUTERWEAR; an outfit has one» (`OutfitCheck.java`, one item per slot, WR-006). A shirt under a jumper is the ordinary office morning in an Almaty December; the sample wardrobe's cardigan (`weekend-beige-cardigan`, cut KNIT), two jumpers and the blazer are worn only over something, so no suggestion, check or avatar can ever show how they are really worn
+
+Decision (without Aika): write the ADR draft (Status: Proposed) as a report, since `docs/adr/` is not an agent path, recommending one `KNIT`-cut top over one `SHIRT`- or `TEE`-cut
+top as one outfit (shirt drawn under the knit), and a blazer under a coat later, once OUTERWEAR has cuts; not taken:
+changing `OutfitCheck` now without an ADR (costly: every rule that counts slots), leaving the question unwritten;
+undo: delete the draft. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Copy the sections of `docs/adr/0000-template.md` into the report (title «0006. A second top as a layer»); do not create anything under `docs/adr/`; read `docs/adr/0005-item-cut.md`, `intent/01-wardrobe.md`, and the WR-006 bullets
+in `DECISIONS.md` first. Context: the facts above (quote the two 409 messages). Decision as recommended: an outfit may
+hold two TOPs exactly when one is cut `KNIT` and the other `SHIRT` or `TEE`; an `UNKNOWN` cut never pairs (nothing
+guessed); the pair rules (formality, colour, pattern, season) apply to the two tops as to any pair; `Layers` draws the
+shirt or tee under the knit. Say plainly that this makes a rule read the cut, so on acceptance it supersedes ADR-0005
+in the sentence "the rules read only the type", and the queued ArchUnit test AUTO-20261209-5 must allow
+`wardrobe.domain.outfit` (and `avatar` for `Layers`) to read `Cut`. List the classes a later task would change
+(`OutfitCheck`, `Layers`, `Placement`, the generator in `wardrobe.domain.suggest`, `AvatarController`) and split the
+work into size-S steps under "Later". Alternatives table: split TOP into types; a `layer` flag on the item; leave as
+is. The blazer-under-coat case goes under "Later" (needs an OUTERWEAR cut such as `BLAZER`). Status stays Proposed —
+only Aika moves it to `docs/adr/` and accepts it. No code.
+
+### AUTO-20261212-13 — The garment word of a card answer also names the cut (domain only)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/GarmentCuts.java`, `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserCutTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.cut("type: t-shirt")` → `TEE`, also `T-Shirts`, `tee`, `футболка`, `футболки`, `white cotton t-shirt` (last word); `shirt`, `рубашка` → `SHIRT`; `sweater`, `jumper`, `cardigan`, `свитер`, `джемпер`, `кардиган` (and their plurals) → `KNIT`; `top`, `blouse`, `hoodie`, `худи`, `jumpsuit`, `skirt`, an empty answer, no `type` line, and `type: shirt` + `type: t-shirt` (two values) → `UNKNOWN`; every fixture of `cards/` gives `UNKNOWN` (their types are enum words), `card-kinds/05-cardigan.txt` gives `KNIT`; `CardParser.read` and every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-12-user.md#3
+- added: 2026-12-12
+
+Why: `POST /cards/parse` with `type: shirt` answered `"type":"TOP"` and nothing else about it; `docs/cards.md` «Garment words» maps t-shirt, shirt, sweater, jumper, cardigan all to TOP and the word is dropped. ADR-0005 was written because a T-shirt drawn as a shirt looked wrong to Aika, and lists "a `cut` key in the model card" under Later; a new card always gets `UNKNOWN` (`ConfirmCard`), so every photographed T-shirt will be drawn as a shirt again, although the model already said "t-shirt"
+
+Decision (without Aika): the garment word names the cut, read in the domain first as `CardParser.cut(String answer)`;
+`ParsedCard`, `POST /cards/parse` and `POST /items` stay as they are until a contract task carries it; not taken:
+guessing the cut from the free-text name (invariant 5), waiting for the contract; undo: delete `GarmentCuts` and the
+method. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at ADR-0005
+"Later" and noting that wiring it into `ParsedCard` and the contract is the next step.
+
+Read `CardParser.type` and `RussianWords` (the garment block) first. New package-private class `GarmentCuts` in
+`wardrobe.domain.card` with one `Map<String, Cut>` (exact words, lower case, «ё» read as «е», as `RussianWords`):
+TEE — `t-shirt`, `t-shirts`, `tee`, `tees`, `футболка`, `футболки`; SHIRT — `shirt`, `shirts`, `рубашка`,
+`рубашки`; KNIT — `sweater`, `sweaters`, `jumper`, `jumpers`, `cardigan`, `cardigans`, `свитер`, `свитера`,
+`джемпер`, `джемперы`, `кардиган`, `кардиганы`. Javadoc: why these and not blouse or hoodie (no cut exists for them
+yet, ADR-0005). Add `public static Cut cut(String answer)` to `CardParser`: take the `type` value the way `read`
+does (the one value, or the same value repeated ignoring case; otherwise `UNKNOWN`), look up the whole value, then
+its last word (as `type`); a word in no table → `UNKNOWN`. Do not change `read`, `ParsedCard`, `CardDraft`, the
+fixtures or `docs/cards.md`'s tables. New test file only. Run `make test`.
+
+### AUTO-20261212-14 — Calendar: do not crash on the last months of year 9999
+- status: todo
+- size: S
+- paths: `client/src/calendarScreen.ts`, `client/src/screens/Calendar.tsx`, `client/test/calendar-screen.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; a new test shows `#/calendar/9999-12` (and «›» on it, «‹» on 0001-01) no longer throws — it failed before the fix
+- source: issue#276#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/dates.ts:127` — `monthGrid(9999, 12)` pads the last week into 10000-01-02 and throws `RangeError: year out of range: 10000`; `parseYearMonth` (WR-145, `client/src/calendarScreen.ts`) accepts `9999-12`, so `Calendar` throws during render (no error boundary → blank app), and «›» on 9999-11/12 or «‹» on 0001-01 throws in `shiftMonth` inside the press handler. Reachable only by a hand-typed URL; found by WR-145, reviewer, 2026-12-12
+
+Make the calendar's accepted month range one the grid can draw: e.g. `parseYearMonth` (or a calendar-only check beside
+it) refuses a month whose `monthGrid` would leave years 1–9999, so the screen falls back to this month as for any bad
+param, and hide or disable «‹»/«›» when `shiftMonth` would leave that range. Keep `dates.ts` as is unless the grid
+itself is the better place; one rule in one place.

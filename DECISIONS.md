@@ -1007,6 +1007,23 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   plain spaces of the other texts). Cheap to undo: one constant.
 - WR-141, the wear client does not check the dates it sends: they go to the server unchanged as the task says, and
   a wrong one comes back as `ApiError` 400 `BAD_REQUEST`. Only the answer's dates are checked (`YYYY-MM-DD`).
+- WR-144, saving an outfit = recording it as worn today: «Сохранить» in the builder calls `POST /wear` (`logWear`)
+  with the chosen ids and no `on`, so «today» is the server's today, then opens `calendar`. There is no stored
+  "outfit" of its own. Not taken: a saved-outfits store (a new contract and storage format — costly). Reversible:
+  `save` in `client/src/screens/Builder.tsx`.
+- WR-144, the builder's reasons are two `WhyItFits` lists one under the other (the `why` lines, then the ✗ checks),
+  not one: `WhyItFits` keys its lines by title, and a `why` line and a check can share one («Сезон»), which in one
+  list would be a duplicate React key. Undo: one list once `WhyItFits` keys by index (tech-debt
+  `2026-12-12-WR-144-1.md`).
+- WR-144, an item id in the route that the wardrobe does not have is dropped (nothing chosen at the start), not sent
+  to the server. While a fit request is out, the old reasons are cleared, so stale reasons about removed items are
+  never shown. Saving with nothing chosen is sent as is: an empty outfit is the server's 400, shown with its message
+  (the client refuses nothing). Undo: `startChosen` in `client/src/builder.ts`, `save` in `Builder.tsx`.
+- WR-144, the screenshot: `npm run screenshot -- WR-144 --route '/#/builder/white-shirt'` shoots as soon as the
+  screen is there, before the fit answer arrives, so the reasons were missing; the committed `WR-144.png` is the same
+  route at 390 × 844, scale 2, shot by Playwright after «Строгость» appeared. The «‹ Назад» quiet `Button` stays as
+  WR-126 decided; `ScreenTitle` at its own size wraps «Новый образ» onto two lines in the header row (the mockup
+  draws it smaller) — Aika's look to judge.
 - WR-143, the status dot of a chip: `Chip` takes only a label and a count, so each status chip of «Где вещи сейчас»
   is a `StatusDot` (no word) followed by the `Chip`, side by side in one row; the mockup draws the dot inside the
   pill. Not taken: a dot inside `Chip` (another look of a DESIGN.md component — Aika's; proposed in
@@ -1040,3 +1057,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-146, the chips start with a capital letter as in the mockup («Низ», «Джинса»), from the lower-case labels of
   `labels.ts`; a partner line's bold title is the partner's name (the mockup), its text the `whyText` of the chosen
   verdict line. The mockup's small drawing in each partner line is left out: `WhyItFits` has no place for it.
+- AUTO-20261212-5, the item card's ✓ partner: the card walks `matches.goes` in order and checks at most the first five
+  partners one by one with `checkOutfit([item.id, partner.id])`; the first whose verdict has no problem with code
+  `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` gives the ✓ line (its COLOUR line, as before); none → no ✓ line.
+  `/matches` stays pair-only and «все N» still counts its `goes`. Not taken: filtering `/matches` on the server
+  (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
+  `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
+  Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).

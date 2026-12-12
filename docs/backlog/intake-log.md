@@ -191,3 +191,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-3 ← docs/backlog/tech-debt/2026-12-12-WR-146-2.md#1 «Wire the item card's «все N» to the outfit builder and load the item by GET /items/{id}»
 - accepted: AUTO-20261212-4 ← docs/backlog/tech-debt/2026-12-12-WR-146-3.md#1 «Remove or reuse describeItem now that the item card shows chips»
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-12-12-WR-146-1.md#1 «Let StatusBadge carry «с 1 декабря» inside the pill, as the mockup «5 · Карточка вещи» does»: path docs/design/DESIGN.md is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261212-5 ← docs/backlog/proposals/2026-12-12-analyst.md#1 «The item card's ✓ partner is one the server lets you wear with the item»
+- accepted: AUTO-20261212-6 ← docs/backlog/proposals/2026-12-12-analyst.md#2 «The item card keeps «since» when one partner check fails»
+- accepted: AUTO-20261212-7 ← docs/backlog/proposals/2026-12-12-analyst.md#3 «The avatar's default outfit prefers what the server calls wearable»
+- accepted: AUTO-20261212-8 ← docs/backlog/proposals/2026-12-12-analyst.md#4 «The outfit of the day also says why it suits the occasion and the weather (вид проверяет Aika)»
+- accepted: AUTO-20261212-9 ← docs/backlog/proposals/2026-12-12-analyst.md#5 «Home says the weather is a guess until it is chosen (вид проверяет Aika)»
+- accepted: AUTO-20261212-10 ← docs/backlog/tech-debt/2026-12-12-WR-144-1.md#1 «Key WhyItFits lines by position, not by rule title»
+- accepted: AUTO-20261212-11 ← docs/backlog/proposals/2026-12-12-user.md#1 «A T-shirt's short sleeve is not "рукав короче"»
+- accepted: AUTO-20261212-12 ← docs/backlog/proposals/2026-12-12-user.md#2 «Draft an ADR for Aika: a knit top over a shirt is one outfit»
+- accepted: AUTO-20261212-13 ← docs/backlog/proposals/2026-12-12-user.md#3 «The garment word of a card answer also names the cut (domain only)»
+- accepted: AUTO-20261212-14 ← issue#276#1 «Calendar: do not crash on the last months of year 9999»

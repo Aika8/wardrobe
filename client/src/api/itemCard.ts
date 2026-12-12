@@ -6,7 +6,7 @@ import { type Item, type ItemStatus, parseItem } from '../items.ts';
 import { pickWhyLine } from '../itemCard.ts';
 import { whyText } from '../why.ts';
 import { type FetchFn, request } from './http.ts';
-import { checkOutfit } from './outfits.ts';
+import { checkOutfit, type OutfitProblemCode, type OutfitVerdict } from './outfits.ts';
 
 export type StatusChange = { from: ItemStatus; to: ItemStatus; on: string };
 export type StatusHistory = { item: Item; since: string | null; changes: StatusChange[] };
@@ -85,24 +85,47 @@ export type PartnerLine = { name: string; fits: boolean; reason: string };
 /** What the card shows besides the item: since when, how many go with it, and up to two partner lines. */
 export type CardExtras = { since: string | null; goesCount: number; lines: PartnerLine[] };
 
-async function partnerLine(baseUrl: string, item: Item, partner: Item, fits: boolean, fetchFn: FetchFn) {
-  const verdict = await checkOutfit(baseUrl, [item.id, partner.id], fetchFn);
+/** Problems that make the item and a partner no outfit to wear together (two of a kind; a dress with separates). */
+const UNWEARABLE_TOGETHER: readonly OutfitProblemCode[] = ['TWO_OF_A_KIND', 'DRESS_WITH_SEPARATES'];
+
+/** How many `goes` partners the ✓ line checks at most, one by one, before it gives up (AUTO-20261212-5). */
+const MAX_GOES_TRIED = 5;
+
+function lineOf(verdict: OutfitVerdict, item: Item, partner: Item, fits: boolean): PartnerLine | null {
   const line = pickWhyLine(verdict.why, fits);
   if (line === null) return null;
   const text = whyText(line, new Map([[item.id, item], [partner.id, partner]])).text;
   return { name: partner.name, fits, reason: text };
 }
 
+async function partnerLine(baseUrl: string, item: Item, partner: Item, fits: boolean, fetchFn: FetchFn) {
+  return lineOf(await checkOutfit(baseUrl, [item.id, partner.id], fetchFn), item, partner, fits);
+}
+
 /**
- * Loads the card's extras: `since` from the history; from the matches the first that goes (✓) and the first that
- * does not (✗), each worded by `whyText` of one line of `checkOutfit([id, partner])`. An empty side gives no line.
+ * The ✓ line: `/matches` is the pair rules only, so a partner that «goes» may still be no outfit with the item (two
+ * tops, a dress with a top). Walks the first `MAX_GOES_TRIED` of `goes` in order and takes the first whose verdict
+ * has none of `UNWEARABLE_TOGETHER`; the server's problem codes decide, never the types. None → no line.
+ */
+async function goesLine(baseUrl: string, item: Item, goes: readonly Match[], fetchFn: FetchFn) {
+  for (const { item: partner } of goes.slice(0, MAX_GOES_TRIED)) {
+    const verdict = await checkOutfit(baseUrl, [item.id, partner.id], fetchFn);
+    if (verdict.problems.some((p) => UNWEARABLE_TOGETHER.includes(p.code))) continue;
+    return lineOf(verdict, item, partner, true);
+  }
+  return null;
+}
+
+/**
+ * Loads the card's extras: `since` from the history; from the matches the first that goes and can be worn with the
+ * item (✓, see `goesLine`) and the first that does not (✗), each worded by `whyText` of one line of
+ * `checkOutfit([id, partner])`. An empty side gives no line; «все N» still counts every `goes`.
  */
 export async function loadCardExtras(baseUrl: string, item: Item, fetchFn: FetchFn = fetch): Promise<CardExtras> {
   const [history, matches] = await Promise.all([getHistory(baseUrl, item.id, fetchFn), getMatches(baseUrl, item.id, fetchFn)]);
-  const firstGoes = matches.goes[0];
   const firstNot = matches.doesNot[0];
   const lines = await Promise.all([
-    firstGoes ? partnerLine(baseUrl, item, firstGoes.item, true, fetchFn) : null,
+    goesLine(baseUrl, item, matches.goes, fetchFn),
     firstNot ? partnerLine(baseUrl, item, firstNot.item, false, fetchFn) : null,
   ]);
   return {

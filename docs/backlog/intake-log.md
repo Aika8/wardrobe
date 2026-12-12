@@ -196,3 +196,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-7 ← docs/backlog/proposals/2026-12-12-analyst.md#3 «The avatar's default outfit prefers what the server calls wearable»
 - accepted: AUTO-20261212-8 ← docs/backlog/proposals/2026-12-12-analyst.md#4 «The outfit of the day also says why it suits the occasion and the weather (вид проверяет Aika)»
 - accepted: AUTO-20261212-9 ← docs/backlog/proposals/2026-12-12-analyst.md#5 «Home says the weather is a guess until it is chosen (вид проверяет Aika)»
+- accepted: AUTO-20261212-10 ← docs/backlog/tech-debt/2026-12-12-WR-144-1.md#1 «Key WhyItFits lines by position, not by rule title»

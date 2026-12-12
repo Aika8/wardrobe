@@ -6317,3 +6317,18 @@ the hint line. Add this bullet to `DECISIONS.md` under `## Backlog run (December
 
 The hint is a small `Text` in `xs` `ink-soft` (tokens only) below the strip; a `weatherChosen` state in the screen
 becomes true on any weather chip's press (not on an occasion chip). Pure `weatherHint` in `home.ts`; new test file only.
+
+### AUTO-20261212-10 — Key WhyItFits lines by position, not by rule title
+- status: todo
+- size: S
+- paths: `client/src/ui/WhyItFits.tsx`, `client/src/screens/Builder.tsx`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; `WhyItFits` renders two lines with the same title without a duplicate React key; the builder shows its reasons in one `WhyItFits`
+- source: docs/backlog/tech-debt/2026-12-12-WR-144-1.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/ui/WhyItFits.tsx:15` — `key={line.rule}`: two lines with one title (a `why` «Сезон» and a check «Сезон» of `POST /outfits/fit`) give React a duplicate key, which can drop or repeat a line on update; WR-144 worked around it with two lists (DECISIONS.md); found by WR-144, executor, 2026-12-12
+
+Use the line's index (or `rule` + index) as the key in `WhyItFits`. Then the builder can pass `[...why, ...failed]`
+to one `WhyItFits` and the WR-144 bullet about two lists in `DECISIONS.md` can be marked undone.

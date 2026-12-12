@@ -188,3 +188,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-1 ← docs/backlog/proposals/2026-12-11-summary.md#1 «Refuse a collection name that holds a lone UTF-16 surrogate»
 - accepted: AUTO-20261212-2 ← issue#269#1 «Resolve unknown routes in App's go/reset, so the history never holds an unregistered route»
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-12-12-WR-143-1.md#1 «Let Chip show a status dot inside the pill, as the mockup «2 · Шкаф» does»: path docs/design/DESIGN.md is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261212-3 ← docs/backlog/tech-debt/2026-12-12-WR-146-2.md#1 «Wire the item card's «все N» to the outfit builder and load the item by GET /items/{id}»
+- accepted: AUTO-20261212-4 ← docs/backlog/tech-debt/2026-12-12-WR-146-3.md#1 «Remove or reuse describeItem now that the item card shows chips»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/tech-debt/2026-12-12-WR-146-1.md#1 «Let StatusBadge carry «с 1 декабря» inside the pill, as the mockup «5 · Карточка вещи» does»: path docs/design/DESIGN.md is protected, visual, or build/test/contract configuration

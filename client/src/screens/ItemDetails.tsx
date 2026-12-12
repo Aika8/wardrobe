@@ -1,69 +1,112 @@
-// The item details screen (draft — вид проверяет Aika). Rows come from src/details.ts; built from the UI kit only.
+// The item card (WR-146), mockup «5 · Карточка вещи — статусы». Draft — вид проверяет Aika. Built from the UI kit only.
+// Top to bottom: «‹» back and the StatusBadge with since when; the item's drawing on a taped PaperCard; the name and
+// its attribute chips; «Где она сейчас» — the StatusSwitch with the server's `next` and a hint built from it; «С чем
+// носить» — the first partner that goes and the first that does not, with the server's reason. Every wardrobe rule
+// is the server's (CLAUDE.md: one rule, one place); the words are src/itemCard.ts', the calls src/api/itemCard.ts'.
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { describeItem } from '../details.ts';
+import { type CardExtras, loadCardExtras } from '../api/itemCard.ts';
+import { API_URL } from '../config.ts';
+import { attributeChips, badgeText, nextHint, sinceText } from '../itemCard.ts';
 import type { Item, ItemStatus } from '../items.ts';
 import { Button } from '../ui/Button.tsx';
+import { Chip } from '../ui/Chip.tsx';
+import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
+import { garmentKind } from '../ui/garments.ts';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
-import { MOVE_LABEL } from '../ui/statusSwitch.ts';
+import { StatusSwitch } from '../ui/StatusSwitch.tsx';
 import { tokens } from '../ui/tokens.ts';
+import { WhyItFits } from '../ui/WhyItFits.tsx';
+
+/** The item's large drawing on the card, as in the mockup (a drawing size, not a token: DESIGN.md). */
+const DRAWING = 150;
 
 /**
- * One button per status in the item's `next`, in the server's order; the client never knows the transition table.
- * While a change is on its way (`busy`) the buttons do nothing; a refused change shows the server's message as is.
+ * The server decides which moves are allowed (`next`); a move goes up through `onMove` (the route screen calls
+ * `changeStatus` and passes the moved item back). While a change is on its way (`busy`) the switch does nothing; a
+ * refused change shows the server's message as is. `onOpenBuilder` opens the outfit builder around this item.
  */
-export function ItemDetails({ item, onBack, onMove, busy = false, error = null }: {
+export function ItemDetails({ item, onBack, onMove, onOpenBuilder, busy = false, error = null }: {
   item: Item;
   onBack: () => void;
   onMove: (status: ItemStatus) => void;
+  onOpenBuilder?: () => void;
   busy?: boolean;
   error?: string | null;
 }) {
+  // undefined: still loading (or failed: the card then shows no «since» and no partners, nothing guessed).
+  const [extras, setExtras] = useState<CardExtras | undefined>(undefined);
+
+  useEffect(() => {
+    setExtras(undefined);
+    // An answer for an earlier item or status that arrives late is dropped.
+    let live = true;
+    loadCardExtras(API_URL, item)
+      .then((x) => { if (live) setExtras(x); })
+      .catch(() => { if (live) setExtras(undefined); });
+    return () => { live = false; };
+  }, [item.id, item.status]);
+
+  const kind = garmentKind(item.type, item.cut);
+  const since = extras?.since ?? null;
+  const tail = sinceText(since);
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.top}>
-        <Button label="‹ Назад" kind="quiet" onPress={onBack} />
-        <StatusBadge status={item.status} />
+        <Button label="‹" kind="quiet" onPress={onBack} />
+        {/* StatusBadge shows only the status word; «с 1 декабря» stands next to it (DECISIONS.md, WR-146). */}
+        <View style={styles.badgeRow} accessible accessibilityLabel={badgeText(item.status, since)}>
+          <StatusBadge status={item.status} />
+          {tail !== null && <Text style={styles.since}>{tail}</Text>}
+        </View>
       </View>
-      <ScreenTitle title={item.name} />
-      <PaperCard style={styles.card}>
-        {describeItem(item).map((row, i) => (
-          <View key={row.label} style={[styles.row, i > 0 && styles.ruled]}>
-            <Text style={styles.label}>{row.label}</Text>
-            <View style={styles.valueBox}>
-              <Text style={styles.value}>{row.value}</Text>
-              {row.hint !== undefined && <Text style={styles.hint}>{row.hint}</Text>}
-            </View>
-          </View>
-        ))}
+      <PaperCard tape="left" style={styles.drawingCard}>
+        {kind && <ClothingDrawing kind={kind} colour={item.colour} size={DRAWING} striped={item.pattern === 'STRIPED'} />}
       </PaperCard>
-      {item.next.length > 0 && (
+      <ScreenTitle title={item.name} />
+      <View style={styles.chips}>
+        {attributeChips(item).map((c) => <Chip key={c} label={c} />)}
+      </View>
+
+      <SectionTitle title="Где она сейчас" />
+      <StatusSwitch status={item.status} next={item.next} onMove={onMove} busy={busy} />
+      <Text style={styles.hint}>{nextHint(item.next)}</Text>
+      {error !== null && <Text style={styles.error}>{error}</Text>}
+
+      {extras !== undefined && (
         <>
-          <SectionTitle title="Где она сейчас" />
-          <View style={styles.moves}>
-            {item.next.map((status) => (
-              <Button key={status} label={MOVE_LABEL[status]} kind="quiet" onPress={() => { if (!busy) onMove(status); }} />
-            ))}
-          </View>
+          <SectionTitle
+            title="С чем носить"
+            link={{ label: `все ${extras.goesCount}`, onPress: () => onOpenBuilder?.() }}
+          />
+          {extras.lines.length > 0 && (
+            <PaperCard style={styles.whyCard}>
+              <WhyItFits lines={extras.lines.map((l) => ({ rule: l.name, fits: l.fits, reason: l.reason }))} />
+            </PaperCard>
+          )}
         </>
       )}
-      {error !== null && <Text style={styles.error}>{error}</Text>}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { paddingBottom: tokens.space.xl },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: tokens.space.md },
-  card: { marginTop: tokens.space.md, paddingVertical: tokens.space.xs },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: tokens.space.md, paddingVertical: tokens.space.sm },
-  ruled: { borderTopWidth: tokens.line.hair, borderTopColor: tokens.colour.rule },
-  label: { fontSize: tokens.font.size.sm, color: tokens.colour['ink-soft'] },
-  valueBox: { flexShrink: 1, alignItems: 'flex-end' },
-  value: { fontSize: tokens.font.size.md, fontWeight: '600', color: tokens.colour.ink, textAlign: 'right' },
-  moves: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.xs },
+  since: { fontSize: tokens.font.size.xs, fontWeight: '700', color: tokens.colour['ink-soft'] },
+  drawingCard: { marginTop: tokens.space.md, alignItems: 'center', padding: tokens.space.lg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.xs, marginTop: tokens.space.xs },
+  hint: {
+    marginTop: tokens.space.xs,
+    marginHorizontal: tokens.space.xxs,
+    fontSize: tokens.font.size.xs,
+    color: tokens.colour['ink-soft'],
+  },
   error: { marginTop: tokens.space.sm, fontSize: tokens.font.size.sm, color: tokens.colour.terracotta },
-  hint: { fontSize: tokens.font.size.xs, color: tokens.colour['ink-soft'], textAlign: 'right' },
+  whyCard: { paddingVertical: tokens.space.sm },
 });

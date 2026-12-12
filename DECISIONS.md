@@ -1064,3 +1064,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
   `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
   Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).
+- WR-147, the periods end today by the device clock (as the calendar) and include it: «30 дней» is today and the 29
+  days before it, «90 дней» today and the 89 before; «всё время» sends no `from`. Alternative not taken: today and 30
+  whole days before it (31 days). Cheap to undo: `periodRange` in `client/src/wearScreen.ts`.
+- WR-147, the period chip is the screen's own state, not a route parameter: changing it does not add a step to «‹».
+  The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
+  «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
+  catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.

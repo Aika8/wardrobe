@@ -6332,3 +6332,84 @@ Why: `client/src/ui/WhyItFits.tsx:15` — `key={line.rule}`: two lines with one 
 
 Use the line's index (or `rule` + index) as the key in `WhyItFits`. Then the builder can pass `[...why, ...failed]`
 to one `WhyItFits` and the WR-144 bullet about two lists in `DECISIONS.md` can be marked undone.
+
+### AUTO-20261212-11 — A T-shirt's short sleeve is not "рукав короче"
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Cut.java`, `domain/src/main/java/wardrobe/domain/avatar/Fit.java`, `domain/src/test/java/wardrobe/domain/avatar/FitShortSleeveTest.java`, `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarTeeSleeveApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' --tests 'wardrobe.domain.CutTest' && ./gradlew :app:test --tests 'wardrobe.app.AvatarTeeSleeveApiTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; on an arm of 580: `Fit.check(body, TOP, size.withSleeve(200), true)` gives no sleeve note, `withSleeve(611)` with `true` still gives SLEEVE_LONG; the same 200 sleeve with `false` (and the existing 3-argument `check`) still gives SLEEVE_SHORT; `Cut.TEE.shortSleeved()` true, `SHIRT`, `KNIT`, `UNKNOWN` false; over HTTP with the sample wardrobe `weekend-white-cotton-tee` with `{"sleeve":200}` answers `fit: []` and `office-white-cotton-shirt` with `{"sleeve":200}` answers `SLEEVE_SHORT`; `FitTest`, `AvatarApiTest` unchanged and green; `wardrobe.domain.avatar` does not import `Cut`
+- source: docs/backlog/proposals/2026-12-12-user.md#1
+- added: 2026-12-12
+
+Why: `POST /avatar/dress` with `{"id":"weekend-white-cotton-tee","size":{"chest":980,"sleeve":200}}` on the app's own figure (arm 580, `client/src/avatar/outfit.ts` `INVENTED_FIGURE`) answered `{"kind":"SLEEVE_SHORT","part":"SLEEVE"}`, which the screen words «рукав короче» (`outfit.ts`, `noteText`). The server files that item as cut `TEE` (`GET /items`), yet `Fit.check` (`Fit.java`, `length(... SLEEVE ...)`) compares every TOP's sleeve with the whole arm. A person reads "the T-shirt doesn't fit"
+
+Decision (without Aika): a TEE-cut top gets no SLEEVE_SHORT; SLEEVE_LONG still applies; not taken: leaving the note,
+skipping the whole sleeve check for a tee; undo: remove the 4-argument `Fit.check` and `Cut.shortSleeved`, the
+controller calls the 3-argument one again. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, pointing at the WR-018 and ADR-0005 bullets.
+
+The avatar package must not depend on `Cut` (ADR-0005: the cut is the look; queued AUTO-20261209-5 will forbid it by
+ArchUnit), so: add `public boolean shortSleeved()` to `wardrobe.domain.Cut` (true only for `TEE`; Javadoc: a cut
+whose sleeve is short by design). Add `Fit.check(Measurements body, ItemType type, GarmentSize size, boolean
+shortSleeved)`: the same as today, except that when `shortSleeved` is true a sleeve below the arm minus the tolerance
+gives no note. The existing 3-argument `check` delegates with `false` and keeps its behaviour. In `AvatarController`
+(the loop over `ordered`, `Fit.check(measurements, item.type(), size)`) pass `item.cut().shortSleeved()`. Fit
+stays the one place of the rule; the controller decides nothing. Two new test files only (domain: plain JUnit on a
+figure of arm 580; app: in the style of `AvatarApiTest`, sample profile). Do not change existing tests or
+`api/openapi.yaml` (the answer's shape does not change). Run `make test`.
+
+### AUTO-20261212-12 — Draft an ADR for Aika: a knit top over a shirt is one outfit
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/adr-draft-second-top-layer.md`, `DECISIONS.md`
+- verify: `test -f docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'Status: Proposed' docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'ADR-0005' docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'AUTO-20261209-5' docs/backlog/reports/adr-draft-second-top-layer.md`
+- expect: the file exists, follows the sections of `docs/adr/0000-template.md`, has `Status: Proposed`, names ADR-0005 and AUTO-20261209-5, lists the classes that would change; no code or test changed
+- source: docs/backlog/proposals/2026-12-12-user.md#2
+- added: 2026-12-12
+
+Why: on the sample wardrobe `POST /avatar/dress` with `office-white-cotton-shirt` + `office-grey-wool-jumper` + `office-camel-wool-coat` answered 409 «White cotton shirt and Grey fine wool jumper are both TOP; an outfit has one», and `office-grey-checked-blazer` + `office-camel-wool-coat` «both OUTERWEAR; an outfit has one» (`OutfitCheck.java`, one item per slot, WR-006). A shirt under a jumper is the ordinary office morning in an Almaty December; the sample wardrobe's cardigan (`weekend-beige-cardigan`, cut KNIT), two jumpers and the blazer are worn only over something, so no suggestion, check or avatar can ever show how they are really worn
+
+Decision (without Aika): write the ADR draft (Status: Proposed) as a report, since `docs/adr/` is not an agent path, recommending one `KNIT`-cut top over one `SHIRT`- or `TEE`-cut
+top as one outfit (shirt drawn under the knit), and a blazer under a coat later, once OUTERWEAR has cuts; not taken:
+changing `OutfitCheck` now without an ADR (costly: every rule that counts slots), leaving the question unwritten;
+undo: delete the draft. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Copy the sections of `docs/adr/0000-template.md` into the report (title «0006. A second top as a layer»); do not create anything under `docs/adr/`; read `docs/adr/0005-item-cut.md`, `intent/01-wardrobe.md`, and the WR-006 bullets
+in `DECISIONS.md` first. Context: the facts above (quote the two 409 messages). Decision as recommended: an outfit may
+hold two TOPs exactly when one is cut `KNIT` and the other `SHIRT` or `TEE`; an `UNKNOWN` cut never pairs (nothing
+guessed); the pair rules (formality, colour, pattern, season) apply to the two tops as to any pair; `Layers` draws the
+shirt or tee under the knit. Say plainly that this makes a rule read the cut, so on acceptance it supersedes ADR-0005
+in the sentence "the rules read only the type", and the queued ArchUnit test AUTO-20261209-5 must allow
+`wardrobe.domain.outfit` (and `avatar` for `Layers`) to read `Cut`. List the classes a later task would change
+(`OutfitCheck`, `Layers`, `Placement`, the generator in `wardrobe.domain.suggest`, `AvatarController`) and split the
+work into size-S steps under "Later". Alternatives table: split TOP into types; a `layer` flag on the item; leave as
+is. The blazer-under-coat case goes under "Later" (needs an OUTERWEAR cut such as `BLAZER`). Status stays Proposed —
+only Aika moves it to `docs/adr/` and accepts it. No code.
+
+### AUTO-20261212-13 — The garment word of a card answer also names the cut (domain only)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/GarmentCuts.java`, `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserCutTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.cut("type: t-shirt")` → `TEE`, also `T-Shirts`, `tee`, `футболка`, `футболки`, `white cotton t-shirt` (last word); `shirt`, `рубашка` → `SHIRT`; `sweater`, `jumper`, `cardigan`, `свитер`, `джемпер`, `кардиган` (and their plurals) → `KNIT`; `top`, `blouse`, `hoodie`, `худи`, `jumpsuit`, `skirt`, an empty answer, no `type` line, and `type: shirt` + `type: t-shirt` (two values) → `UNKNOWN`; every fixture of `cards/` gives `UNKNOWN` (their types are enum words), `card-kinds/05-cardigan.txt` gives `KNIT`; `CardParser.read` and every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-12-user.md#3
+- added: 2026-12-12
+
+Why: `POST /cards/parse` with `type: shirt` answered `"type":"TOP"` and nothing else about it; `docs/cards.md` «Garment words» maps t-shirt, shirt, sweater, jumper, cardigan all to TOP and the word is dropped. ADR-0005 was written because a T-shirt drawn as a shirt looked wrong to Aika, and lists "a `cut` key in the model card" under Later; a new card always gets `UNKNOWN` (`ConfirmCard`), so every photographed T-shirt will be drawn as a shirt again, although the model already said "t-shirt"
+
+Decision (without Aika): the garment word names the cut, read in the domain first as `CardParser.cut(String answer)`;
+`ParsedCard`, `POST /cards/parse` and `POST /items` stay as they are until a contract task carries it; not taken:
+guessing the cut from the free-text name (invariant 5), waiting for the contract; undo: delete `GarmentCuts` and the
+method. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at ADR-0005
+"Later" and noting that wiring it into `ParsedCard` and the contract is the next step.
+
+Read `CardParser.type` and `RussianWords` (the garment block) first. New package-private class `GarmentCuts` in
+`wardrobe.domain.card` with one `Map<String, Cut>` (exact words, lower case, «ё» read as «е», as `RussianWords`):
+TEE — `t-shirt`, `t-shirts`, `tee`, `tees`, `футболка`, `футболки`; SHIRT — `shirt`, `shirts`, `рубашка`,
+`рубашки`; KNIT — `sweater`, `sweaters`, `jumper`, `jumpers`, `cardigan`, `cardigans`, `свитер`, `свитера`,
+`джемпер`, `джемперы`, `кардиган`, `кардиганы`. Javadoc: why these and not blouse or hoodie (no cut exists for them
+yet, ADR-0005). Add `public static Cut cut(String answer)` to `CardParser`: take the `type` value the way `read`
+does (the one value, or the same value repeated ignoring case; otherwise `UNKNOWN`), look up the whole value, then
+its last word (as `type`); a word in no table → `UNKNOWN`. Do not change `read`, `ParsedCard`, `CardDraft`, the
+fixtures or `docs/cards.md`'s tables. New test file only. Run `make test`.

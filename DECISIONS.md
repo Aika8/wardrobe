@@ -972,3 +972,16 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   included); without it none of them. Not taken: dropping `false` flags (the server's default is the same).
 - WR-140, an empty result the server gives no reason for (no `missing`, no `rejections`): one line «ни один образ не
   подошёл (проверено: N образов)», so the empty answer is never an empty list.
+- WR-138, the cells: a collage cell holds the `ClothingDrawing` (70% of the cell) on flat `paper`, not an `ItemThumb`:
+  the square `ItemThumb` is a `card`-coloured card with a shadow, the mockup's `.coll .g div` is flat `paper` with an
+  `svg` at 70%. The cell side is measured from the grid (`onLayout`), so the card follows its column width. Not taken:
+  an `ItemThumb` inside each cell (a card in a card) or a new `ItemThumb` look (DESIGN.md is Aika's). Undo:
+  CollectionCard.tsx only.
+- WR-138, the screenshot: as WR-135, `WR-138.png` is `component-collectioncard.png` of `npm run look -- shoot after`
+  (the task's `npm run screenshot -- WR-138 --route '/#/sheet'` shoots only the top of the sheet, without the card).
+  The mockup's skirt is drawn as trousers: the contract has no skirt cut and a BOTTOM's drawing is `trousers`.
+- WR-138, the collage's cell plan (review round 1): `collageCells(card)` (4 cells: item, «+N» or empty) is a pure
+  function exported from `CollectionCard.tsx` itself, between `collage-cells` markers, not a new
+  `src/ui/collectionCard.ts` as the reviewer suggested: a new file is outside the task's `paths`, and the merge gate
+  refuses it. Node cannot import .tsx, so `collection-card.test.mjs` cuts that block out, transpiles it with
+  `typescript` and runs it. Cheap to undo: moving the function to its own `.ts` file is a later task.

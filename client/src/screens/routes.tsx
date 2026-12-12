@@ -2,6 +2,7 @@
 import type React from 'react';
 import { type Route, type ScreenProps } from '../nav.ts';
 import { Avatar } from './Avatar.tsx';
+import { Builder } from './Builder.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
 import { Sheet } from './Sheet.tsx';
@@ -11,6 +12,7 @@ export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   item: ItemScreen,
   sheet: Sheet,
   me: Avatar,
+  builder: Builder,
 };
 
 /** Shown at start and for any unknown route. The home task changes it. */

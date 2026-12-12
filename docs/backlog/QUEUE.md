@@ -6413,3 +6413,20 @@ yet, ADR-0005). Add `public static Cut cut(String answer)` to `CardParser`: take
 does (the one value, or the same value repeated ignoring case; otherwise `UNKNOWN`), look up the whole value, then
 its last word (as `type`); a word in no table → `UNKNOWN`. Do not change `read`, `ParsedCard`, `CardDraft`, the
 fixtures or `docs/cards.md`'s tables. New test file only. Run `make test`.
+
+### AUTO-20261212-14 — Calendar: do not crash on the last months of year 9999
+- status: todo
+- size: S
+- paths: `client/src/calendarScreen.ts`, `client/src/screens/Calendar.tsx`, `client/test/calendar-screen.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; a new test shows `#/calendar/9999-12` (and «›» on it, «‹» on 0001-01) no longer throws — it failed before the fix
+- source: issue#276#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/dates.ts:127` — `monthGrid(9999, 12)` pads the last week into 10000-01-02 and throws `RangeError: year out of range: 10000`; `parseYearMonth` (WR-145, `client/src/calendarScreen.ts`) accepts `9999-12`, so `Calendar` throws during render (no error boundary → blank app), and «›» on 9999-11/12 or «‹» on 0001-01 throws in `shiftMonth` inside the press handler. Reachable only by a hand-typed URL; found by WR-145, reviewer, 2026-12-12
+
+Make the calendar's accepted month range one the grid can draw: e.g. `parseYearMonth` (or a calendar-only check beside
+it) refuses a month whose `monthGrid` would leave years 1–9999, so the screen falls back to this month as for any bad
+param, and hide or disable «‹»/«›» when `shiftMonth` would leave that range. Keep `dates.ts` as is unless the grid
+itself is the better place; one rule in one place.

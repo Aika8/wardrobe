@@ -5,12 +5,14 @@ import { Avatar } from './Avatar.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
 import { Sheet } from './Sheet.tsx';
+import { Wardrobe } from './Wardrobe.tsx';
 
 export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   list: ItemList,
   item: ItemScreen,
   sheet: Sheet,
   me: Avatar,
+  wardrobe: Wardrobe,
 };
 
 /** Shown at start and for any unknown route. The home task changes it. */

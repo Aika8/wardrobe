@@ -6,8 +6,8 @@ import type React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FitNote } from '../avatar/FitNote.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
+import { type Item, parseItems } from '../items.ts';
 import { collectionCard } from '../collections.ts';
-import type { Item } from '../items.ts';
 import { monthGrid } from '../dates.ts';
 import { BottomNav } from '../ui/BottomNav.tsx';
 import { CalendarMonth } from '../ui/CalendarMonth.tsx';
@@ -18,6 +18,7 @@ import { CollectionCard } from '../ui/CollectionCard.tsx';
 import { ClothingDrawing } from '../ui/ClothingDrawing.tsx';
 import { GARMENT_KINDS, type GarmentKind } from '../ui/garments.ts';
 import { HelperTile } from '../ui/HelperTile.tsx';
+import { ItemStrip } from '../ui/ItemStrip.tsx';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { NewCard } from '../ui/NewCard.tsx';
 import { OutfitCanvas } from '../ui/OutfitCanvas.tsx';
@@ -66,10 +67,23 @@ const OUTFIT = [
   { id: 'scarf', name: 'Шарф', type: 'ACCESSORY', colour: 'RED' },
 ];
 
+/** The builder mockup's strip (invented items): shirt, trousers in the wash, a dress in repair, a skirt. */
+const STRIP: Item[] = parseItems([
+  { id: 'shirt', name: 'Рубашка', type: 'TOP', cut: 'SHIRT', colour: 'WHITE', pattern: 'PLAIN', fabric: 'COTTON',
+    seasons: ['SPRING'], formality: 'CASUAL', status: 'CLEAN', wearable: true },
+  { id: 'trousers', name: 'Брюки', type: 'BOTTOM', colour: 'NAVY', pattern: 'PLAIN', fabric: 'WOOL',
+    seasons: ['WINTER'], formality: 'BUSINESS', status: 'IN_WASH', wearable: false },
+  { id: 'jeans', name: 'Джинсы', type: 'BOTTOM', colour: 'BLUE', pattern: 'PLAIN', fabric: 'DENIM',
+    seasons: ['AUTUMN'], formality: 'CASUAL', status: 'IN_REPAIR', wearable: false },
+  { id: 'skirt', name: 'Юбка', type: 'BOTTOM', colour: 'PINK', pattern: 'PLAIN', fabric: 'SILK',
+    seasons: ['SUMMER'], formality: 'CASUAL', status: 'CLEAN', wearable: true },
+  { id: 'jumper', name: 'Джемпер', type: 'TOP', cut: 'KNIT', colour: 'GREEN', pattern: 'STRIPED', fabric: 'KNIT',
+    seasons: ['WINTER'], formality: 'CASUAL', status: 'CLEAN', wearable: true },
+]);
 /** An invented item of a sample collection (only what a thumb draws matters). */
 const collItem = (id: string, type: string, colour: string, cut = 'UNKNOWN'): Item => ({
   id, name: id, type, colour, cut, pattern: 'PLAIN', fabric: 'COTTON', seasons: ['SUMMER'], formality: 'CASUAL',
-  status: 'CLEAN', next: [],
+  status: 'CLEAN', next: [], wearable: true,
 });
 
 /** The wardrobe mockup's three collections (invented items), as `collectionCard` lays them out: «+14», «+20», «+5». */
@@ -329,6 +343,10 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
         <CalendarMonth weeks={CALENDAR_WEEKS} thumbs={CALENDAR_THUMBS} today="2026-12-11" onDay={nothing} />
       </View>
     ),
+  },
+  {
+    name: 'ItemStrip',
+    render: () => <ItemStrip items={STRIP} selected={['shirt']} onItemPress={nothing} />,
   },
 ];
 

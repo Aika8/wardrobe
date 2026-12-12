@@ -6142,3 +6142,28 @@ Why: `client/src/ui/statusSwitch.ts` — WR-134 was to move `MOVE_LABEL` from `i
 
 Move the `MOVE_LABEL` declaration (with its doc comment) from `items.ts` into `statusSwitch.ts`, replacing the
 re-export. No other file imports it from `items.ts` (`ItemDetails.tsx` already takes it from `statusSwitch.ts`).
+
+### AUTO-20261212-1 — Refuse a collection name that holds a lone UTF-16 surrogate
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/ItemCollection.java`, `domain/src/test/java/wardrobe/domain/collection/ItemCollectionSurrogateNameTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.ItemCollectionSurrogateNameTest' --tests 'wardrobe.domain.collection.ItemCollectionEdgeNameTest' --tests 'wardrobe.domain.collection.ItemCollectionTest'`
+- expect: green; `ItemCollection.checkedName("\uD800")`, `checkedName("x\uD800")`, `checkedName("\uDC00x")` and `checkedName("a\uDC00b")` throw `IllegalArgumentException`; a well-formed pair (an emoji such as `"👗"`, England's flag with its tag characters) is still accepted; the new refusal cases fail before the fix; `ItemCollectionEdgeNameTest` and `ItemCollectionTest` still green
+- source: docs/backlog/proposals/2026-12-11-summary.md#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `ItemCollection.checkedName` (`ItemCollection.java:47`) checks length, controls and visibility by code point, and a lone surrogate is its own code point of type SURROGATE, so it passes: `checkedName("\uD800")` returns `"\uD800"`. A JSON body can carry one as `"\ud800"`; it shows as «�», and two names with different lone surrogates both look like «�» yet do not clash. Found by the deep review of AUTO-20261209-17 (PR #244); issue #246
+
+Decision (without Aika): a collection name that contains a lone (unpaired) UTF-16 surrogate anywhere is refused with
+`IllegalArgumentException` (the REST layer already turns it into 400); not taken: replacing lone surrogates with
+U+FFFD and accepting the name (silently changes what was sent), leaving it as is; undo: remove the one check in
+`checkedName`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed
+`AUTO-<this task's id>:`.
+
+Read `ItemCollection.checkedName` and its javadoc, and `ItemCollectionEdgeNameTest` for the style of the tests. In
+`checkedName`, after trimming, refuse the name when any of its code points has
+`Character.getType(cp) == Character.SURROGATE` (a well-formed pair is one supplementary code point, so only lone
+halves match), with a message such as "a collection name has no unpaired surrogate"; mention it in the javadoc's
+list of refusals. Write `ItemCollectionSurrogateNameTest` with the four refused names and two accepted ones from
+`expect`. Do not change trimming, `nameKey` or any other class.

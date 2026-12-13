@@ -208,3 +208,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261213-2 ← docs/backlog/proposals/2026-12-12-summary.md#2 «Chip draws the status dot inside the pill (вид проверяет Aika)»
 - accepted: AUTO-20261213-3 ← docs/backlog/proposals/2026-12-12-summary.md#3 «StatusBadge says «с 1 декабря» inside the pill (вид проверяет Aika)»
 - accepted: AUTO-20261213-4 ← docs/backlog/tech-debt/2026-12-13-AUTO-20261212-14-1.md#1 «Test that the calendar shows only months its grid can draw»
+- accepted: AUTO-20261213-5 ← docs/backlog/proposals/2026-12-13-analyst.md#1 «The trip screen shows and takes a plan only for the choices it was asked with»
+- accepted: AUTO-20261213-6 ← docs/backlog/proposals/2026-12-13-analyst.md#2 «The wardrobe screen's status chips draw their dot through Chip's own status prop»

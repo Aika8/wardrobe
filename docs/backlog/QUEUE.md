@@ -6534,3 +6534,56 @@ Add a new test file `client/test/calendar-range.test.mjs` (do not edit `calendar
 `'2026-13'` is `null`; `calendarNeighbour('9999-11', 1)`, `calendarNeighbour('9999-12', 1)` and
 `calendarNeighbour('0001-01', -1)` are `null`; `calendarNeighbour('9999-11', -1)` is `'9999-10'` and
 `calendarNeighbour('2026-12', 1)` is `'2027-01'`.
+
+### AUTO-20261213-5 — The trip screen shows and takes a plan only for the choices it was asked with
+- status: todo
+- size: S
+- paths: `client/src/trip.ts`, `client/src/screens/Trip.tsx`, `client/test/trip-plan-choice.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/trip-plan-choice.test.mjs test/trip.test.mjs && npm test`
+- expect: green; `sameTripChoice({days: 5, tempKey: 'warm', laundry: false}, {days: 5, tempKey: 'warm', laundry: false})` is true and false when any one of the three differs; in the screen (fake renderer), after «Собрать» answers for 5 days and the person then taps «14 дней», the plan's slots and «Взять в поездку» are no longer rendered, and a plan answer that arrives for the earlier choice after the chip changed is not shown; tapping «5 дней» again shows the stored plan again (it is still that choice's plan); `depart` is only ever called with `planIds` of a plan whose choice equals the chips on screen; the new test fails before the change; `trip.test.mjs` stays green unchanged
+- source: docs/backlog/proposals/2026-12-13-analyst.md#1
+- added: 2026-12-13
+- priority: bug
+
+Why: `client/src/screens/Trip.tsx:42,71-75,132-160` (WR-148, merged today) keeps `plan` in state when a days, weather or «есть стирка» chip changes, and the plan block carries no title saying what it was made for. Ask for 5 days in «тепло», tap «14 дней» and «мороз», then «Взять в поездку»: `take(plan)` sends the 5-day summer items to `POST /trips/departures`, while the chips say 14 days of frost. `ask` also has no guard against a late answer (two quick «Собрать» taps with different chips: the slower, older answer wins). The buy screen solved the same problem with `latestOnly` (`client/src/buy.ts`, WR-149); the trip screen did not.
+
+Decision (without Aika): the screen stores each plan together with the choice it was asked with (`{days, tempKey,
+laundry}`) and renders the plan block, its shortages and «Взять в поездку» only while that choice equals the chips on
+screen; a late answer is stored with its own choice, so it can never appear under other chips. Not taken: clearing the
+plan on every chip tap (flipping back would lose a good plan and cost another call), a title «план на 5 дней, тепло»
+over the plan (a new line of look, Aika's), `latestOnly` tickets (they drop a correct answer when she flips back).
+Undo: render `plan` unconditionally again. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id.
+
+Read `client/src/screens/Trip.tsx` and `client/src/trip.ts` first. Add to `trip.ts` (pure): `type TripChoice = { days:
+number; tempKey: string; laundry: boolean }` and `sameTripChoice(a, b)`. In the screen keep `plan` as
+`{ choice: TripChoice; plan: TripPlan } | null`, set it from `ask` with the choice captured when the tap happened, and
+derive `shown = plan && sameTripChoice(plan.choice, current) ? plan.plan : null`; use `shown` for the plan block, `ids`
+and `take`. Nothing else on the screen changes (no new text, no new component). The screen test copies the fake
+React and transpile helpers of `client/test/screens.test.mjs` into the new file (do not import from or edit that
+file) and stubs `planTrip`/`depart`/`listItems`. Do not edit `trip.test.mjs`.
+
+### AUTO-20261213-6 — The wardrobe screen's status chips draw their dot through Chip's own status prop
+- status: todo
+- size: S
+- paths: `client/src/screens/Wardrobe.tsx`, `client/test/wardrobe-status-chips.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/wardrobe-status-chips.test.mjs test/chip-status.test.mjs && npm test`
+- expect: green; rendering `Wardrobe` with the fake renderer finds five `Chip`s in «Где вещи сейчас»: «Все» without a `status` prop and the four status chips with `status` equal to `chipStatus(key)` (CLEAN, IN_WASH, IN_REPAIR, ON_TRIP), and no `StatusDot` element and no wrapper `View` beside them; `Wardrobe.tsx` no longer imports `StatusDot`; the new test fails before the change; `chip-status.test.mjs` stays green unchanged; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-13-analyst.md#2
+- added: 2026-12-13
+
+Why: WR-160 (merged today, `client/src/ui/Chip.tsx:10-24`) gave `Chip` a `status` prop that draws the dot inside the pill, and `client/src/ui/chipStatus.ts` says which chip stands for which status; the list screen uses it. `client/src/screens/Wardrobe.tsx:72-79` still draws a separate `StatusDot` in a wrapper `View` beside each status `Chip` (WR-143), outside the pill, unlike the mockup «2 · Шкаф» — two ways to draw one status chip (tech-debt note `docs/backlog/tech-debt/2026-12-13-WR-160-1.md`, not in proposal format, so intake has not taken it). The queued AUTO-20261213-2 asks for the same, but its only test path `client/test/chip-status.test.mjs` was created by WR-160 and is now an existing, append-only file (`APPEND_ONLY` in `scripts/backlog/backlog.py`), and its `Chip.tsx` half is already done — as written it cannot pass the merge gate.
+
+Decision (without Aika): the Wardrobe half of AUTO-20261213-2 is done by this task with its own new test file; the
+`Chip.tsx` half is WR-160's (merged). The AUTO-20261213-2 executor, finding both halves on `main`, records in its PR or
+issue that it is done by WR-160 and this task (no code). Not taken: widening AUTO-20261213-2 (`QUEUE.md` is
+protected), editing `chip-status.test.mjs` (append-only), leaving two drawings of the status chip. Undo: put the
+wrapper `View` with `StatusDot` back in `Wardrobe.tsx`. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed with this task's id.
+
+In `Wardrobe.tsx`: `<Chip key={c.key} label={c.label} count={c.count} status={chipStatus(c.key)} onPress={…} />` for
+the four status chips (import `chipStatus` from `../ui/chipStatus.ts`; never a second status → colour table), remove
+the wrapper `View`, the `StatusDot` import and the `statusChip` style; the «Все» chip is unchanged. The test copies the
+fake React and transpile helpers of `client/test/screens.test.mjs` into the new file (do not import from or edit that
+file) and inspects the elements `Wardrobe` returns. Run `npm run look -- shoot before` / `shoot after` /
+`diff before after` and list the changed shots as «вид проверяет Aika».

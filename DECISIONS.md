@@ -1015,6 +1015,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   not one: `WhyItFits` keys its lines by title, and a `why` line and a check can share one («Сезон»), which in one
   list would be a duplicate React key. Undo: one list once `WhyItFits` keys by index (tech-debt
   `2026-12-12-WR-144-1.md`).
+  Undone by AUTO-20261212-10: `WhyItFits` keys its lines by position, and the builder passes `[...why, ...failed]` to
+  one `WhyItFits`.
 - WR-144, an item id in the route that the wardrobe does not have is dropped (nothing chosen at the start), not sent
   to the server. While a fit request is out, the old reasons are cleared, so stale reasons about removed items are
   never shown. Saving with nothing chosen is sent as is: an empty outfit is the server's 400, shown with its message
@@ -1086,6 +1088,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
   «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
   catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.
+- WR-157: how «у тебя уже есть N похожих» reaches the client after adding an item. Chosen: a new read-only
+  `GET /items/{id}/similar` → `{known, count, items}` that the client calls right after `POST /items`. Not taken: a
+  field in the `POST /items` 201 body — that body is validated against `Item` (`additionalProperties: false`) by
+  WR-121's `AddItemApiTest`, and existing tests are never changed. «Similar» is `Similar.to` (WR-068) over the other
+  items of the catalogue (archived ones are not owned); an item with an unknown colour, pattern or fabric answers
+  `known: false, count: 0`. Cheap to undo: `SimilarController`, `OwnedLike`.
 - WR-151: the task and the mockup sheet's `.field` differ in two small things; the task's wording was taken. The
   label is `xs` bold (the sheet: `sm`, 600) and the multiline text is `md` like the one-line field (the sheet: `sm`,
   `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
@@ -1099,3 +1107,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   AUTO-20261201-11); checked locally with a throwaway test, and the test comes as its own task (tech-debt note). Not
   taken: a greyed, unpressable arrow (a look DESIGN.md does not have). Undo: `calendarMonth`/`calendarNeighbour` and
   `MonthArrow` in `client/src/screens/Calendar.tsx`.
+- AUTO-20261212-10: ships its code change (`WhyItFits` keyed by position, one list in the builder) without a test
+  of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
+  that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
+  task's PR.
+- AUTO-20261213-1: AUTO-20261212-10 changes only `client/src/ui/WhyItFits.tsx` and `client/src/screens/Builder.tsx`;
+  its pinning test is this task (`client/test/why-it-fits.test.mjs`: distinct keys for two «Сезон» lines, and one
+  `WhyItFits` in the builder with the `why` lines then the failed checks). Not taken: widening AUTO-20261212-10's
+  `paths` (`QUEUE.md` is protected), merging it untested, dropping the fix. Undo: revert AUTO-20261212-10 and delete
+  `client/test/why-it-fits.test.mjs`.

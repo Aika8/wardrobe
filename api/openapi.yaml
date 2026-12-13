@@ -384,6 +384,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /items/{id}/similar:
+    get:
+      operationId: itemSimilar
+      summary: The other items I own that are like this one («у тебя уже есть N похожих»)
+      description: |
+        Read-only; the client calls it right after adding an item. «Similar» is the server's rule of
+        `/buy/should` (same type, same colour family, same formality) and only that; every owned item counts, whatever
+        its status, the item itself never does, archived items are not owned. When the item's colour, pattern or fabric
+        is unknown the server cannot vouch for it: `known` is false, `count` 0 and `items` empty. The client shows the
+        answer and never re-implements it.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The similar items, in the catalogue's order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnedLike'
+        '400':
+          description: The id is blank
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No item has this id (code UNKNOWN_ITEM)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /avatar/dress:
     post:
       operationId: dressAvatar
@@ -1329,6 +1363,18 @@ components:
         doesNot:
           type: array
           items: { $ref: '#/components/schemas/Match' }
+    OwnedLike:
+      type: object
+      additionalProperties: false
+      required: [known, count, items]
+      properties:
+        known:
+          type: boolean
+          description: False when the item's colour, pattern or fabric is unknown; then count is 0 and items empty.
+        count: { type: integer, minimum: 0, description: How many items are in `items`. }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Item' }
     Orphan:
       type: object
       additionalProperties: false

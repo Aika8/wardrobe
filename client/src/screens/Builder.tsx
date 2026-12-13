@@ -148,8 +148,7 @@ export function Builder({ route, back, reset }: ScreenProps) {
           <View style={styles.why}>
             {chosen.length === 0 && <Text style={styles.hint}>{NOTHING_CHOSEN}</Text>}
             {fitError !== null && <Text style={styles.error}>{fitError}</Text>}
-            {lines !== null && <WhyItFits lines={lines.why} />}
-            {lines !== null && lines.failed.length > 0 && <WhyItFits lines={lines.failed} />}
+            {lines !== null && <WhyItFits lines={[...lines.why, ...lines.failed]} />}
           </View>
         </PaperCard>
         <View style={styles.tabs}>

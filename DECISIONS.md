@@ -1078,3 +1078,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
   «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
   catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.
+- WR-151: the task and the mockup sheet's `.field` differ in two small things; the task's wording was taken. The
+  label is `xs` bold (the sheet: `sm`, 600) and the multiline text is `md` like the one-line field (the sheet: `sm`,
+  `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
+  and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
+  undo: `client/src/ui/TextField.tsx`.

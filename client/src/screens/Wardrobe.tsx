@@ -89,7 +89,7 @@ export function Wardrobe({ go }: ScreenProps) {
         <View style={styles.grid} onLayout={onGridLayout}>
           {cellWidth > 0 && collections.map((c) => (
             <View key={c.id} style={cell}>
-              <CollectionCard card={collectionCard(c)} />
+              <CollectionCard card={collectionCard(c)} onPress={() => go({ name: 'collection', param: c.id })} />
             </View>
           ))}
           {/* Back from `collection-new` mounts this screen again (App keys it by route), so the list reloads. */}

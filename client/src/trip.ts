@@ -48,3 +48,11 @@ export function planIds(plan: Pick<TripPlan, 'slots'>): string[] {
   for (const slot of plan.slots) for (const item of slot.items) seen.add(item.id);
   return [...seen];
 }
+
+/** The chips a plan was asked with: days, the temperature preset's key, and whether there is laundry on the way. */
+export type TripChoice = { days: number; tempKey: string; laundry: boolean };
+
+/** True when two choices are the same on all three chips — a plan is shown and taken only under its own choice. */
+export function sameTripChoice(a: TripChoice, b: TripChoice): boolean {
+  return a.days === b.days && a.tempKey === b.tempKey && a.laundry === b.laundry;
+}

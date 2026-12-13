@@ -1103,3 +1103,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
   that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
   task's PR.
+- AUTO-20261213-1: AUTO-20261212-10 changes only `client/src/ui/WhyItFits.tsx` and `client/src/screens/Builder.tsx`;
+  its pinning test is this task (`client/test/why-it-fits.test.mjs`: distinct keys for two «Сезон» lines, and one
+  `WhyItFits` in the builder with the `why` lines then the failed checks). Not taken: widening AUTO-20261212-10's
+  `paths` (`QUEUE.md` is protected), merging it untested, dropping the fix. Undo: revert AUTO-20261212-10 and delete
+  `client/test/why-it-fits.test.mjs`.

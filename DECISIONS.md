@@ -1099,6 +1099,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
   and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
   undo: `client/src/ui/TextField.tsx`.
+- AUTO-20261212-14: the calendar shows only months whose grid `monthGrid` can draw — `calendarMonth` in
+  `client/src/calendarScreen.ts` asks the grid (try/catch on its `RangeError`) instead of repeating its year range, so
+  the range has one judge; `#/calendar/9999-12` falls back to this month like any bad param. At the edge «‹» or «›» is
+  not drawn (`calendarNeighbour` is `null`); its box stays, transparent, so the year does not move. `dates.ts` is
+  unchanged. The fix ships without its test: the task's only test path is an existing, append-only file (as for
+  AUTO-20261201-11); checked locally with a throwaway test, and the test comes as its own task (tech-debt note). Not
+  taken: a greyed, unpressable arrow (a look DESIGN.md does not have). Undo: `calendarMonth`/`calendarNeighbour` and
+  `MonthArrow` in `client/src/screens/Calendar.tsx`.
 - AUTO-20261212-10: ships its code change (`WhyItFits` keyed by position, one list in the builder) without a test
   of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
   that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
@@ -1108,6 +1116,22 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `WhyItFits` in the builder with the `why` lines then the failed checks). Not taken: widening AUTO-20261212-10's
   `paths` (`QUEUE.md` is protected), merging it untested, dropping the fix. Undo: revert AUTO-20261212-10 and delete
   `client/test/why-it-fits.test.mjs`.
+- WR-150: the measurements and fit notes beside the doll already exist (WR-027, `client/src/avatar/outfit.ts`), so
+  per the decision on issue #282 no `ui/MeasureRow.tsx`, `ui/FitNote.tsx` or `ui/fitNotes.ts` is made and
+  `screens/Avatar.tsx` and `Sheet.tsx` stay as they are; only `client/test/fit-notes.test.mjs` pins the existing code
+  (every contract `FitNote.kind` has Russian text, centimetres only from `mmToCmText`). Wordings stay WR-027's
+  («в груди свободно», «по длине коротко»); no `diffText` («на 2 см»): the contract's `FitNote` has no difference.
+  The screenshot is of `#/me` (the avatar screen's route; the issue said `#/avatar`, which is not a route). Not
+  taken: moving the components to `client/src/ui/`, the task's wordings. Undo: queue the move or the wording change.
+- WR-156 (doll try-on tabs): `choose(chosen, item, items)` takes the items as a third argument, so it knows the tab
+  of each chosen id (the task wrote `choose(chosen, item)`). Ids in no doll tab (a route that named shoes) stay after
+  the tabbed ones; a tap on a tab cannot touch them. A 409 keeps the new choice highlighted in the strip and the last
+  good drawing and fit notes, with the server's message in `ink-soft` under the tabs, so the next tap can fix it.
+  An answer to an earlier tap that arrives after a later tap is dropped. WR-027 sends no sizes, so every row now
+  reads «размер не указан» (not ok) instead of «замечаний нет (размер не указан)» (ok); `fitRows` is unchanged and
+  `sizedFitRows` (tryOn.ts) applies it, keeping server notes when there are any. The first tab shown is «Верх».
+  Not taken: reverting the choice on 409 (the strip would hide what was refused); a new `choose` signature with
+  items in place of ids. Undo: edit `client/src/avatar/tryOn.ts` and `Avatar.tsx`.
 - WR-153: what the «Название» field shows for 409 `DUPLICATE_NAME` / 400 `BAD_REQUEST` — the `errors.ts` title, a
   colon, then the server's reason (as `failureText` of `builder.ts` words errors), since «Сервер не понял запрос»
   alone does not say what is wrong with a name. Not taken: the title alone (no reason), the server text alone (not

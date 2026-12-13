@@ -202,3 +202,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261212-13 ← docs/backlog/proposals/2026-12-12-user.md#3 «The garment word of a card answer also names the cut (domain only)»
 - accepted: AUTO-20261212-14 ← issue#276#1 «Calendar: do not crash on the last months of year 9999»
 - accepted: AUTO-20261212-15 ← issue#280#1 «Keep one device-today helper for the client screens»
+
+## 2026-12-13
+- accepted: AUTO-20261213-1 ← docs/backlog/proposals/2026-12-12-summary.md#1 «Test that WhyItFits keys lines by position and the builder shows one list»
+- accepted: AUTO-20261213-2 ← docs/backlog/proposals/2026-12-12-summary.md#2 «Chip draws the status dot inside the pill (вид проверяет Aika)»
+- accepted: AUTO-20261213-3 ← docs/backlog/proposals/2026-12-12-summary.md#3 «StatusBadge says «с 1 декабря» inside the pill (вид проверяет Aika)»

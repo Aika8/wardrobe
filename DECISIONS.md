@@ -1091,3 +1091,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
   and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
   undo: `client/src/ui/TextField.tsx`.
+- AUTO-20261212-14: the calendar shows only months whose grid `monthGrid` can draw — `calendarMonth` in
+  `client/src/calendarScreen.ts` asks the grid (try/catch on its `RangeError`) instead of repeating its year range, so
+  the range has one judge; `#/calendar/9999-12` falls back to this month like any bad param. At the edge «‹» or «›» is
+  not drawn (`calendarNeighbour` is `null`); its box stays, transparent, so the year does not move. `dates.ts` is
+  unchanged. The fix ships without its test: the task's only test path is an existing, append-only file (as for
+  AUTO-20261201-11); checked locally with a throwaway test, and the test comes as its own task (tech-debt note). Not
+  taken: a greyed, unpressable arrow (a look DESIGN.md does not have). Undo: `calendarMonth`/`calendarNeighbour` and
+  `MonthArrow` in `client/src/screens/Calendar.tsx`.

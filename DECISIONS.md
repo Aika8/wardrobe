@@ -1085,3 +1085,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
   and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
   undo: `client/src/ui/TextField.tsx`.
+- AUTO-20261212-10: ships its code change (`WhyItFits` keyed by position, one list in the builder) without a test
+  of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
+  that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
+  task's PR.

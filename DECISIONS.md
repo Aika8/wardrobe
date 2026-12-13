@@ -1162,3 +1162,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   plan on every chip tap (flipping back would lose a good plan and cost another call), a title «план на 5 дней, тепло»
   over the plan (a new line of look, Aika's), `latestOnly` tickets (they drop a correct answer when she flips back).
   Undo: render `plan` unconditionally again.
+- **AUTO-20261126-2, sheet entries already there**: `ItemThumb`, `ClothingDrawing` and `PaperDoll` were already on
+  `SHEET` (added since WR-033) but not as the task describes, so the existing entries are adjusted instead of
+  appended again (two entries of one name would collide on their testID): one square thumb (the first), every
+  `GARMENT_KINDS` kind in its own item colour (from `COLOUR_LABEL`, UNKNOWN left out), and the doll bare and dressed in
+  WHITE / NAVY at height 260. Not taken: a second set of entries under new names (duplicates on the sheet and in the
+  look shots). Undo: revert this change to `client/src/screens/Sheet.tsx`.

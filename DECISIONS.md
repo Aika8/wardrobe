@@ -1129,3 +1129,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   no-bare-number check of `item-list-view.test.mjs` allows the key `flex` (`flex: 1` is a layout ratio, not a pixel
   size). Not taken: counting only the filtered rows (the title would change with every chip). Undo: pass the
   filtered rows to `countLine`.
+- WR-156 (doll try-on tabs): `choose(chosen, item, items)` takes the items as a third argument, so it knows the tab
+  of each chosen id (the task wrote `choose(chosen, item)`). Ids in no doll tab (a route that named shoes) stay after
+  the tabbed ones; a tap on a tab cannot touch them. A 409 keeps the new choice highlighted in the strip and the last
+  good drawing and fit notes, with the server's message in `ink-soft` under the tabs, so the next tap can fix it.
+  An answer to an earlier tap that arrives after a later tap is dropped. WR-027 sends no sizes, so every row now
+  reads «размер не указан» (not ok) instead of «замечаний нет (размер не указан)» (ok); `fitRows` is unchanged and
+  `sizedFitRows` (tryOn.ts) applies it, keeping server notes when there are any. The first tab shown is «Верх».
+  Not taken: reverting the choice on 409 (the strip would hide what was refused); a new `choose` signature with
+  items in place of ids. Undo: edit `client/src/avatar/tryOn.ts` and `Avatar.tsx`.

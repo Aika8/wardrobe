@@ -208,3 +208,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261213-2 ← docs/backlog/proposals/2026-12-12-summary.md#2 «Chip draws the status dot inside the pill (вид проверяет Aika)»
 - accepted: AUTO-20261213-3 ← docs/backlog/proposals/2026-12-12-summary.md#3 «StatusBadge says «с 1 декабря» inside the pill (вид проверяет Aika)»
 - accepted: AUTO-20261213-4 ← docs/backlog/tech-debt/2026-12-13-AUTO-20261212-14-1.md#1 «Test that the calendar shows only months its grid can draw»
+- accepted: AUTO-20261213-5 ← docs/backlog/proposals/2026-12-13-analyst.md#1 «The trip screen shows and takes a plan only for the choices it was asked with»
+- accepted: AUTO-20261213-6 ← docs/backlog/proposals/2026-12-13-analyst.md#2 «The wardrobe screen's status chips draw their dot through Chip's own status prop»
+- accepted: AUTO-20261213-7 ← docs/backlog/proposals/2026-12-13-user.md#1 «Refuse a body key that `POST /outfits/fit` does not know»
+- accepted: AUTO-20261213-8 ← docs/backlog/proposals/2026-12-13-user.md#2 «Refuse a query parameter that today's outfits and the suggestions do not know»
+- accepted: AUTO-20261213-9 ← docs/backlog/proposals/2026-12-13-user.md#3 «List the recently worn items on the FRESH line of the repeat check»
+- accepted: AUTO-20261213-10 ← docs/backlog/proposals/2026-12-13-user.md#4 «Say «на днях в таком сочетании не надевала», not «давно не надевали»»
+- accepted: AUTO-20261213-11 ← docs/backlog/proposals/2026-12-13-user.md#5 «Refuse a body key that `POST /trips/plan` does not know»

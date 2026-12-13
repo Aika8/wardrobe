@@ -6534,3 +6534,164 @@ Add a new test file `client/test/calendar-range.test.mjs` (do not edit `calendar
 `'2026-13'` is `null`; `calendarNeighbour('9999-11', 1)`, `calendarNeighbour('9999-12', 1)` and
 `calendarNeighbour('0001-01', -1)` are `null`; `calendarNeighbour('9999-11', -1)` is `'9999-10'` and
 `calendarNeighbour('2026-12', 1)` is `'2027-01'`.
+
+### AUTO-20261213-5 — The trip screen shows and takes a plan only for the choices it was asked with
+- status: todo
+- size: S
+- paths: `client/src/trip.ts`, `client/src/screens/Trip.tsx`, `client/test/trip-plan-choice.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/trip-plan-choice.test.mjs test/trip.test.mjs && npm test`
+- expect: green; `sameTripChoice({days: 5, tempKey: 'warm', laundry: false}, {days: 5, tempKey: 'warm', laundry: false})` is true and false when any one of the three differs; in the screen (fake renderer), after «Собрать» answers for 5 days and the person then taps «14 дней», the plan's slots and «Взять в поездку» are no longer rendered, and a plan answer that arrives for the earlier choice after the chip changed is not shown; tapping «5 дней» again shows the stored plan again (it is still that choice's plan); `depart` is only ever called with `planIds` of a plan whose choice equals the chips on screen; the new test fails before the change; `trip.test.mjs` stays green unchanged
+- source: docs/backlog/proposals/2026-12-13-analyst.md#1
+- added: 2026-12-13
+- priority: bug
+
+Why: `client/src/screens/Trip.tsx:42,71-75,132-160` (WR-148, merged today) keeps `plan` in state when a days, weather or «есть стирка» chip changes, and the plan block carries no title saying what it was made for. Ask for 5 days in «тепло», tap «14 дней» and «мороз», then «Взять в поездку»: `take(plan)` sends the 5-day summer items to `POST /trips/departures`, while the chips say 14 days of frost. `ask` also has no guard against a late answer (two quick «Собрать» taps with different chips: the slower, older answer wins). The buy screen solved the same problem with `latestOnly` (`client/src/buy.ts`, WR-149); the trip screen did not.
+
+Decision (without Aika): the screen stores each plan together with the choice it was asked with (`{days, tempKey,
+laundry}`) and renders the plan block, its shortages and «Взять в поездку» only while that choice equals the chips on
+screen; a late answer is stored with its own choice, so it can never appear under other chips. Not taken: clearing the
+plan on every chip tap (flipping back would lose a good plan and cost another call), a title «план на 5 дней, тепло»
+over the plan (a new line of look, Aika's), `latestOnly` tickets (they drop a correct answer when she flips back).
+Undo: render `plan` unconditionally again. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id.
+
+Read `client/src/screens/Trip.tsx` and `client/src/trip.ts` first. Add to `trip.ts` (pure): `type TripChoice = { days:
+number; tempKey: string; laundry: boolean }` and `sameTripChoice(a, b)`. In the screen keep `plan` as
+`{ choice: TripChoice; plan: TripPlan } | null`, set it from `ask` with the choice captured when the tap happened, and
+derive `shown = plan && sameTripChoice(plan.choice, current) ? plan.plan : null`; use `shown` for the plan block, `ids`
+and `take`. Nothing else on the screen changes (no new text, no new component). The screen test copies the fake
+React and transpile helpers of `client/test/screens.test.mjs` into the new file (do not import from or edit that
+file) and stubs `planTrip`/`depart`/`listItems`. Do not edit `trip.test.mjs`.
+
+### AUTO-20261213-6 — The wardrobe screen's status chips draw their dot through Chip's own status prop
+- status: todo
+- size: S
+- paths: `client/src/screens/Wardrobe.tsx`, `client/test/wardrobe-status-chips.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/wardrobe-status-chips.test.mjs test/chip-status.test.mjs && npm test`
+- expect: green; rendering `Wardrobe` with the fake renderer finds five `Chip`s in «Где вещи сейчас»: «Все» without a `status` prop and the four status chips with `status` equal to `chipStatus(key)` (CLEAN, IN_WASH, IN_REPAIR, ON_TRIP), and no `StatusDot` element and no wrapper `View` beside them; `Wardrobe.tsx` no longer imports `StatusDot`; the new test fails before the change; `chip-status.test.mjs` stays green unchanged; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-13-analyst.md#2
+- added: 2026-12-13
+
+Why: WR-160 (merged today, `client/src/ui/Chip.tsx:10-24`) gave `Chip` a `status` prop that draws the dot inside the pill, and `client/src/ui/chipStatus.ts` says which chip stands for which status; the list screen uses it. `client/src/screens/Wardrobe.tsx:72-79` still draws a separate `StatusDot` in a wrapper `View` beside each status `Chip` (WR-143), outside the pill, unlike the mockup «2 · Шкаф» — two ways to draw one status chip (tech-debt note `docs/backlog/tech-debt/2026-12-13-WR-160-1.md`, not in proposal format, so intake has not taken it). The queued AUTO-20261213-2 asks for the same, but its only test path `client/test/chip-status.test.mjs` was created by WR-160 and is now an existing, append-only file (`APPEND_ONLY` in `scripts/backlog/backlog.py`), and its `Chip.tsx` half is already done — as written it cannot pass the merge gate.
+
+Decision (without Aika): the Wardrobe half of AUTO-20261213-2 is done by this task with its own new test file; the
+`Chip.tsx` half is WR-160's (merged). The AUTO-20261213-2 executor, finding both halves on `main`, records in its PR or
+issue that it is done by WR-160 and this task (no code). Not taken: widening AUTO-20261213-2 (`QUEUE.md` is
+protected), editing `chip-status.test.mjs` (append-only), leaving two drawings of the status chip. Undo: put the
+wrapper `View` with `StatusDot` back in `Wardrobe.tsx`. Add this bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed with this task's id.
+
+In `Wardrobe.tsx`: `<Chip key={c.key} label={c.label} count={c.count} status={chipStatus(c.key)} onPress={…} />` for
+the four status chips (import `chipStatus` from `../ui/chipStatus.ts`; never a second status → colour table), remove
+the wrapper `View`, the `StatusDot` import and the `statusChip` style; the «Все» chip is unchanged. The test copies the
+fake React and transpile helpers of `client/test/screens.test.mjs` into the new file (do not import from or edit that
+file) and inspects the elements `Wardrobe` returns. Run `npm run look -- shoot before` / `shoot after` /
+`diff before after` and list the changed shots as «вид проверяет Aika».
+
+### AUTO-20261213-7 — Refuse a body key that `POST /outfits/fit` does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/FitController.java`, `app/src/test/java/wardrobe/app/FitUnknownKeysTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.FitUnknownKeysTest' --tests 'wardrobe.app.FitApiTest'`
+- expect: green; with the sample-free test catalogue, `{"items":[…],"ocasion":"OFFICE"}` answers 400 `BAD_REQUEST` whose message starts with `ocasion:` and names `items, occasion, weather`, and `fields` is `["ocasion"]`; `{"items":[…],"celsius":-15}` answers 400 naming `celsius`; `{"items":[…],"weather":{"celsius":-15,"rain":false,"snow":true,"wind":3}}` answers 400 naming `weather.wind` and `celsius, rain, snow`; a body with only known keys answers 200 exactly as today; `FitApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-13-user.md#1
+- added: 2026-12-13
+- priority: bug
+
+Why: `POST /outfits/fit` with `{"items":["office-white-cotton-shirt","office-navy-wool-trousers","office-black-loafers"],"ocasion":"OFFICE","celsius":-15}` on port 8091 answered `ok: true` with checks `ACCENTS, COMPLETE, ACCESSORIES` only — the misspelt occasion and the top-level celsius were dropped, so loafers at −15 °C passed. `FitController.FitRequest(List<String> items, String occasion, WeatherBody weather)` is bound by Jackson, which ignores unknown keys; `api/openapi.yaml` `FitRequest` says `additionalProperties: false`
+
+Decision (without Aika): a body key the contract does not name is refused with 400 naming it and the known keys;
+not taken: ignoring it, a warning field in the answer; undo: remove the check. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `FitController.java`, `ErrorView.java` and `SingleQueryValues.java` (how a 400 names a field in `fields`), and
+AUTO-20261209-9 in `docs/backlog/QUEUE.md` (the same decision for a garment size key). In `FitController`, before the
+existing reading, check the top-level key names against `items, occasion, weather` and, when `weather` is an object,
+its key names against `celsius, rain, snow`; the first unknown key (in body order) gives 400 `BAD_REQUEST`, message
+`<key>: not a field of this request; the fields are items, occasion, weather` (for weather: `weather.<key>: …; the
+fields are celsius, rain, snow`), `fields: [<key>]`. One way: take the body as a Jackson `JsonNode` (or keep the
+record and add a `@JsonAnySetter` map) — choose the smaller change; do not turn on
+`FAIL_ON_UNKNOWN_PROPERTIES` globally (that changes every endpoint). Do not touch `api/openapi.yaml`, the domain,
+the client or any existing test. New test `FitUnknownKeysTest` as `FitApiTest` builds its requests. Run `make test`.
+
+### AUTO-20261213-8 — Refuse a query parameter that today's outfits and the suggestions do not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/KnownQueryNames.java`, `app/src/test/java/wardrobe/app/KnownQueryNamesApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.KnownQueryNamesApiTest' --tests 'wardrobe.app.TodayApiTest' --tests 'wardrobe.app.SuggestionsApiTest' --tests 'wardrobe.app.RepeatedQueryApiTest'`
+- expect: green; `GET /outfits/today?occasion=OFFICE&celsius=-8&snwo=true` answers 400 `BAD_REQUEST`, message starts with `snwo:` and names `occasion, celsius, rain, snow`, `fields: ["snwo"]`; `GET /outfits/suggestions?occasion=OFFICE&celcius=-8` answers 400 naming `celcius` and `limit, occasion, celsius, rain, snow`; the same requests with correct names answer 200 as today; `GET /items?foo=1` and every other path are unchanged; the existing tests named in verify unchanged and green
+- source: docs/backlog/proposals/2026-12-13-user.md#2
+- added: 2026-12-13
+
+Why: `GET /outfits/today?occasion=OFFICE&celsius=-8&snwo=true` on port 8091 answered 200 and the snow check was simply not run; `GET /outfits/suggestions?occasion=OFFICE&celcius=-8` answered 200 with the weather not checked at all (`api/openapi.yaml`: "with no celsius the weather is not checked"). One wrong letter in a bookmark or a client call silently drops the weather that the morning is about
+
+Decision (without Aika): on these two paths a query name the contract does not list is refused with 400 naming it
+and the known names; not taken: ignoring it (today), refusing on every endpoint at once (more contract to check than
+one run); undo: delete `KnownQueryNames.java`. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `SingleQueryValues.java` first and copy its shape: a `@Configuration` + `@RestControllerAdvice` with a
+`HandlerInterceptor`, a table `KNOWN` per `"<METHOD> <path>"` — `GET /outfits/today`: `occasion, celsius, rain, snow`;
+`GET /outfits/suggestions`: `limit, occasion, celsius, rain, snow` (check them against the parameters of these two
+paths in `api/openapi.yaml`; the contract wins) — and the 400 `ErrorView` with `fields: [<name>]`. Paths not in the
+table are untouched. Count only the query string, skip names that cannot be decoded (as `SingleQueryValues` does).
+Do not change `SingleQueryValues`, the controllers, the contract or any existing test. Run `make test`.
+
+### AUTO-20261213-9 — List the recently worn items on the FRESH line of the repeat check
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/RepeatCheck.java`, `domain/src/test/java/wardrobe/domain/suggest/RepeatCheckWornItemsTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.*' && ./gradlew :app:test --tests 'wardrobe.app.TodayApiTest' --tests 'wardrobe.app.SuggestionsApiTest' --tests 'wardrobe.app.SuggestionContractTest'`
+- expect: green; candidate top+jeans+shoes, window 7, a wear today of top+skirt+shoes: verdict FRESH, `items()` = `[top, shoes]` (candidate order), reason still `not worn together in the last 7 days`; a wear 7 or more days ago gives `items()` = `[]`; a worn scarf is never listed; no wears → `[]` and `nothing worn in the last 7 days`; `RepeatCheckTest`, `SuggestTest` and the app tests unchanged and green
+- source: docs/backlog/proposals/2026-12-13-user.md#3
+- added: 2026-12-13
+
+Why: after `POST /wear` of `office-blue-cotton-shirt, office-navy-wool-trousers, office-camel-wool-coat, office-brown-ankle-boots` this morning, `GET /outfits/today?occasion=OFFICE&celsius=-8&snow=true` answered three outfits, two with the same shirt, coat and boots, each REPEAT line `{"code":"FRESH","items":[],"reason":"not worn together in the last 7 days"}`. `RepeatCheck.judge` (`RepeatCheck.java:46-61`) compares only whole sets, so the line cannot say that the shirt was on me an hour ago; `api/openapi.yaml` `CheckLine.items` is "Ids of the items the line is about"
+
+Decision (without Aika): a FRESH line lists the candidate's non-accessory items that appear in any wear inside the
+window; the verdict and its reason text do not change; not taken: ranking such outfits lower (a scoring change),
+listing only items worn today; undo: return `fresh(reason)` with no items again. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `RepeatCheck.java`, `RepeatVerdict.java` and `RepeatCheckTest.java`. In the loop over wears in the window,
+collect the candidate's non-accessory ids that the wear holds; when the verdict is FRESH because no set matched,
+return it with those ids (candidate order, each once). The "only accessories" and "window of 0 days" answers keep
+`[]`. A REPEATS_OUTFIT verdict is unchanged. If an existing app or domain test turns out to pin `items: []` on a
+FRESH line with an in-window wear, stop and leave a note in the PR instead of changing that test. Run `make test`.
+
+### AUTO-20261213-10 — Say «на днях в таком сочетании не надевала», not «давно не надевали»
+- status: todo
+- size: S
+- paths: `client/src/checks.ts`, `client/test/check-fresh.test.mjs`
+- verify: `cd client && node --test test/check-fresh.test.mjs test/outfits-client.test.mjs && npx tsc --noEmit`
+- expect: green; `checkText({check:'REPEAT',goes:true,code:'FRESH',items:[],reason:'x'}).text` is `в таком сочетании на днях не надевала`; with `items:['shirt']` and `shirt` named `Sky blue cotton shirt` in `itemsById` it is `в таком сочетании на днях не надевала; по отдельности уже было: Sky blue cotton shirt`; an unknown id stays the id; `outfits-client.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-13-user.md#4
+- added: 2026-12-13
+
+Why: `client/src/checks.ts:87` words every FRESH line «этот образ давно не надевали», yet the server's FRESH means only "not worn together in the last 7 days" (`RepeatCheck.java`): eight days ago is FRESH, and so is a new outfit around the shirt I wore this morning. «Давно» promises something the check never looked at; REPEATS_OUTFIT already says «на днях» (`checks.ts:88`), so the pair reads as one scale
+
+Change only the `FRESH` template in `CHECK_TEMPLATE` (a small function: no names → the first sentence, names → the
+second form above); keep «на днях» rather than a number of days (the window is the server's). Do not touch
+`REPEATS_OUTFIT`, the parser or any existing test. The names appear once the server lists them (the proposal «List
+the recently worn items on the FRESH line of the repeat check»); until then the first sentence shows. New test file
+only; run `make test`.
+
+### AUTO-20261213-11 — Refuse a body key that `POST /trips/plan` does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/TripPlanController.java`, `app/src/test/java/wardrobe/app/TripPlanUnknownKeysTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.TripPlanUnknownKeysTest' --tests 'wardrobe.app.TripPlanApiTest'`
+- expect: green; `{"days":4,"minTemp":-15,"maxTemp":-5,"laundry":false,"occasions":["OFFICE"]}` answers 400 `BAD_REQUEST`, message starts with `occasions:` and names `days, minTemp, maxTemp, laundry`, `fields: ["occasions"]`; `{"days":4,"mintemp":-15,"maxTemp":-5,"laundry":false}` answers 400 naming `mintemp` (not «minTemp is required»); a body with the four known keys answers 200 as today; `TripPlanApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-13-user.md#5
+- added: 2026-12-13
+
+Why: `POST /trips/plan` with an extra `"occasions":["OFFICE"]` answered 200 with a plan that ignored it — I believed the trip was packed for the office; `TripPlanController.TripRequest(Object days, Object minTemp, Object maxTemp, Object laundry)` drops unknown keys, while `api/openapi.yaml` `TripRequest` says `additionalProperties: false`
+
+Decision (without Aika): as for `POST /outfits/fit` — an unknown body key is refused with 400 naming it and the known
+keys; not taken: ignoring it; undo: remove the check. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)` (one bullet may cover both endpoints if the other task already wrote it).
+
+Check the key names first, before the existing field checks, so a misspelt key is named as unknown rather than its
+correct spelling reported missing. Same message shape as the `/outfits/fit` task: `<key>: not a field of this
+request; the fields are days, minTemp, maxTemp, laundry`, `fields: [<key>]`. Do not turn on
+`FAIL_ON_UNKNOWN_PROPERTIES` globally; do not touch the contract, the domain or any existing test. Run `make test`.

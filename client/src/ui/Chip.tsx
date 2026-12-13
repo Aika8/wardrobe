@@ -1,12 +1,17 @@
 // Chip (DESIGN.md): filter or attribute pill; selected = ink outline. Draft — вид проверяет Aika.
+// With `status` it draws that status's dot before the word, as the mockup's status chips do (WR-160).
 import { StyleSheet, Text, View } from 'react-native';
+import type { ItemStatus } from '../items.ts';
 import { pressProps } from './press.ts';
+import { StatusDot } from './StatusDot.tsx';
 import { tokens } from './tokens.ts';
 
-export function Chip({ label, count, selected = false, onPress }: {
+export function Chip({ label, count, selected = false, status, onPress }: {
   label: string;
   count?: number;
   selected?: boolean;
+  /** The status this chip filters by: its dot is drawn before the word. */
+  status?: ItemStatus;
   onPress?: () => void;
 }) {
   return (
@@ -15,6 +20,7 @@ export function Chip({ label, count, selected = false, onPress }: {
       accessibilityState={{ selected }}
       {...pressProps(onPress, label)}
     >
+      {status !== undefined && <StatusDot status={status} withWord={false} />}
       <Text style={styles.label} numberOfLines={1}>
         {label}
         {count !== undefined && <Text style={styles.count}> {count}</Text>}
@@ -26,6 +32,9 @@ export function Chip({ label, count, selected = false, onPress }: {
 const styles = StyleSheet.create({
   chip: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space.xs,
     borderRadius: tokens.radius.chip,
     paddingVertical: tokens.space.xs,
     paddingHorizontal: tokens.space.md,

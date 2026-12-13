@@ -1037,6 +1037,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   points: with a `48%` width the 2×2 collage of `CollectionCard` (which measures its own grid) wrapped into one column
   on the web. `statusChips` takes the keys, order and words from `filterChips([])` of `filter.ts`, so they stay in
   one place.
+- WR-145, which item of a day's outfit the calendar shows: the **last** event logged that day, and of it the first
+  DRESS, else the first TOP, else the first item (`dayThumbs` in `client/src/calendarScreen.ts`). A display choice:
+  the dress or top says most about an outfit at 28 px. Not taken: the first event of the day (a later change of
+  clothes would be hidden), every item (a cell has room for one drawing). Ids the catalogue lacks are skipped.
+- WR-145, a route param that is not a real `YYYY-MM` shows this month by the device clock (as no param does), rather
+  than an error; «‹ ›» beside the year are plain text arrows in the mockup's `.weather` style next to `ScreenTitle`
+  (it has no slot on the right), not a new component. «1 образ записан», «3 образа записано», «14 образов записано»:
+  the verb agrees only with 1 (21, 31 …).
 - WR-146, «в стирке с 1 декабря»: `StatusBadge` takes only a status and shows its word, and this task may not change
   it; the card shows the badge and «с 1 декабря» (`sinceText`) beside it in `xs` bold `ink-soft`, and the pair's
   accessibility label is the whole `badgeText`. Not taken: a second badge drawn in the screen (a new look of a
@@ -1051,3 +1059,29 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - WR-146, the chips start with a capital letter as in the mockup («Низ», «Джинса»), from the lower-case labels of
   `labels.ts`; a partner line's bold title is the partner's name (the mockup), its text the `whyText` of the chosen
   verdict line. The mockup's small drawing in each partner line is left out: `WhyItFits` has no place for it.
+- AUTO-20261212-5, the item card's ✓ partner: the card walks `matches.goes` in order and checks at most the first five
+  partners one by one with `checkOutfit([item.id, partner.id])`; the first whose verdict has no problem with code
+  `TWO_OF_A_KIND` or `DRESS_WITH_SEPARATES` gives the ✓ line (its COLOUR line, as before); none → no ✓ line.
+  `/matches` stays pair-only and «все N» still counts its `goes`. Not taken: filtering `/matches` on the server
+  (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
+  `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
+  Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).
+- WR-148: the trip screen's temperature chips are display presets, not a rule (what to pack is the server's
+  `PackTrip`): «мороз» −15…−5, «холодно» −5…5, «прохладно» 5…15, «тепло» 15…25, «жара» 25…35 °C, sent as `minTemp` /
+  `maxTemp` (`TRIP_TEMPS` in `client/src/trip.ts`). Chosen before the first tap: 5 days, «тепло», no laundry
+  (`DEFAULT_DAYS`, `DEFAULT_TEMP` in `client/src/screens/Trip.tsx`). Shortages are `ink-soft` text lines
+  («Обувь: нужно 2, нашлось 1»), not `WhyItFits`: its lines need a rule name and a reason, not a plain line. Not taken:
+  a free number field (the task asks for chips only), the server's English `message` on screen (not Russian).
+  Undo: change the table or the two constants.
+- WR-147, the periods end today by the device clock (as the calendar) and include it: «30 дней» is today and the 29
+  days before it, «90 дней» today and the 89 before; «всё время» sends no `from`. Alternative not taken: today and 30
+  whole days before it (31 days). Cheap to undo: `periodRange` in `client/src/wearScreen.ts`.
+- WR-147, the period chip is the screen's own state, not a route parameter: changing it does not add a step to «‹».
+  The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
+  «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
+  catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.
+- WR-151: the task and the mockup sheet's `.field` differ in two small things; the task's wording was taken. The
+  label is `xs` bold (the sheet: `sm`, 600) and the multiline text is `md` like the one-line field (the sheet: `sm`,
+  `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
+  and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
+  undo: `client/src/ui/TextField.tsx`.

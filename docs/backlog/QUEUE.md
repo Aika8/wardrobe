@@ -6332,3 +6332,187 @@ Why: `client/src/ui/WhyItFits.tsx:15` — `key={line.rule}`: two lines with one 
 
 Use the line's index (or `rule` + index) as the key in `WhyItFits`. Then the builder can pass `[...why, ...failed]`
 to one `WhyItFits` and the WR-144 bullet about two lists in `DECISIONS.md` can be marked undone.
+
+### AUTO-20261212-11 — A T-shirt's short sleeve is not "рукав короче"
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Cut.java`, `domain/src/main/java/wardrobe/domain/avatar/Fit.java`, `domain/src/test/java/wardrobe/domain/avatar/FitShortSleeveTest.java`, `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarTeeSleeveApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' --tests 'wardrobe.domain.CutTest' && ./gradlew :app:test --tests 'wardrobe.app.AvatarTeeSleeveApiTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; on an arm of 580: `Fit.check(body, TOP, size.withSleeve(200), true)` gives no sleeve note, `withSleeve(611)` with `true` still gives SLEEVE_LONG; the same 200 sleeve with `false` (and the existing 3-argument `check`) still gives SLEEVE_SHORT; `Cut.TEE.shortSleeved()` true, `SHIRT`, `KNIT`, `UNKNOWN` false; over HTTP with the sample wardrobe `weekend-white-cotton-tee` with `{"sleeve":200}` answers `fit: []` and `office-white-cotton-shirt` with `{"sleeve":200}` answers `SLEEVE_SHORT`; `FitTest`, `AvatarApiTest` unchanged and green; `wardrobe.domain.avatar` does not import `Cut`
+- source: docs/backlog/proposals/2026-12-12-user.md#1
+- added: 2026-12-12
+
+Why: `POST /avatar/dress` with `{"id":"weekend-white-cotton-tee","size":{"chest":980,"sleeve":200}}` on the app's own figure (arm 580, `client/src/avatar/outfit.ts` `INVENTED_FIGURE`) answered `{"kind":"SLEEVE_SHORT","part":"SLEEVE"}`, which the screen words «рукав короче» (`outfit.ts`, `noteText`). The server files that item as cut `TEE` (`GET /items`), yet `Fit.check` (`Fit.java`, `length(... SLEEVE ...)`) compares every TOP's sleeve with the whole arm. A person reads "the T-shirt doesn't fit"
+
+Decision (without Aika): a TEE-cut top gets no SLEEVE_SHORT; SLEEVE_LONG still applies; not taken: leaving the note,
+skipping the whole sleeve check for a tee; undo: remove the 4-argument `Fit.check` and `Cut.shortSleeved`, the
+controller calls the 3-argument one again. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, pointing at the WR-018 and ADR-0005 bullets.
+
+The avatar package must not depend on `Cut` (ADR-0005: the cut is the look; queued AUTO-20261209-5 will forbid it by
+ArchUnit), so: add `public boolean shortSleeved()` to `wardrobe.domain.Cut` (true only for `TEE`; Javadoc: a cut
+whose sleeve is short by design). Add `Fit.check(Measurements body, ItemType type, GarmentSize size, boolean
+shortSleeved)`: the same as today, except that when `shortSleeved` is true a sleeve below the arm minus the tolerance
+gives no note. The existing 3-argument `check` delegates with `false` and keeps its behaviour. In `AvatarController`
+(the loop over `ordered`, `Fit.check(measurements, item.type(), size)`) pass `item.cut().shortSleeved()`. Fit
+stays the one place of the rule; the controller decides nothing. Two new test files only (domain: plain JUnit on a
+figure of arm 580; app: in the style of `AvatarApiTest`, sample profile). Do not change existing tests or
+`api/openapi.yaml` (the answer's shape does not change). Run `make test`.
+
+### AUTO-20261212-12 — Draft an ADR for Aika: a knit top over a shirt is one outfit
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/adr-draft-second-top-layer.md`, `DECISIONS.md`
+- verify: `test -f docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'Status: Proposed' docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'ADR-0005' docs/backlog/reports/adr-draft-second-top-layer.md && grep -q 'AUTO-20261209-5' docs/backlog/reports/adr-draft-second-top-layer.md`
+- expect: the file exists, follows the sections of `docs/adr/0000-template.md`, has `Status: Proposed`, names ADR-0005 and AUTO-20261209-5, lists the classes that would change; no code or test changed
+- source: docs/backlog/proposals/2026-12-12-user.md#2
+- added: 2026-12-12
+
+Why: on the sample wardrobe `POST /avatar/dress` with `office-white-cotton-shirt` + `office-grey-wool-jumper` + `office-camel-wool-coat` answered 409 «White cotton shirt and Grey fine wool jumper are both TOP; an outfit has one», and `office-grey-checked-blazer` + `office-camel-wool-coat` «both OUTERWEAR; an outfit has one» (`OutfitCheck.java`, one item per slot, WR-006). A shirt under a jumper is the ordinary office morning in an Almaty December; the sample wardrobe's cardigan (`weekend-beige-cardigan`, cut KNIT), two jumpers and the blazer are worn only over something, so no suggestion, check or avatar can ever show how they are really worn
+
+Decision (without Aika): write the ADR draft (Status: Proposed) as a report, since `docs/adr/` is not an agent path, recommending one `KNIT`-cut top over one `SHIRT`- or `TEE`-cut
+top as one outfit (shirt drawn under the knit), and a blazer under a coat later, once OUTERWEAR has cuts; not taken:
+changing `OutfitCheck` now without an ADR (costly: every rule that counts slots), leaving the question unwritten;
+undo: delete the draft. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Copy the sections of `docs/adr/0000-template.md` into the report (title «0006. A second top as a layer»); do not create anything under `docs/adr/`; read `docs/adr/0005-item-cut.md`, `intent/01-wardrobe.md`, and the WR-006 bullets
+in `DECISIONS.md` first. Context: the facts above (quote the two 409 messages). Decision as recommended: an outfit may
+hold two TOPs exactly when one is cut `KNIT` and the other `SHIRT` or `TEE`; an `UNKNOWN` cut never pairs (nothing
+guessed); the pair rules (formality, colour, pattern, season) apply to the two tops as to any pair; `Layers` draws the
+shirt or tee under the knit. Say plainly that this makes a rule read the cut, so on acceptance it supersedes ADR-0005
+in the sentence "the rules read only the type", and the queued ArchUnit test AUTO-20261209-5 must allow
+`wardrobe.domain.outfit` (and `avatar` for `Layers`) to read `Cut`. List the classes a later task would change
+(`OutfitCheck`, `Layers`, `Placement`, the generator in `wardrobe.domain.suggest`, `AvatarController`) and split the
+work into size-S steps under "Later". Alternatives table: split TOP into types; a `layer` flag on the item; leave as
+is. The blazer-under-coat case goes under "Later" (needs an OUTERWEAR cut such as `BLAZER`). Status stays Proposed —
+only Aika moves it to `docs/adr/` and accepts it. No code.
+
+### AUTO-20261212-13 — The garment word of a card answer also names the cut (domain only)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/GarmentCuts.java`, `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserCutTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.cut("type: t-shirt")` → `TEE`, also `T-Shirts`, `tee`, `футболка`, `футболки`, `white cotton t-shirt` (last word); `shirt`, `рубашка` → `SHIRT`; `sweater`, `jumper`, `cardigan`, `свитер`, `джемпер`, `кардиган` (and their plurals) → `KNIT`; `top`, `blouse`, `hoodie`, `худи`, `jumpsuit`, `skirt`, an empty answer, no `type` line, and `type: shirt` + `type: t-shirt` (two values) → `UNKNOWN`; every fixture of `cards/` gives `UNKNOWN` (their types are enum words), `card-kinds/05-cardigan.txt` gives `KNIT`; `CardParser.read` and every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-12-user.md#3
+- added: 2026-12-12
+
+Why: `POST /cards/parse` with `type: shirt` answered `"type":"TOP"` and nothing else about it; `docs/cards.md` «Garment words» maps t-shirt, shirt, sweater, jumper, cardigan all to TOP and the word is dropped. ADR-0005 was written because a T-shirt drawn as a shirt looked wrong to Aika, and lists "a `cut` key in the model card" under Later; a new card always gets `UNKNOWN` (`ConfirmCard`), so every photographed T-shirt will be drawn as a shirt again, although the model already said "t-shirt"
+
+Decision (without Aika): the garment word names the cut, read in the domain first as `CardParser.cut(String answer)`;
+`ParsedCard`, `POST /cards/parse` and `POST /items` stay as they are until a contract task carries it; not taken:
+guessing the cut from the free-text name (invariant 5), waiting for the contract; undo: delete `GarmentCuts` and the
+method. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, pointing at ADR-0005
+"Later" and noting that wiring it into `ParsedCard` and the contract is the next step.
+
+Read `CardParser.type` and `RussianWords` (the garment block) first. New package-private class `GarmentCuts` in
+`wardrobe.domain.card` with one `Map<String, Cut>` (exact words, lower case, «ё» read as «е», as `RussianWords`):
+TEE — `t-shirt`, `t-shirts`, `tee`, `tees`, `футболка`, `футболки`; SHIRT — `shirt`, `shirts`, `рубашка`,
+`рубашки`; KNIT — `sweater`, `sweaters`, `jumper`, `jumpers`, `cardigan`, `cardigans`, `свитер`, `свитера`,
+`джемпер`, `джемперы`, `кардиган`, `кардиганы`. Javadoc: why these and not blouse or hoodie (no cut exists for them
+yet, ADR-0005). Add `public static Cut cut(String answer)` to `CardParser`: take the `type` value the way `read`
+does (the one value, or the same value repeated ignoring case; otherwise `UNKNOWN`), look up the whole value, then
+its last word (as `type`); a word in no table → `UNKNOWN`. Do not change `read`, `ParsedCard`, `CardDraft`, the
+fixtures or `docs/cards.md`'s tables. New test file only. Run `make test`.
+
+### AUTO-20261212-14 — Calendar: do not crash on the last months of year 9999
+- status: todo
+- size: S
+- paths: `client/src/calendarScreen.ts`, `client/src/screens/Calendar.tsx`, `client/test/calendar-screen.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; a new test shows `#/calendar/9999-12` (and «›» on it, «‹» on 0001-01) no longer throws — it failed before the fix
+- source: issue#276#1
+- added: 2026-12-12
+- priority: bug
+
+Why: `client/src/dates.ts:127` — `monthGrid(9999, 12)` pads the last week into 10000-01-02 and throws `RangeError: year out of range: 10000`; `parseYearMonth` (WR-145, `client/src/calendarScreen.ts`) accepts `9999-12`, so `Calendar` throws during render (no error boundary → blank app), and «›» on 9999-11/12 or «‹» on 0001-01 throws in `shiftMonth` inside the press handler. Reachable only by a hand-typed URL; found by WR-145, reviewer, 2026-12-12
+
+Make the calendar's accepted month range one the grid can draw: e.g. `parseYearMonth` (or a calendar-only check beside
+it) refuses a month whose `monthGrid` would leave years 1–9999, so the screen falls back to this month as for any bad
+param, and hide or disable «‹»/«›» when `shiftMonth` would leave that range. Keep `dates.ts` as is unless the grid
+itself is the better place; one rule in one place.
+
+### AUTO-20261212-15 — Keep one device-today helper for the client screens
+- status: todo
+- size: S
+- paths: `client/src/screens/Calendar.tsx`, `client/src/screens/WearStats.tsx`, `client/src/screen-today.ts`, `client/test/screen-today.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; `grep -rn "function deviceToday" client/src` prints one line, and both screens import it
+- source: issue#280#1
+- added: 2026-12-12
+
+Why: `client/src/screens/WearStats.tsx:54` repeats the private `deviceToday()` of `client/src/screens/Calendar.tsx:45`. If one copy changes (for example how today is read from the device clock) the calendar and the wear screen could use different "today" values. Found by WR-147, reviewer, 2026-12-12
+
+Move the three-line `deviceToday()` (today from the device clock as an ISO day, via `isoDate` of `dates.ts`) into one small client module and import it from both screens. No behaviour change.
+
+### AUTO-20261213-1 — Test that WhyItFits keys lines by position and the builder shows one list
+- status: todo
+- size: S
+- paths: `client/test/why-it-fits.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test renders `WhyItFits` with two lines titled «Сезон» and finds both rendered with distinct child keys, and finds the builder rendering exactly one `WhyItFits` holding the `why` lines followed by the failed checks; with `key={line.rule}` put back locally in `client/src/ui/WhyItFits.tsx` the key test fails
+- source: docs/backlog/proposals/2026-12-12-summary.md#1
+- added: 2026-12-13
+- priority: bug
+- depends: AUTO-20261212-10
+
+Why: PR #274 (AUTO-20261212-10) was parked: its review (round 1, Q3) found nothing pins the positional key or the single list, and the task's `paths` allow no test file
+
+Decision (without Aika): AUTO-20261212-10 changes only `client/src/ui/WhyItFits.tsx` and `client/src/screens/Builder.tsx`;
+its pinning test is this task; not taken: widening AUTO-20261212-10's `paths` (`QUEUE.md` is protected), merging it
+untested, dropping the fix; undo: revert AUTO-20261212-10 and delete `client/test/why-it-fits.test.mjs`. Add this as
+one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`.
+
+Read `client/test/screens.test.mjs` first: it transpiles a real `.tsx` with TypeScript and runs it with a tiny fake
+React; reuse that approach (copy the helpers into the new file; do not edit `screens.test.mjs`). Test 1: render
+`WhyItFits` with `[{ rule: 'Сезон', … }, { rule: 'Сезон', … }]` (the line shape from `client/src/builder.ts`
+`fitLines`), assert two line elements and that their `key`s differ. Test 2: render `Builder` with a stubbed fit answer
+that has one `why` line and one failed check, assert one `WhyItFits` element whose `lines` are the `why` line then the
+failed one. Change no source file.
+
+### AUTO-20261213-2 — Chip draws the status dot inside the pill (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/ui/Chip.tsx`, `client/src/screens/Wardrobe.tsx`, `client/src/screens/Sheet.tsx`, `client/test/chip-status.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test shows `Chip` with `status` renders a dot of `statusColour(status)` inside the pill before the label, and without `status` renders no dot; the wardrobe screen's four status chips pass `status` and no `StatusDot` stands beside them; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-summary.md#2
+- added: 2026-12-13
+
+Why: `client/src/screens/Wardrobe.tsx:77` — `Chip` has no place for a dot, so WR-143 puts a `StatusDot` beside each status chip, outside the pill; the mockup «2 · Шкаф» draws it inside (`.chip .badge i`). Tech-debt note `docs/backlog/tech-debt/2026-12-12-WR-143-1.md`, not taken by intake because it listed `docs/design/DESIGN.md`
+
+Decision (without Aika): `Chip` gets an optional `status` and draws its colour dot inside the pill, as the mockup;
+`docs/design/DESIGN.md` is not touched (it is Aika's) — the change is recorded in `DECISIONS.md` instead; not taken:
+leaving the dot beside the pill, editing `DESIGN.md`; undo: drop the prop and put the `StatusDot` back beside the
+chip. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed
+`AUTO-<this task's id>:`.
+
+In `Chip.tsx` add `status?: ItemStatus`; when set, draw a small round `View` filled with `statusColour(status)` from
+`client/src/ui/status.ts` before the label (size and gap from `tokens.ts`, no raw numbers — `ui-raw-values.test.mjs`
+checks). In `Wardrobe.tsx` pass `status={c.key}` to the status chips and remove the wrapper with the `StatusDot`.
+Add a `Chip` with `status` to the Chip entry of `#/sheet`. The test uses the fake renderer of
+`client/test/screens.test.mjs` (copy its helpers; do not edit that file). Run `npm run look -- shoot before/after`
+and list changed shots as «вид проверяет Aika».
+
+### AUTO-20261213-3 — StatusBadge says «с 1 декабря» inside the pill (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/ui/StatusBadge.tsx`, `client/src/screens/ItemDetails.tsx`, `client/src/screens/Sheet.tsx`, `client/test/status-badge-label.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test shows `StatusBadge` with `label` renders that text inside the pill and without it the status word; the item card passes `badgeText(status, since)` and draws no separate «с …» text beside the badge; with `since` null the badge shows only the word; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-summary.md#3
+- added: 2026-12-13
+
+Why: `client/src/screens/ItemDetails.tsx:62` — `StatusBadge` shows only the status word, so WR-146 puts «с 1 декабря» beside the pill; the mockup «5 · Карточка вещи» has it inside. Tech-debt note `docs/backlog/tech-debt/2026-12-12-WR-146-1.md`, not taken by intake because it listed `docs/design/DESIGN.md`
+
+Decision (without Aika): `StatusBadge` gets an optional `label` (default: the status word) and the item card passes
+`badgeText(status, since)`, so «в стирке с 1 декабря» is one pill, as the mockup; `docs/design/DESIGN.md` is not
+touched (Aika's) — recorded in `DECISIONS.md`; not taken: leaving «с …» beside the pill, editing `DESIGN.md`; undo:
+drop the prop and put the text back beside the badge. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`; mark the WR-146 bullet about «с 1 декабря»
+beside the badge as undone by this task.
+
+In `StatusBadge.tsx` add `label?: string` and render `label ?? statusWord(status)`. In `ItemDetails.tsx` pass
+`label={badgeText(item.status, since)}` (from `client/src/itemCard.ts`, do not re-implement it), remove the separate
+`since` text and its comment, keep the accessibility label. Add a badge with a label to `#/sheet`. The test uses the
+fake renderer of `client/test/screens.test.mjs` (copy its helpers; do not edit that file). Run
+`npm run look -- shoot before/after` and list changed shots as «вид проверяет Aika».

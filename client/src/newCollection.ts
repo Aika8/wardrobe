@@ -24,3 +24,14 @@ export function nameError(e: unknown): string | null {
   const t = errorText(e);
   return `${t.title}: ${t.detail}`;
 }
+
+/**
+ * `act`, but only while `alive()` holds when it is called. A create's reply may land after the screen is gone (the
+ * user tapped «‹ Назад» and moved on); acting then would pop someone else's route (`back` works on the history as it
+ * is now) or set the state of an unmounted screen, so the late reply is dropped.
+ */
+export function whileAlive<A extends unknown[]>(alive: () => boolean, act: (...args: A) => void): (...args: A) => void {
+  return (...args: A) => {
+    if (alive()) act(...args);
+  };
+}

@@ -1115,3 +1115,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   the server to judge (`ItemCollection.checkedName`). No `maxLength` on the field: the 40-character limit is the
   server's rule. Back from `collection-new` reloads the collections because `App` keys each screen by route name
   (the wardrobe mounts again), so `Wardrobe.tsx` needed no focus reload. Undo: `client/src/newCollection.ts`.
+- WR-153 (fix round 1): a create whose reply lands after `collection-new` is gone (the user tapped «‹ Назад» and
+  moved on) is dropped — no `back()`, no state set — via a `useRef` alive flag cleared on unmount and `whileAlive`
+  of `newCollection.ts`; otherwise the late `back()` pops whatever route is on top now. Not taken: disabling «‹ Назад»
+  while saving (Button has no disabled look in DESIGN.md). The collection is still created on the server and shows
+  on the wardrobe's next load. Undo: drop `whileAlive` from `NewCollection.tsx`.

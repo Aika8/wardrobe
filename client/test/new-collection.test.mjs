@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ApiError } from '../src/api/http.ts';
 import { createCollection } from '../src/api/collections.ts';
 import { ERROR_TITLES } from '../src/errors.ts';
-import { nameError, trimmedName } from '../src/newCollection.ts';
+import { nameError, trimmedName, whileAlive } from '../src/newCollection.ts';
 
 /** A fake `fetch` that records each call and answers with `respond()`. */
 function fakeFetch(respond) {
@@ -92,4 +92,37 @@ test('a 409 from the server lands under the field; an unreachable server does no
   const eNet = await createCollection('http://test', 'Офис', down).catch((e) => e);
   assert.ok(eNet instanceof ApiError);
   assert.equal(nameError(eNet), null);
+});
+
+// --- a reply that lands after the screen is gone ---
+
+test('whileAlive acts while the screen is alive, with the reply passed through', () => {
+  const seen = [];
+  const act = whileAlive(() => true, (v) => seen.push(v));
+  act('reply');
+  assert.deepEqual(seen, ['reply']);
+});
+
+test('whileAlive drops a reply that lands after the screen is gone (no stale back())', async () => {
+  let alive = true;
+  let backs = 0;
+  let release;
+  const slow = () => new Promise((resolve) => (release = resolve));
+  const { fn } = fakeFetch(() => slow().then(json(201, { id: 'office', name: 'Офис', items: [] })));
+  const pending = createCollection('http://test', 'Офис', fn).then(whileAlive(() => alive, () => backs++));
+  alive = false; // «‹ Назад» tapped before the reply
+  await new Promise((r) => setTimeout(r, 0));
+  release();
+  await pending;
+  assert.equal(backs, 0);
+});
+
+test('whileAlive checks alive at the moment of the call, not when it was made', () => {
+  let alive = false;
+  let calls = 0;
+  const act = whileAlive(() => alive, () => calls++);
+  act();
+  alive = true;
+  act();
+  assert.equal(calls, 1);
 });

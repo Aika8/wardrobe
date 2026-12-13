@@ -1,13 +1,13 @@
 // Route `collection-new` (WR-153): name a new, empty collection. Draft — вид проверяет Aika: there is no mockup; built
 // only from DESIGN.md components with its tokens. The client only trims the name (`newCollection.ts`); the server
 // decides whether it is valid or taken, and its refusal is shown under the field.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { createCollection } from '../api/collections.ts';
 import { failureText } from '../builder.ts';
 import { API_URL } from '../config.ts';
 import type { ScreenProps } from '../nav.ts';
-import { nameError, trimmedName } from '../newCollection.ts';
+import { nameError, trimmedName, whileAlive } from '../newCollection.ts';
 import { Button } from '../ui/Button.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { TextField } from '../ui/TextField.tsx';
@@ -18,6 +18,14 @@ export function NewCollection({ back }: ScreenProps) {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [topError, setTopError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // False once the screen is gone: a reply that lands later is dropped (`whileAlive`), see DECISIONS.md WR-153.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const change = (next: string) => {
     setText(next);
@@ -30,14 +38,17 @@ export function NewCollection({ back }: ScreenProps) {
     setSaving(true);
     setFieldError(null);
     setTopError(null);
+    const isAlive = () => alive.current;
     createCollection(API_URL, trimmedName(text))
-      .then(() => back())
-      .catch((e: unknown) => {
-        const forField = nameError(e);
-        if (forField !== null) setFieldError(forField);
-        else setTopError(failureText(e));
-        setSaving(false);
-      });
+      .then(whileAlive(isAlive, () => back()))
+      .catch(
+        whileAlive(isAlive, (e: unknown) => {
+          const forField = nameError(e);
+          if (forField !== null) setFieldError(forField);
+          else setTopError(failureText(e));
+          setSaving(false);
+        }),
+      );
   };
 
   return (

@@ -7,6 +7,7 @@ import { Calendar } from './Calendar.tsx';
 import { Home } from './Home.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
+import { NewCollection } from './NewCollection.tsx';
 import { Sheet } from './Sheet.tsx';
 import { ShouldBuy } from './ShouldBuy.tsx';
 import { Trip } from './Trip.tsx';
@@ -25,6 +26,7 @@ export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   buy: ShouldBuy,
   trip: Trip,
   wear: WearStats,
+  'collection-new': NewCollection,
 };
 
 /** Shown at start and for any unknown route: the home screen (WR-142). */

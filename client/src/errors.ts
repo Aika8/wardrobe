@@ -19,6 +19,7 @@ export const ERROR_TITLES: Readonly<Record<string, string>> = {
   IMPOSSIBLE_OUTFIT: 'Такой образ не собрать',
   BAD_REQUEST: 'Сервер не понял запрос',
   ITEM_NOT_CLEAN: 'Вещь сейчас не чистая',
+  DUPLICATE_NAME: 'Такое название уже есть',
   // Client-only codes: the server never sends these.
   NETWORK: 'Нет связи с сервером',
   BAD_JSON: 'Сервер ответил непонятно',

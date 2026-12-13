@@ -1123,6 +1123,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   («в груди свободно», «по длине коротко»); no `diffText` («на 2 см»): the contract's `FitNote` has no difference.
   The screenshot is of `#/me` (the avatar screen's route; the issue said `#/avatar`, which is not a route). Not
   taken: moving the components to `client/src/ui/`, the task's wordings. Undo: queue the move or the wording change.
+- WR-161: the list's count line reuses `subtitle` of `client/src/wardrobe.ts` (the wardrobe screen's «N вещей · без
+  ограничений»), not a second helper, and counts every item whatever chip is chosen (as the mockup's «64 вещи»). The
+  row thumb size (48) moved to `itemListView.ts` as `ROW_THUMB`, so `ItemList.tsx` holds no pixel number. The
+  no-bare-number check of `item-list-view.test.mjs` allows the key `flex` (`flex: 1` is a layout ratio, not a pixel
+  size). Not taken: counting only the filtered rows (the title would change with every chip). Undo: pass the
+  filtered rows to `countLine`.
 - WR-156 (doll try-on tabs): `choose(chosen, item, items)` takes the items as a third argument, so it knows the tab
   of each chosen id (the task wrote `choose(chosen, item)`). Ids in no doll tab (a route that named shoes) stay after
   the tabbed ones; a tap on a tab cannot touch them. A 409 keeps the new choice highlighted in the strip and the last

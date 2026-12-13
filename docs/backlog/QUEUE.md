@@ -6695,3 +6695,19 @@ Check the key names first, before the existing field checks, so a misspelt key i
 correct spelling reported missing. Same message shape as the `/outfits/fit` task: `<key>: not a field of this
 request; the fields are days, minTemp, maxTemp, laundry`, `fields: [<key>]`. Do not turn on
 `FAIL_ON_UNKNOWN_PROPERTIES` globally; do not touch the contract, the domain or any existing test. Run `make test`.
+
+### AUTO-20261213-12 — Name an empty body key on `POST /outfits/fit` without an empty `fields` entry
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/FitController.java`, `app/src/test/java/wardrobe/app/FitUnknownKeysTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.FitUnknownKeysTest'`
+- expect: green; a new case `{"items":["white-shirt"],"":1}` answers 400 `BAD_REQUEST` whose body is valid against the contract's `Error` schema (no `""` in `fields`, message not starting with `:`); the new case failed before the fix
+- source: issue#301#1
+- added: 2026-12-13
+- priority: bug
+
+Why: `FitController.java` `refuseUnknownKeys` / `unknownKey` (added by AUTO-20261213-7) answer the key `""` with `{"message":": not a field of this request; …","fields":[""]}`, but `api/openapi.yaml` `Error.fields.items` has `minLength: 1`, so the answer breaks the contract. No current caller sends that key (the client builds the body from fixed keys and tolerates the shape), so nothing breaks today; found by AUTO-20261213-7, reviewer (dim=deep), 2026-12-13
+
+Refuse an empty key name as well, but word it so that the answer keeps to the contract: e.g. leave `fields` out for
+an empty key and say `an empty key is not a field of this request; the fields are items, occasion, weather`. Check
+the answer against the `Error` schema in the test as `FitUnknownKeysTest` already does for the other cases.

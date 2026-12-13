@@ -1099,10 +1099,23 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
   and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
   undo: `client/src/ui/TextField.tsx`.
+- AUTO-20261212-14: the calendar shows only months whose grid `monthGrid` can draw — `calendarMonth` in
+  `client/src/calendarScreen.ts` asks the grid (try/catch on its `RangeError`) instead of repeating its year range, so
+  the range has one judge; `#/calendar/9999-12` falls back to this month like any bad param. At the edge «‹» or «›» is
+  not drawn (`calendarNeighbour` is `null`); its box stays, transparent, so the year does not move. `dates.ts` is
+  unchanged. The fix ships without its test: the task's only test path is an existing, append-only file (as for
+  AUTO-20261201-11); checked locally with a throwaway test, and the test comes as its own task (tech-debt note). Not
+  taken: a greyed, unpressable arrow (a look DESIGN.md does not have). Undo: `calendarMonth`/`calendarNeighbour` and
+  `MonthArrow` in `client/src/screens/Calendar.tsx`.
 - AUTO-20261212-10: ships its code change (`WhyItFits` keyed by position, one list in the builder) without a test
   of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
   that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
   task's PR.
+- AUTO-20261213-1: AUTO-20261212-10 changes only `client/src/ui/WhyItFits.tsx` and `client/src/screens/Builder.tsx`;
+  its pinning test is this task (`client/test/why-it-fits.test.mjs`: distinct keys for two «Сезон» lines, and one
+  `WhyItFits` in the builder with the `why` lines then the failed checks). Not taken: widening AUTO-20261212-10's
+  `paths` (`QUEUE.md` is protected), merging it untested, dropping the fix. Undo: revert AUTO-20261212-10 and delete
+  `client/test/why-it-fits.test.mjs`.
 - WR-150: the measurements and fit notes beside the doll already exist (WR-027, `client/src/avatar/outfit.ts`), so
   per the decision on issue #282 no `ui/MeasureRow.tsx`, `ui/FitNote.tsx` or `ui/fitNotes.ts` is made and
   `screens/Avatar.tsx` and `Sheet.tsx` stay as they are; only `client/test/fit-notes.test.mjs` pins the existing code

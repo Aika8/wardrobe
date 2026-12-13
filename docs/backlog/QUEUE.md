@@ -6516,3 +6516,21 @@ In `StatusBadge.tsx` add `label?: string` and render `label ?? statusWord(status
 `since` text and its comment, keep the accessibility label. Add a badge with a label to `#/sheet`. The test uses the
 fake renderer of `client/test/screens.test.mjs` (copy its helpers; do not edit that file). Run
 `npm run look -- shoot before/after` and list changed shots as «вид проверяет Aika».
+
+### AUTO-20261213-4 — Test that the calendar shows only months its grid can draw
+- status: todo
+- size: S
+- paths: `client/test/calendar-range.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test covers `calendarMonth` and `calendarNeighbour` at both edges of years 1–9999
+- source: docs/backlog/tech-debt/2026-12-13-AUTO-20261212-14-1.md#1
+- added: 2026-12-13
+
+Why: `client/src/calendarScreen.ts` — AUTO-20261212-14 fixed the crash on `#/calendar/9999-12` (and «›» on 9999-11/12, «‹» on 0001-01) but shipped without its test: the task's only test path, `client/test/calendar-screen.test.mjs`, is an existing, append-only file; found by AUTO-20261212-14, executor, 2026-12-13
+
+Add a new test file `client/test/calendar-range.test.mjs` (do not edit `calendar-screen.test.mjs`). Check:
+`calendarMonth('9999-12')` is `null` (its grid would pad into 10000-01-02); `calendarMonth('9999-11')` and
+`calendarMonth('0001-01')` are months (0001-01-01 is a Monday, so its grid needs no earlier days); a bad param such as
+`'2026-13'` is `null`; `calendarNeighbour('9999-11', 1)`, `calendarNeighbour('9999-12', 1)` and
+`calendarNeighbour('0001-01', -1)` are `null`; `calendarNeighbour('9999-11', -1)` is `'9999-10'` and
+`calendarNeighbour('2026-12', 1)` is `'2027-01'`.

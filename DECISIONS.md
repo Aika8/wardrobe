@@ -1066,6 +1066,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
   `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
   Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).
+- WR-149: `Button` has no disabled state, so «Проверить» before the candidate is complete is drawn `quiet` and its
+  press does nothing; once every field is chosen it turns `primary`. Not taken: hiding the button (she would not see
+  what she is filling in for), a new disabled look (a design change, Aika's). Undo: `kind` in `ShouldBuy.tsx`.
+- WR-149: the gap of a FILLS_GAP reason is named by `TYPE_LABEL` of the gap's `slot` (the contract's `Gap` has a
+  `slot`, whose values are the item types); a FILLS_GAP with no n-th gap in `fills` shows the server's own text, not
+  a guess. Reason lines are plain text lines with dashed rules: `WhyItFits` needs a rule name and ✓/✗ per line, which
+  a buy reason does not have. The verdict card is shown below the chips; the route has no link-in for a prefilled
+  candidate. Undo: `reasonText` in `client/src/buy.ts`.
 - WR-148: the trip screen's temperature chips are display presets, not a rule (what to pack is the server's
   `PackTrip`): «мороз» −15…−5, «холодно» −5…5, «прохладно» 5…15, «тепло» 15…25, «жара» 25…35 °C, sent as `minTemp` /
   `maxTemp` (`TRIP_TEMPS` in `client/src/trip.ts`). Chosen before the first tap: 5 days, «тепло», no laundry

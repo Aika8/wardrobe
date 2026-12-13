@@ -8,6 +8,7 @@ import { Home } from './Home.tsx';
 import { ItemList } from './ItemList.tsx';
 import { ItemScreen } from './ItemScreen.tsx';
 import { Sheet } from './Sheet.tsx';
+import { ShouldBuy } from './ShouldBuy.tsx';
 import { Trip } from './Trip.tsx';
 import { Wardrobe } from './Wardrobe.tsx';
 import { WearStats } from './WearStats.tsx';
@@ -21,6 +22,7 @@ export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   builder: Builder,
   wardrobe: Wardrobe,
   calendar: Calendar,
+  buy: ShouldBuy,
   trip: Trip,
   wear: WearStats,
 };

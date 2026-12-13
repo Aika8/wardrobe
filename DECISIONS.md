@@ -1116,3 +1116,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `WhyItFits` in the builder with the `why` lines then the failed checks). Not taken: widening AUTO-20261212-10's
   `paths` (`QUEUE.md` is protected), merging it untested, dropping the fix. Undo: revert AUTO-20261212-10 and delete
   `client/test/why-it-fits.test.mjs`.
+- WR-150: the measurements and fit notes beside the doll already exist (WR-027, `client/src/avatar/outfit.ts`), so
+  per the decision on issue #282 no `ui/MeasureRow.tsx`, `ui/FitNote.tsx` or `ui/fitNotes.ts` is made and
+  `screens/Avatar.tsx` and `Sheet.tsx` stay as they are; only `client/test/fit-notes.test.mjs` pins the existing code
+  (every contract `FitNote.kind` has Russian text, centimetres only from `mmToCmText`). Wordings stay WR-027's
+  («в груди свободно», «по длине коротко»); no `diffText` («на 2 см»): the contract's `FitNote` has no difference.
+  The screenshot is of `#/me` (the avatar screen's route; the issue said `#/avatar`, which is not a route). Not
+  taken: moving the components to `client/src/ui/`, the task's wordings. Undo: queue the move or the wording change.

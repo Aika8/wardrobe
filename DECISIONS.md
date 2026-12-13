@@ -1138,3 +1138,21 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `sizedFitRows` (tryOn.ts) applies it, keeping server notes when there are any. The first tab shown is «Верх».
   Not taken: reverting the choice on 409 (the strip would hide what was refused); a new `choose` signature with
   items in place of ids. Undo: edit `client/src/avatar/tryOn.ts` and `Avatar.tsx`.
+- WR-153: what the «Название» field shows for 409 `DUPLICATE_NAME` / 400 `BAD_REQUEST` — the `errors.ts` title, a
+  colon, then the server's reason (as `failureText` of `builder.ts` words errors), since «Сервер не понял запрос»
+  alone does not say what is wrong with a name. Not taken: the title alone (no reason), the server text alone (not
+  Russian). `trimmedName` touches only the plain space U+0020; other whitespace (no-break spaces, tabs) is left for
+  the server to judge (`ItemCollection.checkedName`). No `maxLength` on the field: the 40-character limit is the
+  server's rule. Back from `collection-new` reloads the collections because `App` keys each screen by route name
+  (the wardrobe mounts again), so `Wardrobe.tsx` needed no focus reload. Undo: `client/src/newCollection.ts`.
+- WR-153 (fix round 1): a create whose reply lands after `collection-new` is gone (the user tapped «‹ Назад» and
+  moved on) is dropped — no `back()`, no state set — via a `useRef` alive flag cleared on unmount and `whileAlive`
+  of `newCollection.ts`; otherwise the late `back()` pops whatever route is on top now. Not taken: disabling «‹ Назад»
+  while saving (Button has no disabled look in DESIGN.md). The collection is still created on the server and shows
+  on the wardrobe's next load. Undo: drop `whileAlive` from `NewCollection.tsx`.
+- WR-153 (fix round 2): a successful create leaves with `reset({name: 'wardrobe'})` (`leaveAfterCreate` of
+  `newCollection.ts`) instead of `back()`: after a reload or a link on `#/collection-new` the history is that route
+  alone, `back()` does nothing at the root and the form stayed frozen after the collection was made. The screen is
+  opened only from the wardrobe's NewCard, so from there both end at `[wardrobe]`. Not taken: resetting `saving` and
+  staying on the form with a «made» note (needs a look not in DESIGN.md, and a second tap would then get 409).
+  «‹ Назад» at the root still does nothing, like on every other screen. Undo: `leaveAfterCreate` back to `back()`.

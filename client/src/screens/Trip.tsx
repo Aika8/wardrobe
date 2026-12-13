@@ -13,7 +13,7 @@ import { errorText } from '../errors.ts';
 import type { Item } from '../items.ts';
 import type { ScreenProps } from '../nav.ts';
 import { itemsCount } from '../plural.ts';
-import { daysText, planIds, shortageText, slotTitle, TRIP_DAYS, TRIP_TEMPS } from '../trip.ts';
+import { daysText, planIds, sameTripChoice, shortageText, slotTitle, TRIP_DAYS, TRIP_TEMPS, type TripChoice } from '../trip.ts';
 import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
@@ -39,7 +39,9 @@ export function Trip({ back }: ScreenProps) {
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [tempKey, setTempKey] = useState(DEFAULT_TEMP);
   const [laundry, setLaundry] = useState(false);
-  const [plan, setPlan] = useState<TripPlan | null>(null);
+  // The last plan with the choice it was asked with; it is shown and taken only while the chips equal that choice
+  // (DECISIONS.md, AUTO-20261213-5), so a late answer or a chip tap never puts it under other chips.
+  const [plan, setPlan] = useState<{ choice: TripChoice; plan: TripPlan } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,12 +70,17 @@ export function Trip({ back }: ScreenProps) {
       .finally(() => setBusy(false));
   };
 
-  const ask = () =>
-    run(async () => {
-      const temp = TRIP_TEMPS.find((t) => t.key === tempKey) ?? TRIP_TEMPS[0]!;
-      setPlan(await planTrip(API_URL, { days, minTemp: temp.minTemp, maxTemp: temp.maxTemp, laundry }));
+  const current: TripChoice = { days, tempKey, laundry };
+
+  const ask = () => {
+    const choice = current;
+    return run(async () => {
+      const temp = TRIP_TEMPS.find((t) => t.key === choice.tempKey) ?? TRIP_TEMPS[0]!;
+      const answer = await planTrip(API_URL, { days: choice.days, minTemp: temp.minTemp, maxTemp: temp.maxTemp, laundry: choice.laundry });
+      setPlan({ choice, plan: answer });
       return null;
     });
+  };
 
   const take = (p: TripPlan) =>
     run(async () => {
@@ -91,7 +98,8 @@ export function Trip({ back }: ScreenProps) {
       return `${itemsCount(returned.length)} ${status === 'CLEAN' ? 'снова в шкафу' : 'в стирке'}`;
     });
 
-  const ids = plan ? planIds(plan) : [];
+  const shown = plan !== null && sameTripChoice(plan.choice, current) ? plan.plan : null;
+  const ids = shown ? planIds(shown) : [];
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} testID={items !== null || loadError !== null ? 'screen' : undefined}>
@@ -129,9 +137,9 @@ export function Trip({ back }: ScreenProps) {
       {error !== null && <Text style={styles.error}>{error}</Text>}
       {note !== null && <Text style={styles.note}>{note}</Text>}
 
-      {plan !== null && (
+      {shown !== null && (
         <View>
-          {plan.slots.map((slot) => (
+          {shown.slots.map((slot) => (
             <View key={slot.type}>
               <SectionTitle title={slotTitle(slot)} />
               <ScrollView horizontal contentContainerStyle={styles.row}>
@@ -141,9 +149,9 @@ export function Trip({ back }: ScreenProps) {
               </ScrollView>
             </View>
           ))}
-          {plan.shortages.length > 0 && (
+          {shown.shortages.length > 0 && (
             <View style={styles.action}>
-              {plan.shortages.map((s) => (
+              {shown.shortages.map((s) => (
                 <Text key={s.type} style={styles.short}>
                   {shortageText(s)}
                 </Text>
@@ -152,7 +160,7 @@ export function Trip({ back }: ScreenProps) {
           )}
           {ids.length > 0 ? (
             <View style={styles.action}>
-              <Button label="Взять в поездку" onPress={() => take(plan)} />
+              <Button label="Взять в поездку" onPress={() => take(shown)} />
             </View>
           ) : (
             <Text style={styles.short}>Чистых вещей для этой поездки нет</Text>

@@ -1156,3 +1156,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   opened only from the wardrobe's NewCard, so from there both end at `[wardrobe]`. Not taken: resetting `saving` and
   staying on the form with a «made» note (needs a look not in DESIGN.md, and a second tap would then get 409).
   «‹ Назад» at the root still does nothing, like on every other screen. Undo: `leaveAfterCreate` back to `back()`.
+- AUTO-20261213-5: the screen stores each plan together with the choice it was asked with (`{days, tempKey,
+  laundry}`) and renders the plan block, its shortages and «Взять в поездку» only while that choice equals the chips on
+  screen; a late answer is stored with its own choice, so it can never appear under other chips. Not taken: clearing the
+  plan on every chip tap (flipping back would lose a good plan and cost another call), a title «план на 5 дней, тепло»
+  over the plan (a new line of look, Aika's), `latestOnly` tickets (they drop a correct answer when she flips back).
+  Undo: render `plan` unconditionally again.

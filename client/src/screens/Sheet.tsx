@@ -31,6 +31,7 @@ import { StatTile } from '../ui/StatTile.tsx';
 import { StatusBadge } from '../ui/StatusBadge.tsx';
 import { StatusDot } from '../ui/StatusDot.tsx';
 import { StatusSwitch } from '../ui/StatusSwitch.tsx';
+import { TextField } from '../ui/TextField.tsx';
 import { tokens } from '../ui/tokens.ts';
 import { WeatherStrip } from '../ui/WeatherStrip.tsx';
 import { WhyItFits } from '../ui/WhyItFits.tsx';
@@ -347,6 +348,22 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
   {
     name: 'ItemStrip',
     render: () => <ItemStrip items={STRIP} selected={['shirt']} onItemPress={nothing} />,
+  },
+  {
+    name: 'TextField',
+    render: () => (
+      <View style={styles.column}>
+        <TextField label="Название" value="Голубые джинсы" onChange={nothing} />
+        <TextField
+          label="Ответ модели"
+          value=""
+          onChange={nothing}
+          placeholder="Вставь сохранённый ответ…"
+          error="Не вижу тип вещи — выбери его"
+          multiline
+        />
+      </View>
+    ),
   },
 ];
 

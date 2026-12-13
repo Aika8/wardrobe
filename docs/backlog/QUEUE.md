@@ -6430,3 +6430,89 @@ Make the calendar's accepted month range one the grid can draw: e.g. `parseYearM
 it) refuses a month whose `monthGrid` would leave years 1–9999, so the screen falls back to this month as for any bad
 param, and hide or disable «‹»/«›» when `shiftMonth` would leave that range. Keep `dates.ts` as is unless the grid
 itself is the better place; one rule in one place.
+
+### AUTO-20261212-15 — Keep one device-today helper for the client screens
+- status: todo
+- size: S
+- paths: `client/src/screens/Calendar.tsx`, `client/src/screens/WearStats.tsx`, `client/src/screen-today.ts`, `client/test/screen-today.test.mjs`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; `grep -rn "function deviceToday" client/src` prints one line, and both screens import it
+- source: issue#280#1
+- added: 2026-12-12
+
+Why: `client/src/screens/WearStats.tsx:54` repeats the private `deviceToday()` of `client/src/screens/Calendar.tsx:45`. If one copy changes (for example how today is read from the device clock) the calendar and the wear screen could use different "today" values. Found by WR-147, reviewer, 2026-12-12
+
+Move the three-line `deviceToday()` (today from the device clock as an ISO day, via `isoDate` of `dates.ts`) into one small client module and import it from both screens. No behaviour change.
+
+### AUTO-20261213-1 — Test that WhyItFits keys lines by position and the builder shows one list
+- status: todo
+- size: S
+- paths: `client/test/why-it-fits.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test renders `WhyItFits` with two lines titled «Сезон» and finds both rendered with distinct child keys, and finds the builder rendering exactly one `WhyItFits` holding the `why` lines followed by the failed checks; with `key={line.rule}` put back locally in `client/src/ui/WhyItFits.tsx` the key test fails
+- source: docs/backlog/proposals/2026-12-12-summary.md#1
+- added: 2026-12-13
+- priority: bug
+- depends: AUTO-20261212-10
+
+Why: PR #274 (AUTO-20261212-10) was parked: its review (round 1, Q3) found nothing pins the positional key or the single list, and the task's `paths` allow no test file
+
+Decision (without Aika): AUTO-20261212-10 changes only `client/src/ui/WhyItFits.tsx` and `client/src/screens/Builder.tsx`;
+its pinning test is this task; not taken: widening AUTO-20261212-10's `paths` (`QUEUE.md` is protected), merging it
+untested, dropping the fix; undo: revert AUTO-20261212-10 and delete `client/test/why-it-fits.test.mjs`. Add this as
+one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`.
+
+Read `client/test/screens.test.mjs` first: it transpiles a real `.tsx` with TypeScript and runs it with a tiny fake
+React; reuse that approach (copy the helpers into the new file; do not edit `screens.test.mjs`). Test 1: render
+`WhyItFits` with `[{ rule: 'Сезон', … }, { rule: 'Сезон', … }]` (the line shape from `client/src/builder.ts`
+`fitLines`), assert two line elements and that their `key`s differ. Test 2: render `Builder` with a stubbed fit answer
+that has one `why` line and one failed check, assert one `WhyItFits` element whose `lines` are the `why` line then the
+failed one. Change no source file.
+
+### AUTO-20261213-2 — Chip draws the status dot inside the pill (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/ui/Chip.tsx`, `client/src/screens/Wardrobe.tsx`, `client/src/screens/Sheet.tsx`, `client/test/chip-status.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test shows `Chip` with `status` renders a dot of `statusColour(status)` inside the pill before the label, and without `status` renders no dot; the wardrobe screen's four status chips pass `status` and no `StatusDot` stands beside them; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-summary.md#2
+- added: 2026-12-13
+
+Why: `client/src/screens/Wardrobe.tsx:77` — `Chip` has no place for a dot, so WR-143 puts a `StatusDot` beside each status chip, outside the pill; the mockup «2 · Шкаф» draws it inside (`.chip .badge i`). Tech-debt note `docs/backlog/tech-debt/2026-12-12-WR-143-1.md`, not taken by intake because it listed `docs/design/DESIGN.md`
+
+Decision (without Aika): `Chip` gets an optional `status` and draws its colour dot inside the pill, as the mockup;
+`docs/design/DESIGN.md` is not touched (it is Aika's) — the change is recorded in `DECISIONS.md` instead; not taken:
+leaving the dot beside the pill, editing `DESIGN.md`; undo: drop the prop and put the `StatusDot` back beside the
+chip. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed
+`AUTO-<this task's id>:`.
+
+In `Chip.tsx` add `status?: ItemStatus`; when set, draw a small round `View` filled with `statusColour(status)` from
+`client/src/ui/status.ts` before the label (size and gap from `tokens.ts`, no raw numbers — `ui-raw-values.test.mjs`
+checks). In `Wardrobe.tsx` pass `status={c.key}` to the status chips and remove the wrapper with the `StatusDot`.
+Add a `Chip` with `status` to the Chip entry of `#/sheet`. The test uses the fake renderer of
+`client/test/screens.test.mjs` (copy its helpers; do not edit that file). Run `npm run look -- shoot before/after`
+and list changed shots as «вид проверяет Aika».
+
+### AUTO-20261213-3 — StatusBadge says «с 1 декабря» inside the pill (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/ui/StatusBadge.tsx`, `client/src/screens/ItemDetails.tsx`, `client/src/screens/Sheet.tsx`, `client/test/status-badge-label.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && npm test`
+- expect: green; the new test shows `StatusBadge` with `label` renders that text inside the pill and without it the status word; the item card passes `badgeText(status, since)` and draws no separate «с …» text beside the badge; with `since` null the badge shows only the word; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-12-summary.md#3
+- added: 2026-12-13
+
+Why: `client/src/screens/ItemDetails.tsx:62` — `StatusBadge` shows only the status word, so WR-146 puts «с 1 декабря» beside the pill; the mockup «5 · Карточка вещи» has it inside. Tech-debt note `docs/backlog/tech-debt/2026-12-12-WR-146-1.md`, not taken by intake because it listed `docs/design/DESIGN.md`
+
+Decision (without Aika): `StatusBadge` gets an optional `label` (default: the status word) and the item card passes
+`badgeText(status, since)`, so «в стирке с 1 декабря» is one pill, as the mockup; `docs/design/DESIGN.md` is not
+touched (Aika's) — recorded in `DECISIONS.md`; not taken: leaving «с …» beside the pill, editing `DESIGN.md`; undo:
+drop the prop and put the text back beside the badge. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`; mark the WR-146 bullet about «с 1 декабря»
+beside the badge as undone by this task.
+
+In `StatusBadge.tsx` add `label?: string` and render `label ?? statusWord(status)`. In `ItemDetails.tsx` pass
+`label={badgeText(item.status, since)}` (from `client/src/itemCard.ts`, do not re-implement it), remove the separate
+`since` text and its comment, keep the accessibility label. Add a badge with a label to `#/sheet`. The test uses the
+fake renderer of `client/test/screens.test.mjs` (copy its helpers; do not edit that file). Run
+`npm run look -- shoot before/after` and list changed shots as «вид проверяет Aika».

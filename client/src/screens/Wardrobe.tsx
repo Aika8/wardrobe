@@ -92,9 +92,9 @@ export function Wardrobe({ go }: ScreenProps) {
               <CollectionCard card={collectionCard(c)} />
             </View>
           ))}
-          {/* Naming a collection needs a text field, which DESIGN.md has not got yet. */}
+          {/* Back from `collection-new` mounts this screen again (App keys it by route), so the list reloads. */}
           {cellWidth > 0 && <View style={cell}>
-            <NewCard label="Новая подборка" minHeight={NEW_CARD_HEIGHT} />
+            <NewCard label="Новая подборка" minHeight={NEW_CARD_HEIGHT} onPress={() => go({ name: 'collection-new' })} />
           </View>}
         </View>
       )}

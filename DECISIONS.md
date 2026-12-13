@@ -1108,3 +1108,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `WhyItFits` in the builder with the `why` lines then the failed checks). Not taken: widening AUTO-20261212-10's
   `paths` (`QUEUE.md` is protected), merging it untested, dropping the fix. Undo: revert AUTO-20261212-10 and delete
   `client/test/why-it-fits.test.mjs`.
+- WR-153: what the «Название» field shows for 409 `DUPLICATE_NAME` / 400 `BAD_REQUEST` — the `errors.ts` title, a
+  colon, then the server's reason (as `failureText` of `builder.ts` words errors), since «Сервер не понял запрос»
+  alone does not say what is wrong with a name. Not taken: the title alone (no reason), the server text alone (not
+  Russian). `trimmedName` touches only the plain space U+0020; other whitespace (no-break spaces, tabs) is left for
+  the server to judge (`ItemCollection.checkedName`). No `maxLength` on the field: the 40-character limit is the
+  server's rule. Back from `collection-new` reloads the collections because `App` keys each screen by route name
+  (the wardrobe mounts again), so `Wardrobe.tsx` needed no focus reload. Undo: `client/src/newCollection.ts`.

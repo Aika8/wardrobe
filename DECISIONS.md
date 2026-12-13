@@ -1015,6 +1015,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   not one: `WhyItFits` keys its lines by title, and a `why` line and a check can share one («Сезон»), which in one
   list would be a duplicate React key. Undo: one list once `WhyItFits` keys by index (tech-debt
   `2026-12-12-WR-144-1.md`).
+  Undone by AUTO-20261212-10: `WhyItFits` keys its lines by position, and the builder passes `[...why, ...failed]` to
+  one `WhyItFits`.
 - WR-144, an item id in the route that the wardrobe does not have is dropped (nothing chosen at the start), not sent
   to the server. While a fit request is out, the old reasons are cleared, so stale reasons about removed items are
   never shown. Saving with nothing chosen is sent as is: an empty outfit is the server's 400, shown with its message
@@ -1064,6 +1066,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (breaks a pinned test and the contract text «both lists hold the CLEAN items»), the client deciding slots from
   `type` (a rule re-implemented on the client), `GET /items/{id}/outfits` (409 for an item that is not clean).
   Undo: take `matches.goes[0]` again (`goesLine` in `client/src/api/itemCard.ts`).
+- WR-149: `Button` has no disabled state, so «Проверить» before the candidate is complete is drawn `quiet` and its
+  press does nothing; once every field is chosen it turns `primary`. Not taken: hiding the button (she would not see
+  what she is filling in for), a new disabled look (a design change, Aika's). Undo: `kind` in `ShouldBuy.tsx`.
+- WR-149: the gap of a FILLS_GAP reason is named by `TYPE_LABEL` of the gap's `slot` (the contract's `Gap` has a
+  `slot`, whose values are the item types); a FILLS_GAP with no n-th gap in `fills` shows the server's own text, not
+  a guess. Reason lines are plain text lines with dashed rules: `WhyItFits` needs a rule name and ✓/✗ per line, which
+  a buy reason does not have. The verdict card is shown below the chips; the route has no link-in for a prefilled
+  candidate. Undo: `reasonText` in `client/src/buy.ts`.
 - WR-148: the trip screen's temperature chips are display presets, not a rule (what to pack is the server's
   `PackTrip`): «мороз» −15…−5, «холодно» −5…5, «прохладно» 5…15, «тепло» 15…25, «жара» 25…35 °C, sent as `minTemp` /
   `maxTemp` (`TRIP_TEMPS` in `client/src/trip.ts`). Chosen before the first tap: 5 days, «тепло», no laundry
@@ -1084,3 +1094,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   WR-121's `AddItemApiTest`, and existing tests are never changed. «Similar» is `Similar.to` (WR-068) over the other
   items of the catalogue (archived ones are not owned); an item with an unknown colour, pattern or fabric answers
   `known: false, count: 0`. Cheap to undo: `SimilarController`, `OwnedLike`.
+- WR-151: the task and the mockup sheet's `.field` differ in two small things; the task's wording was taken. The
+  label is `xs` bold (the sheet: `sm`, 600) and the multiline text is `md` like the one-line field (the sheet: `sm`,
+  `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
+  and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
+  undo: `client/src/ui/TextField.tsx`.
+- AUTO-20261212-10: ships its code change (`WhyItFits` keyed by position, one list in the builder) without a test
+  of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
+  that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
+  task's PR.

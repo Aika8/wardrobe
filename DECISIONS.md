@@ -1156,3 +1156,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   opened only from the wardrobe's NewCard, so from there both end at `[wardrobe]`. Not taken: resetting `saving` and
   staying on the form with a «made» note (needs a look not in DESIGN.md, and a second tap would then get 409).
   «‹ Назад» at the root still does nothing, like on every other screen. Undo: `leaveAfterCreate` back to `back()`.
+- AUTO-20261213-7 — `POST /outfits/fit` refuses a body key the contract does not name (`FitRequest` and `Weather`
+  have `additionalProperties: false`): 400 `BAD_REQUEST`, message `<key>: not a field of this request; the fields are
+  items, occasion, weather` (inside the weather: `weather.<key>: …; the fields are celsius, rain, snow`), `fields:
+  [<key>]`. Top-level keys are checked first, then the weather's; within a level the first unknown key in body order
+  wins. The body is taken as a `JsonNode`, its key names checked, then read into the records as before (a record's
+  `@JsonAnySetter` map lost the body order; no global `FAIL_ON_UNKNOWN_PROPERTIES`); a body that is not an object, or
+  whose tree does not read, is still answered by `FitErrors`' unreadable-body message.
+  Not taken: ignoring the key, a warning field in the answer. Undo: remove the check.

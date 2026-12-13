@@ -1015,6 +1015,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   not one: `WhyItFits` keys its lines by title, and a `why` line and a check can share one («Сезон»), which in one
   list would be a duplicate React key. Undo: one list once `WhyItFits` keys by index (tech-debt
   `2026-12-12-WR-144-1.md`).
+  Undone by AUTO-20261212-10: `WhyItFits` keys its lines by position, and the builder passes `[...why, ...failed]` to
+  one `WhyItFits`.
 - WR-144, an item id in the route that the wardrobe does not have is dropped (nothing chosen at the start), not sent
   to the server. While a fit request is out, the old reasons are cleared, so stale reasons about removed items are
   never shown. Saving with nothing chosen is sent as is: an empty outfit is the server's 400, shown with its message
@@ -1091,3 +1093,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
   and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
   undo: `client/src/ui/TextField.tsx`.
+- AUTO-20261212-10: ships its code change (`WhyItFits` keyed by position, one list in the builder) without a test
+  of its own, per the decision on PR #274; the pinning test (`client/test/why-it-fits.test.mjs`) is a separate task
+  that depends on this one. Not taken: widening this task's `paths` (the queue is protected). Undo: revert this
+  task's PR.

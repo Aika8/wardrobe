@@ -11,8 +11,9 @@ export function WhyItFits({ lines }: { lines: readonly RuleLine[] }) {
     <View>
       {lines.map((line, i) => {
         const { mark, colour } = fitMark(line.fits);
+        // Keyed by position: two lines may share a title (a `why` «Сезон» and a check «Сезон»).
         return (
-          <View key={line.rule} style={[styles.line, i > 0 && styles.ruled]}>
+          <View key={i} style={[styles.line, i > 0 && styles.ruled]}>
             <Text style={[styles.mark, { color: colour }]} accessibilityLabel={line.fits ? 'да' : 'нет'}>{mark}</Text>
             <Text style={styles.text}>
               <Text style={styles.rule}>{line.rule}</Text> — {line.reason}

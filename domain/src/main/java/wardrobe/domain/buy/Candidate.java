@@ -52,6 +52,20 @@ public record Candidate(Optional<String> name, ItemType type, Colour colour, Pat
         seasons = Set.copyOf(EnumSet.copyOf(seasons));
     }
 
+    /**
+     * The card of an owned item as a candidate (WR-157: «у тебя уже есть N похожих» after adding it). An item whose
+     * colour, pattern or fabric is {@code UNKNOWN} gives {@link Optional#empty()}: a candidate refuses unknown fields,
+     * and we never guess them (intent 01, invariant 5). The item's status and cut play no part.
+     */
+    public static Optional<Candidate> of(Item item) {
+        Objects.requireNonNull(item, "item");
+        if (item.colour() == Colour.UNKNOWN || item.pattern() == Pattern.UNKNOWN || item.fabric() == Fabric.UNKNOWN) {
+            return Optional.empty();
+        }
+        return Optional.of(new Candidate(Optional.of(item.name()), item.type(), item.colour(), item.pattern(),
+                item.fabric(), item.seasons(), item.formality()));
+    }
+
     /** The card as a clean {@link Item}, so the existing rules judge it without a second copy of any rule. */
     public Item asItem() {
         return new Item(ID, name.orElse(DEFAULT_NAME), type, colour, pattern, fabric, seasons, formality,

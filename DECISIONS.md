@@ -1078,3 +1078,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
   «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
   catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.
+- WR-157: how «у тебя уже есть N похожих» reaches the client after adding an item. Chosen: a new read-only
+  `GET /items/{id}/similar` → `{known, count, items}` that the client calls right after `POST /items`. Not taken: a
+  field in the `POST /items` 201 body — that body is validated against `Item` (`additionalProperties: false`) by
+  WR-121's `AddItemApiTest`, and existing tests are never changed. «Similar» is `Similar.to` (WR-068) over the other
+  items of the catalogue (archived ones are not owned); an item with an unknown colour, pattern or fabric answers
+  `known: false, count: 0`. Cheap to undo: `SimilarController`, `OwnedLike`.

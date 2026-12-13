@@ -7,6 +7,7 @@ import { FILTER_STATUSES, filterByStatus, filterChips, type StatusFilter } from 
 import type { Item } from '../items.ts';
 import type { ScreenProps } from '../nav.ts';
 import { Chip } from '../ui/Chip.tsx';
+import { chipStatus } from '../ui/chipStatus.ts';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
 import { PaperCard } from '../ui/PaperCard.tsx';
 import { pressProps } from '../ui/press.ts';
@@ -45,6 +46,7 @@ export function ItemList({ route, go, reset }: ScreenProps) {
               key={c.key}
               label={c.label}
               count={c.count}
+              status={chipStatus(c.key)}
               selected={c.key === filter}
               onPress={() => setFilter(c.key)}
             />

@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FitNote } from '../avatar/FitNote.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
 import { type Item, parseItems } from '../items.ts';
+import { COLOUR_LABEL } from '../labels.ts';
 import { collectionCard } from '../collections.ts';
 import { monthGrid } from '../dates.ts';
 import { BottomNav } from '../ui/BottomNav.tsx';
@@ -48,6 +49,9 @@ const SAMPLE: Pick<Item, 'name' | 'type' | 'colour' | 'status'>[] = [
   { name: 'Платье', type: 'DRESS', colour: 'GREEN', status: 'ON_TRIP' },
   { name: 'Сумка', type: 'ACCESSORY', colour: 'YELLOW', status: 'IN_REPAIR' },
 ];
+
+/** The item colours a drawing can take (all but UNKNOWN): ClothingDrawing shows each kind in a different one. */
+const ITEM_COLOURS = Object.keys(COLOUR_LABEL).filter((c) => c !== 'UNKNOWN');
 
 /** Striped drawings (pattern STRIPED, ADR-0005): light and dark cloth, a top of each cut, and shoes (not striped). */
 const STRIPED: [GarmentKind, string][] = [
@@ -105,7 +109,7 @@ const COLLECTIONS = [
 
 /** Sizes of the sample drawings in points (drawing sizes, not tokens: DESIGN.md). */
 const DRAWING = 56;
-const DOLL = 220;
+const DOLL = 260;
 /** Width of a sample StatTile: a third of the mockup's month summary (its catalogue cell is 96 px). */
 const TILE = 96;
 /** A NewCard beside the collection cards: the mockup's `.newc` is 190 px high in a two-column grid. */
@@ -182,7 +186,7 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
     render: () => (
       <View style={styles.row}>
         {SAMPLE.map((item, i) => (
-          <ItemThumb key={item.name} item={item} shape={i % 2 === 0 ? 'round' : 'square'} withStatus={i > 1} />
+          <ItemThumb key={item.name} item={item} shape={i === 0 ? 'square' : 'round'} withStatus={i > 1} />
         ))}
       </View>
     ),
@@ -192,7 +196,7 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
     render: () => (
       <View style={styles.row}>
         {GARMENT_KINDS.map((kind, i) => (
-          <ClothingDrawing key={kind} kind={kind} colour={SAMPLE[i % SAMPLE.length]!.colour} size={DRAWING} />
+          <ClothingDrawing key={kind} kind={kind} colour={ITEM_COLOURS[i % ITEM_COLOURS.length]!} size={DRAWING} />
         ))}
       </View>
     ),
@@ -235,7 +239,15 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
       </PaperCard>
     ),
   },
-  { name: 'PaperDoll', render: () => <PaperDoll height={DOLL} clothes={{ shirt: 'WHITE', trousers: 'NAVY' }} /> },
+  {
+    name: 'PaperDoll',
+    render: () => (
+      <View style={styles.row}>
+        <PaperDoll height={DOLL} />
+        <PaperDoll height={DOLL} clothes={{ shirt: 'WHITE', trousers: 'NAVY' }} />
+      </View>
+    ),
+  },
   {
     name: 'ClothingDrawing striped',
     render: () => (

@@ -207,3 +207,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261213-1 ← docs/backlog/proposals/2026-12-12-summary.md#1 «Test that WhyItFits keys lines by position and the builder shows one list»
 - accepted: AUTO-20261213-2 ← docs/backlog/proposals/2026-12-12-summary.md#2 «Chip draws the status dot inside the pill (вид проверяет Aika)»
 - accepted: AUTO-20261213-3 ← docs/backlog/proposals/2026-12-12-summary.md#3 «StatusBadge says «с 1 декабря» inside the pill (вид проверяет Aika)»
+- accepted: AUTO-20261213-4 ← docs/backlog/tech-debt/2026-12-13-AUTO-20261212-14-1.md#1 «Test that the calendar shows only months its grid can draw»

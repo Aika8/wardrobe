@@ -1072,3 +1072,22 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   a guess. Reason lines are plain text lines with dashed rules: `WhyItFits` needs a rule name and ✓/✗ per line, which
   a buy reason does not have. The verdict card is shown below the chips; the route has no link-in for a prefilled
   candidate. Undo: `reasonText` in `client/src/buy.ts`.
+- WR-148: the trip screen's temperature chips are display presets, not a rule (what to pack is the server's
+  `PackTrip`): «мороз» −15…−5, «холодно» −5…5, «прохладно» 5…15, «тепло» 15…25, «жара» 25…35 °C, sent as `minTemp` /
+  `maxTemp` (`TRIP_TEMPS` in `client/src/trip.ts`). Chosen before the first tap: 5 days, «тепло», no laundry
+  (`DEFAULT_DAYS`, `DEFAULT_TEMP` in `client/src/screens/Trip.tsx`). Shortages are `ink-soft` text lines
+  («Обувь: нужно 2, нашлось 1»), not `WhyItFits`: its lines need a rule name and a reason, not a plain line. Not taken:
+  a free number field (the task asks for chips only), the server's English `message` on screen (not Russian).
+  Undo: change the table or the two constants.
+- WR-147, the periods end today by the device clock (as the calendar) and include it: «30 дней» is today and the 29
+  days before it, «90 дней» today and the 89 before; «всё время» sends no `from`. Alternative not taken: today and 30
+  whole days before it (31 days). Cheap to undo: `periodRange` in `client/src/wearScreen.ts`.
+- WR-147, the period chip is the screen's own state, not a route parameter: changing it does not add a step to «‹».
+  The subtitle of «всё время» is «за всё время по 12 декабря». An empty section («Давно не надевала», «Чаще всего»,
+  «Цена за носку» with no rows at all) shows a soft «—» so the screen is never blank; a priced cost row whose item the
+  catalogue does not know shows its id. Cheap to undo: `client/src/screens/WearStats.tsx`.
+- WR-151: the task and the mockup sheet's `.field` differ in two small things; the task's wording was taken. The
+  label is `xs` bold (the sheet: `sm`, 600) and the multiline text is `md` like the one-line field (the sheet: `sm`,
+  `min-height` 64 px — the task asks for at least six lines). The `rule` outline is an inset 1.5 px shadow, as Button
+  and Chip draw theirs. The length note is `xs` in `ink-faint` (neither the table nor the sheet shows it). Cheap to
+  undo: `client/src/ui/TextField.tsx`.

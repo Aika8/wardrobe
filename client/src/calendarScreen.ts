@@ -2,7 +2,7 @@
 // tested with `node --test`). Every count is read from the server's answers (`GET /wear`, `GET /stats/wear`): this
 // file only picks what each day and each tile shows. Dates are ISO strings handled by `dates.ts`.
 import type { ItemWear, WearEvent } from './api/wear.ts';
-import { daysInMonth, isoDate } from './dates.ts';
+import { daysInMonth, isoDate, monthGrid } from './dates.ts';
 import type { Item } from './items.ts';
 import { OUTFIT_FORMS, plural } from './plural.ts';
 
@@ -18,6 +18,35 @@ export function parseYearMonth(s: string | undefined): YearMonth | null {
   const y = Number(match[1]);
   const m = Number(match[2]);
   return y >= 1 && m >= 1 && m <= 12 ? { y, m } : null;
+}
+
+/**
+ * The month the calendar shows for a route param: a real `YYYY-MM` (`parseYearMonth`) whose grid `monthGrid` can
+ * draw — its padding weeks must stay within years 1–9999 (9999-12 pads into 10000-01-02); else `null` (the screen
+ * shows this month, as for any bad param). The grid stays the one judge of its own range: it is asked, not mirrored.
+ */
+export function calendarMonth(s: string | undefined): YearMonth | null {
+  const parsed = parseYearMonth(s);
+  if (parsed === null) return null;
+  try {
+    monthGrid(parsed.y, parsed.m);
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+  return parsed;
+}
+
+/** The month «‹» (`by` −1) or «›» (`by` 1) leads to, or `null` when the calendar cannot show it (the arrow is hidden). */
+export function calendarNeighbour(ym: string, by: number): string | null {
+  let shifted: string;
+  try {
+    shifted = shiftMonth(ym, by);
+  } catch (e) {
+    if (e instanceof RangeError) return null;
+    throw e;
+  }
+  return calendarMonth(shifted) === null ? null : shifted;
 }
 
 /** `{ y: 2026, m: 12 }` → `'2026-12'`. */

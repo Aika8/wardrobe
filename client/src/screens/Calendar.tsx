@@ -8,14 +8,14 @@ import { ApiError } from '../api/http.ts';
 import { listItems } from '../api/items.ts';
 import { type ItemWear, listWear, type WearEvent, wearStats } from '../api/wear.ts';
 import {
+  calendarMonth,
+  calendarNeighbour,
   dayThumbs,
   idleUnwearable,
   monthPeriod,
   monthTotals,
   notWornLabel,
   outfitsLabel,
-  parseYearMonth,
-  shiftMonth,
   type YearMonth,
   yearMonthText,
 } from '../calendarScreen.ts';
@@ -52,10 +52,31 @@ const MOST_WORN_DRAWING = 30;
 
 type Month = { events: WearEvent[]; stats: ItemWear[]; items: Item[] };
 
+/**
+ * «‹» or «›» beside the year. At the edge of the months the calendar can show (`to` is `null`) the arrow is not
+ * drawn, but its box keeps its place so the year does not move.
+ */
+function MonthArrow({ to, glyph, label, go }: { to: string | null; glyph: string; label: string; go: ScreenProps['go'] }) {
+  if (to === null) {
+    return (
+      <View style={styles.arrowBox} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.arrow, styles.arrowHidden]}>{glyph}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.arrowBox} {...pressProps(() => go({ name: 'calendar', param: to }), label)}>
+      <Text style={styles.arrow}>{glyph}</Text>
+    </View>
+  );
+}
+
 export function Calendar({ route, go }: ScreenProps) {
   const today = deviceToday();
-  const shown: YearMonth = parseYearMonth(route.param) ?? { y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) };
+  const shown: YearMonth = calendarMonth(route.param) ?? { y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) };
   const key = yearMonthText(shown);
+  const previous = calendarNeighbour(key, -1);
+  const next = calendarNeighbour(key, 1);
   const [data, setData] = useState<{ key: string; month: Month } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,13 +104,9 @@ export function Calendar({ route, go }: ScreenProps) {
       <View style={styles.header}>
         <ScreenTitle title={monthTitle(shown.y, shown.m)} />
         <View style={styles.year}>
-          <View style={styles.arrowBox} {...pressProps(() => go({ name: 'calendar', param: shiftMonth(key, -1) }), 'Предыдущий месяц')}>
-            <Text style={styles.arrow}>‹</Text>
-          </View>
+          <MonthArrow to={previous} glyph="‹" label="Предыдущий месяц" go={go} />
           <Text style={styles.yearText}>{shown.y}</Text>
-          <View style={styles.arrowBox} {...pressProps(() => go({ name: 'calendar', param: shiftMonth(key, 1) }), 'Следующий месяц')}>
-            <Text style={styles.arrow}>›</Text>
-          </View>
+          <MonthArrow to={next} glyph="›" label="Следующий месяц" go={go} />
         </View>
       </View>
 
@@ -154,6 +171,7 @@ const styles = StyleSheet.create({
     color: tokens.colour['ink-soft'],
   },
   arrowBox: { paddingHorizontal: tokens.space.xs },
+  arrowHidden: { opacity: 0 },
   grid: { marginTop: tokens.space.sm },
   error: { fontSize: tokens.font.size.sm, color: tokens.colour.terracotta, marginBottom: tokens.space.md },
   tiles: { flexDirection: 'row', gap: tokens.space.sm },

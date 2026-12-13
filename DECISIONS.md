@@ -1120,3 +1120,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   of `newCollection.ts`; otherwise the late `back()` pops whatever route is on top now. Not taken: disabling «‹ Назад»
   while saving (Button has no disabled look in DESIGN.md). The collection is still created on the server and shows
   on the wardrobe's next load. Undo: drop `whileAlive` from `NewCollection.tsx`.
+- WR-153 (fix round 2): a successful create leaves with `reset({name: 'wardrobe'})` (`leaveAfterCreate` of
+  `newCollection.ts`) instead of `back()`: after a reload or a link on `#/collection-new` the history is that route
+  alone, `back()` does nothing at the root and the form stayed frozen after the collection was made. The screen is
+  opened only from the wardrobe's NewCard, so from there both end at `[wardrobe]`. Not taken: resetting `saving` and
+  staying on the form with a «made» note (needs a look not in DESIGN.md, and a second tap would then get 409).
+  «‹ Назад» at the root still does nothing, like on every other screen. Undo: `leaveAfterCreate` back to `back()`.

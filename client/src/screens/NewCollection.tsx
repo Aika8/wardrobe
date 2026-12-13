@@ -7,13 +7,13 @@ import { createCollection } from '../api/collections.ts';
 import { failureText } from '../builder.ts';
 import { API_URL } from '../config.ts';
 import type { ScreenProps } from '../nav.ts';
-import { nameError, trimmedName, whileAlive } from '../newCollection.ts';
+import { leaveAfterCreate, nameError, trimmedName, whileAlive } from '../newCollection.ts';
 import { Button } from '../ui/Button.tsx';
 import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { TextField } from '../ui/TextField.tsx';
 import { tokens } from '../ui/tokens.ts';
 
-export function NewCollection({ back }: ScreenProps) {
+export function NewCollection({ back, reset }: ScreenProps) {
   const [text, setText] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [topError, setTopError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function NewCollection({ back }: ScreenProps) {
     setTopError(null);
     const isAlive = () => alive.current;
     createCollection(API_URL, trimmedName(text))
-      .then(whileAlive(isAlive, () => back()))
+      .then(whileAlive(isAlive, () => leaveAfterCreate({ reset })))
       .catch(
         whileAlive(isAlive, (e: unknown) => {
           const forField = nameError(e);

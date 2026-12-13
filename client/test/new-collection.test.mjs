@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { ApiError } from '../src/api/http.ts';
 import { createCollection } from '../src/api/collections.ts';
 import { ERROR_TITLES } from '../src/errors.ts';
-import { nameError, trimmedName, whileAlive } from '../src/newCollection.ts';
+import { AFTER_CREATE, leaveAfterCreate, nameError, trimmedName, whileAlive } from '../src/newCollection.ts';
+import { back, current, reset } from '../src/nav.ts';
 
 /** A fake `fetch` that records each call and answers with `respond()`. */
 function fakeFetch(respond) {
@@ -125,4 +126,28 @@ test('whileAlive checks alive at the moment of the call, not when it was made', 
   alive = true;
   act();
   assert.equal(calls, 1);
+});
+
+// --- leaving after a successful create ---
+
+/** A history held like App.tsx holds it, with the screen's `reset` and `back` acting on it. */
+function navOn(start) {
+  let h = start;
+  return { reset: (r) => (h = reset(h, r)), back: () => (h = back(h)), history: () => h };
+}
+
+test('after a create the wardrobe is shown even when collection-new is the whole history (reload, link)', () => {
+  const nav = navOn([{ name: 'collection-new' }]);
+  leaveAfterCreate(nav);
+  assert.deepEqual(nav.history(), [{ name: 'wardrobe' }]);
+});
+
+test('reached from the wardrobe, leaving after a create ends where back() would', () => {
+  const start = [{ name: 'wardrobe' }, { name: 'collection-new' }];
+  const viaBack = navOn(start);
+  viaBack.back();
+  const viaLeave = navOn(start);
+  leaveAfterCreate(viaLeave);
+  assert.deepEqual(viaLeave.history(), viaBack.history());
+  assert.equal(current(viaLeave.history()).name, AFTER_CREATE.name);
 });

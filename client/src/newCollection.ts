@@ -35,3 +35,15 @@ export function whileAlive<A extends unknown[]>(alive: () => boolean, act: (...a
     if (alive()) act(...args);
   };
 }
+
+/** Where a successful create leaves to: the wardrobe, the only screen that opens `collection-new` (its NewCard). */
+export const AFTER_CREATE = { name: 'wardrobe' } as const;
+
+/**
+ * Leave `collection-new` after a successful create: a tab switch to the wardrobe, not `back()`. Reached from the
+ * wardrobe the two end the same (`[wardrobe]`); but after a reload or a link on `#/collection-new` the history is that
+ * route alone, `back()` does nothing there, and the form would stay frozen after the collection was made.
+ */
+export function leaveAfterCreate(nav: { reset(r: { name: string }): void }): void {
+  nav.reset({ ...AFTER_CREATE });
+}

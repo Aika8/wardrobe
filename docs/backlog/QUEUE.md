@@ -6724,3 +6724,77 @@ the answer against the `Error` schema in the test as `FitUnknownKeysTest` alread
 Why: `app/src/test/java/wardrobe/app/ChangeStatusRulesTest.java:30-34` — `callConstructorWhere(...)` matches constructor *calls* only; ArchUnit records `ChangeStatus::new` as a constructor *reference*, so a class in `wardrobe.app` that builds its own `ChangeStatus` through a method reference passes the rule while skipping the status history. Found by AUTO-20261201-3, reviewer (dim=deep), 2026-12-14: a planted `app/src/main/java/wardrobe/app/RogueRef.java` with `ChangeStatus::new` left the test green.
 
 Extend the rule so it covers constructor references as well as calls: e.g. combine it with `.orShould().accessTargetWhere(...)` / a `JavaAccess` predicate on `JavaConstructorReference` whose target owner is `ChangeStatus`, or use `should().dependOnClassesThat()`-style access to any `ChangeStatus` constructor. Keep `StatusConfig` exempt. Add the fixture method described in `expect`. Do not edit main code.
+
+### AUTO-20261214-2 — Refuse an item status or card value sent as a number or a digit string
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/StrictJson.java`, `app/src/test/java/wardrobe/app/StrictEnumBodyApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StrictEnumBodyApiTest' --tests 'wardrobe.app.StrictBodyApiTest' --tests 'wardrobe.app.StatusApiTest'`
+- expect: green; `PUT /items/white-shirt/status` with `{"status":1}` and with `{"status":"1"}` each answer 400 `Error` (code `BAD_REQUEST`, valid against the contract's `Error`) and a following `GET /items/white-shirt` still says `"status":"CLEAN"`; `POST /trips/returns` with `{"items":[{"id":"white-shirt","status":1}]}` answers 400 `BAD_REQUEST` (not `ILLEGAL_STATUS_CHANGE`); `POST /buy/check` with `"type":0` (other fields valid strings) answers 400 `BAD_REQUEST`; `{"status":"IN_WASH"}` still answers 200; the new test fails before the change; `StrictBodyApiTest` and `StatusApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-analyst.md#1
+- added: 2026-12-14
+- priority: bug
+
+Why: probed on `main` today (a9961d3, `make dev PORT=8091`): `PUT /items/white-shirt/status {"status":1}` answered 200 and moved the shirt to `IN_WASH`, `{"status":"1"}` did the same, `{"status":0}` moved it back to `CLEAN`; `POST /trips/returns … "status":3` was read as `ON_TRIP`; `POST /buy/check` with every enum field `0` answered `SKIP` as if the candidate were the first constant of each enum. Jackson reads a number (and a digit string) as the enum's ordinal. `api/openapi.yaml` `ItemStatus` and the card enums are strings with a fixed list; `StrictJson.java:22-29` (AUTO-20261130-2, merged today) closed number→string coercion for `LogicalType.Textual` only, not for enums. A status changed by an index breaks intent 01, invariant 2 in spirit (a change that names no allowed status is applied, not rejected) and invariant 5 (a garbled value becomes a known one).
+
+Read `app/src/main/java/wardrobe/app/web/StrictJson.java` and `app/src/test/java/wardrobe/app/StrictBodyApiTest.java`
+first. In the same customizer, make every enum in a request body refuse an integer input and a string that is only
+digits (for example `DeserializationFeature`/`EnumFeature` `FAIL_ON_NUMBERS_FOR_ENUMS` plus a coercion config for
+`LogicalType.Enum`; check the digit string separately — it is a different path in Jackson's enum reader). One place
+for the rule, no per-record annotations. The refusals come out as an unreadable body, answered 400 by `ApiErrors` or
+the endpoint's own advice, as today's coercion refusals do. New test file in the style of `StrictBodyApiTest`
+(`@SpringBootTest` on a random port, schema-check the `Error`); use `@DirtiesContext` or restore the shirt's status
+so other tests see the sample catalogue unchanged. Do not change existing tests.
+
+Add a bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id: an enum value in
+a request body is only its name; a number or digit string is refused 400 (`StrictJson.java`). In the same bullet note
+that the AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by AUTO-20261130-2: the
+global refusal of unknown keys is the floor for every body, and endpoints that name the key in `fields`
+(`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
+
+### AUTO-20261214-3 — Refuse a key the price body does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/PriceController.java`, `app/src/test/java/wardrobe/app/PriceUnknownKeyTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.PriceUnknownKeyTest' --tests 'wardrobe.app.PriceApiTest'`
+- expect: green; `PUT /items/white-shirt/price` with `{"tenge":12000,"currency":"USD"}` answers 400 `Error` (code `BAD_REQUEST`, valid against the contract) whose message starts with `currency:` and says the only field is `tenge`, and `GET /items/white-shirt/price` afterwards still has no price (`tenge` null or the earlier one); `{"tenge":12000}` still answers 200; the new test fails before the change; `PriceApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-analyst.md#2
+- added: 2026-12-14
+- priority: bug
+
+Why: `api/openapi.yaml` `PriceRequest` (line ~1738) has `additionalProperties: false`, and AUTO-20261130-2 (`StrictJson.java`, merged today) refuses unknown keys for every body read into a record — but `PriceController.set` (`app/src/main/java/wardrobe/app/web/PriceController.java:47`) takes the body as a `JsonNode`, so the global rule never runs there, and `price()` (lines ~70-86) reads only `tenge`. `{"tenge":100,"currency":"USD"}` is stored as 100 ₸: a price in another currency silently read as tenge feeds cost-per-wear (`/stats/cost-per-wear`) with a wrong number. `/outfits/fit` (the other `JsonNode` body) already checks its keys itself (AUTO-20261213-7).
+
+Decision (without Aika): an unknown key on the price body is refused 400 naming it, like `/outfits/fit` does; not
+taken: ignoring it, reading the body into a record so `StrictJson` applies (it would lose the endpoint's own messages
+for `tenge`). Undo: remove the key check. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id.
+
+In `PriceController.price`, when the body is an object, refuse the first key in body order that is not `tenge` with
+`StatusController.BadRequest("<key>: not a field of this request; the only field is tenge")`, before reading `tenge`.
+Keep the known name in one constant. New test file in the style of `PriceApiTest` (copy its helpers; do not import
+from or edit it); use a fresh item or `@DirtiesContext` so the price store is not shared with other tests.
+
+### AUTO-20261214-4 — Refuse a measurement key the avatar does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarMeasurementKeysTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.AvatarMeasurementKeysTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; `POST /avatar/dress` with the seven valid measurements plus `"neck":380` answers 400 `BAD_REQUEST` whose message starts with `measurements.neck:` and names the seven keys `height, shoulders, chest, waist, hips, arm, inseam`; a valid body plus `"extra":1` at the top level, and a valid body plus `"x":1` inside `items[0]`, each answer 400 `Error` (pinning what `StrictJson` already does); the valid body answers 200 as today; the new test's `neck` case fails before the change; `AvatarApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-analyst.md#3
+- added: 2026-12-14
+
+Why: probed on `main` today: `POST /avatar/dress` with `"neck":1` among the measurements answered 200 and ignored it, while the same request with `"y":2` at the top level answered 400 — since AUTO-20261130-2 (`StrictJson.java`) record fields are strict but `DressRequest.measurements` is a `Map<String, Number>` (`app/src/main/java/wardrobe/app/web/AvatarController.java:38`), so one body is strict at one level and silent one level down. `measurements()` (lines ~135-151) reads only the seven names in `MEASUREMENTS` (line ~86). The size map is AUTO-20261209-9 (queued); issue #312 found the top-level half and asks for a contract edit that intake cannot take (`api/**`).
+
+Decision (without Aika): the whole `/avatar/dress` body is strict — unknown keys at the top level, in an item and in
+the measurements are refused 400 (the size map by AUTO-20261209-9); `api/openapi.yaml` `DressRequest`, `DressItem`
+and `Measurements` should get `additionalProperties: false` by a run allowed to edit the contract (intake refuses
+`api/**`; do not edit it here). Not taken: loosening the server back to the contract's silence (the client sends no
+extra key; every other request schema is strict), a warning field. Undo: remove the measurement key check. Add this
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, and say it answers the
+server half of issue #312.
+
+In `AvatarController.measurements`, before reading the values, refuse the first key of the map (map order) that is
+not in `MEASUREMENTS` with `StatusController.BadRequest("measurements." + key + ": not a measurement; the measurements
+are height, shoulders, chest, waist, hips, arm, inseam")` built from the constant. Do not touch `size()` (that is
+AUTO-20261209-9) or the domain. New test file in the style of `AvatarApiTest` (copy its request helpers; do not import
+from or edit it).

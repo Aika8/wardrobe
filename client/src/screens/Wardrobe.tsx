@@ -20,7 +20,7 @@ import { ScreenTitle } from '../ui/ScreenTitle.tsx';
 import { SectionTitle } from '../ui/SectionTitle.tsx';
 import { StatusDot } from '../ui/StatusDot.tsx';
 import { tokens } from '../ui/tokens.ts';
-import { statusChips, subtitle } from '../wardrobe.ts';
+import { ROUND_ACTIONS, statusChips, subtitle } from '../wardrobe.ts';
 import { messageOf } from './loadItems.ts';
 
 /** The server's own message for an `ApiError`, else the error's text. */
@@ -57,11 +57,9 @@ export function Wardrobe({ go }: ScreenProps) {
     <ScrollView style={styles.root} testID={items ? 'screen' : undefined}>
       <ScreenTitle title="Мой шкаф" subtitle={items ? subtitle(items.length) : undefined} />
       <View style={styles.actions}>
-        <RoundAction icon="wear" accent="plum" label="Носка" onPress={() => go({ name: 'wear' })} />
-        {/* No wish list exists yet: «Хочу» has no screen to open. */}
-        <RoundAction icon="want" accent="terracotta" label="Хочу" />
-        <RoundAction icon="trip" accent="mustard" label="Поездка" onPress={() => go({ name: 'trip' })} />
-        <RoundAction icon="shouldBuy" accent="sage" label="Нужно ли?" onPress={() => go({ name: 'buy' })} />
+        {ROUND_ACTIONS.map((a) => (
+          <RoundAction key={a.label} icon={a.icon} accent={a.accent} label={a.label} onPress={() => go({ name: a.route })} />
+        ))}
       </View>
 
       <SectionTitle title="Где вещи сейчас" />
@@ -89,7 +87,7 @@ export function Wardrobe({ go }: ScreenProps) {
         <View style={styles.grid} onLayout={onGridLayout}>
           {cellWidth > 0 && collections.map((c) => (
             <View key={c.id} style={cell}>
-              <CollectionCard card={collectionCard(c)} />
+              <CollectionCard card={collectionCard(c)} onPress={() => go({ name: 'collection', param: c.id })} />
             </View>
           ))}
           {/* Back from `collection-new` mounts this screen again (App keys it by route), so the list reloads. */}

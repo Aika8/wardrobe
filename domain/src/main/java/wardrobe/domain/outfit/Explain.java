@@ -23,6 +23,8 @@ import wardrobe.domain.match.Verdict;
  *
  * <p>A rule's line is ✓ when every pair (in input order) passes it, else ✗ naming the first failing pair. A ✓ line is
  * about every item; its code is the first pair's code and its reason the pairs' distinct reasons joined with "; ".
+ * A pair of the same {@link ItemId} (an item listed twice) is skipped for the code and reasons unless every pair is
+ * such a pair; then the line keeps that pair's verdict ({@link ReasonCode#SAME_ITEM} for colour and pattern).
  * Fewer than two items give ✓ {@link ReasonCode#NO_PAIRS} (DECISIONS.md, WR-029).
  */
 public final class Explain {
@@ -48,6 +50,7 @@ public final class Explain {
         }
         ReasonCode firstCode = null;
         Set<String> reasons = new LinkedHashSet<>();
+        Verdict selfPair = null;
         for (int i = 0; i < items.size(); i++) {
             for (int j = i + 1; j < items.size(); j++) {
                 Item a = items.get(i);
@@ -56,11 +59,21 @@ public final class Explain {
                 if (!v.goes()) {
                     return new WhyLine(name, false, v.code(), List.of(a.id(), b.id()), v.reason());
                 }
+                if (a.id().equals(b.id())) {
+                    if (selfPair == null) {
+                        selfPair = v;
+                    }
+                    continue;
+                }
                 if (firstCode == null) {
                     firstCode = v.code();
                 }
                 reasons.add(v.reason());
             }
+        }
+        if (firstCode == null) {
+            firstCode = selfPair.code();
+            reasons.add(selfPair.reason());
         }
         return new WhyLine(name, true, firstCode, all, String.join("; ", reasons));
     }

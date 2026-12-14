@@ -1189,3 +1189,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `cat > … <<'GRADLE'` that follows, lines 127–145) in its own shell, then retries; it never commits that file. Not
   taken: an agent change of `scripts/cloud/setup-env.sh` (protected, Aika's), parking the task. Undo: delete this
   bullet once Aika fixes the fast path.
+- AUTO-20261129-1: AUTO-20261127-2 changes only `OutfitCheck.java` and `OutfitProblem.java` and does not touch
+  `OutfitCheckTest.java`; a repeated item id in an outfit, accessories included, is the existing
+  `OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; the test the task's `expect` asks for
+  is AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`). Not taken: widening the task's `paths`, letting
+  tasks append to existing test files (`scripts/backlog/`, protected), dropping the task. Undo: revert the
+  AUTO-20261127-2 change and delete `OutfitCheckDuplicateTest.java`.
+- AUTO-20261130-2 (issue #109): the server refuses unknown request fields and scalar-to-string coercion (a number or
+  boolean where the contract says string, such as an item id `5`) with 400 `Error`, as `api/openapi.yaml` already
+  says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
+  endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
+  same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.

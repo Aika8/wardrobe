@@ -1180,3 +1180,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
   `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
   leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.
+- AUTO-20261130-1: an executor whose Gradle fails in the cloud with "Could not find org.springframework…" (three runs
+  on 30 November: WR-054, WR-059, WR-068). Cause: the fast path of `scripts/cloud/setup-env.sh` (the
+  `export_env; summary; exit 0` at line 51, taken when JDK 25, Node 24 and `~/.gradle/gradle.properties` exist) leaves
+  before the mirror init script is written (lines 126–145). Choice: `scripts/cloud/setup-env.sh` stays as it is until
+  Aika (protected); such an executor writes `~/.gradle/init.d/cloud-maven-mirror.gradle` itself by running the
+  init-script block of the script (the `mkdir -p "$HOME/.gradle/init.d"` at line 126 and the
+  `cat > … <<'GRADLE'` that follows, lines 127–145) in its own shell, then retries; it never commits that file. Not
+  taken: an agent change of `scripts/cloud/setup-env.sh` (protected, Aika's), parking the task. Undo: delete this
+  bullet once Aika fixes the fast path.

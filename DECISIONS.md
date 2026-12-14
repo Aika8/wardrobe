@@ -1162,6 +1162,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   plan on every chip tap (flipping back would lose a good plan and cost another call), a title «план на 5 дней, тепло»
   over the plan (a new line of look, Aika's), `latestOnly` tickets (they drop a correct answer when she flips back).
   Undo: render `plan` unconditionally again.
+- **AUTO-20261126-2, sheet entries already there**: `ItemThumb`, `ClothingDrawing` and `PaperDoll` were already on
+  `SHEET` (added since WR-033) but not as the task describes, so the existing entries are adjusted instead of
+  appended again (two entries of one name would collide on their testID): one square thumb (the first), every
+  `GARMENT_KINDS` kind in its own item colour (from `COLOUR_LABEL`, UNKNOWN left out), and the doll bare and dressed in
+  WHITE / NAVY at height 260. Not taken: a second set of entries under new names (duplicates on the sheet and in the
+  look shots). Undo: revert this change to `client/src/screens/Sheet.tsx`.
 - AUTO-20261213-7 — `POST /outfits/fit` refuses a body key the contract does not name (`FitRequest` and `Weather`
   have `additionalProperties: false`): 400 `BAD_REQUEST`, message `<key>: not a field of this request; the fields are
   items, occasion, weather` (inside the weather: `weather.<key>: …; the fields are celsius, rain, snow`), `fields:
@@ -1170,3 +1176,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `@JsonAnySetter` map lost the body order; no global `FAIL_ON_UNKNOWN_PROPERTIES`); a body that is not an object, or
   whose tree does not read, is still answered by `FitErrors`' unreadable-body message.
   Not taken: ignoring the key, a warning field in the answer. Undo: remove the check.
+- WR-155: «Хочу» on the wardrobe screen opens «Нужно ли?» (route `buy`), as decided on 26 November: there is no
+  wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
+  `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
+  leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.

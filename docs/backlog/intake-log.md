@@ -219,3 +219,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-14
 - not taken (not a small checkable task; the summary re-proposes it): issue#312#1 «Contract: add additionalProperties: false to DressRequest and DressItem»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261214-1 ← issue#317#1 «ArchUnit: the ChangeStatus rule also catches a `ChangeStatus::new` method reference»

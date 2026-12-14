@@ -223,3 +223,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261214-2 ← docs/backlog/proposals/2026-12-14-analyst.md#1 «Refuse an item status or card value sent as a number or a digit string»
 - accepted: AUTO-20261214-3 ← docs/backlog/proposals/2026-12-14-analyst.md#2 «Refuse a key the price body does not know»
 - accepted: AUTO-20261214-4 ← docs/backlog/proposals/2026-12-14-analyst.md#3 «Refuse a measurement key the avatar does not know»
+- accepted: AUTO-20261214-5 ← docs/backlog/proposals/2026-12-14-user.md#1 «A ticked why line does not open with an item compared with itself»
+- accepted: AUTO-20261214-6 ← docs/backlog/proposals/2026-12-14-user.md#2 «The avatar never says a garment fits where the server measured nothing»

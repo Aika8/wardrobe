@@ -1206,6 +1206,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
   endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
   same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.
+- AUTO-20261201-8 (issues #68, #77, #91, #114): a test the merge gate forbids never parks a task. When a task's
+  `expect` asks for a test that its `paths` cannot hold (the only test path is an existing file, which `check-paths`
+  refuses to change, and a new test file is outside `paths`), the executor does the fix inside `paths`, runs `verify`
+  and `make test`, opens the PR, says in the PR body which part of `expect` is not met and why, and writes a
+  tech-debt note proposing the missing test as a new file; it never parks for this. Reason: AUTO-20261127-2 was
+  parked four times for exactly this (#68, #77, #91, #114), each parking a full executor run, and as `priority: bug`
+  it is picked first every time. Not taken: parking (four runs lost on #68, #77, #91, #114); a rule change in
+  `scripts/backlog/` (protected, Aika's); dropping the task. Undo: delete this bullet.
+- **AUTO-20261214-3, unknown key on the price body** (`PriceController.price`): the body is read as a tree, so
+  `StrictJson` never sees it and `{"tenge":100,"currency":"USD"}` was stored as 100 ₸. Choice: the first key in body
+  order that is not `tenge` is refused 400 `<key>: not a field of this request; the only field is tenge`, before
+  `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
+  feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
+  messages and lets a fraction round). Undo: remove the key check.
 - AUTO-20261214-2: an enum value in a request body (an item status, a card's type, colour, pattern, fabric, season or
   formality) is only its name; a number or a digit string (`{"status":1}`, `{"status":"1"}`) is refused 400
   `BAD_REQUEST` instead of being read as the enum's index (`EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS` plus an Integer

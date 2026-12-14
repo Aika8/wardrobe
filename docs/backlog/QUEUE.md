@@ -6798,3 +6798,56 @@ not in `MEASUREMENTS` with `StatusController.BadRequest("measurements." + key + 
 are height, shoulders, chest, waist, hips, arm, inseam")` built from the constant. Do not touch `size()` (that is
 AUTO-20261209-9) or the domain. New test file in the style of `AvatarApiTest` (copy its request helpers; do not import
 from or edit it).
+
+### AUTO-20261214-5 — A ticked why line does not open with an item compared with itself
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/outfit/Explain.java`, `domain/src/test/java/wardrobe/domain/outfit/ExplainSelfPairTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.*' && ./gradlew :app:test --tests 'wardrobe.app.OutfitCheckApiTest' --tests 'wardrobe.app.FitApiTest' --tests 'wardrobe.app.SuggestionsApiTest'`
+- expect: green; for items [dress `d` BLACK, bag `g` BLACK, `g` again] the COLOUR line is ✓ with code `NEUTRAL`, items `[d, g, g]` (as today) and reason `BLACK is neutral and goes with any colour`; the PATTERN line is ✓ with `ONE_PATTERN` and reason `a plain item goes with any pattern`; for [`g`, `g`] alone COLOUR and PATTERN stay ✓ `SAME_ITEM` with `an item goes with itself`; an outfit with distinct ids gives exactly today's lines; a ✗ line is unchanged; `ExplainTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-user.md#1
+- added: 2026-12-14
+- priority: bug
+
+Why: `POST /outfits/check {"items":["office-black-leather-bag","office-black-leather-bag","office-black-wool-dress"]}` (sample wardrobe) answered COLOUR ✓ code `SAME_ITEM`, reason «an item goes with itself; BLACK is neutral and goes with any colour», and PATTERN ✓ `SAME_ITEM` the same way. The client words a ✓ line by its code (`client/src/why.ts:68`): «Одна и та же вещь — с собой она сочетается» — for an outfit of a dress and a bag. `Explain.ruleLine` takes the first pair's code, and the first pair here is the bag with itself; the duplicate is already reported as `TWO_OF_A_KIND` («Black leather work bag is listed twice; an outfit has it once»), so the tick says nothing about the real pair
+
+Decision (without Aika): in a ✓ line a pair of the same `ItemId` is skipped for the line's code and reasons, unless
+every pair is such a pair (then it stays `SAME_ITEM`); not taken: dropping duplicates from `items` (the line is
+about every item as sent, WR-029), a new reason code (the contract's `ReasonCode` list would change); undo: remove
+the skip in `Explain.ruleLine`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+pointing at WR-029.
+
+Read `domain/src/main/java/wardrobe/domain/outfit/Explain.java` (`ruleLine`) and `ExplainTest` first. In the
+pair loop, when `a.id().equals(b.id())` and the verdict goes, do not let it set `firstCode` or add its reason;
+remember it only as a fallback. After the loop, if no other pair passed, use the fallback (`SAME_ITEM` and its
+reason) so a line still has a code and a non-blank reason (`WhyLine` requires one). A failing self-pair cannot
+happen (every rule lets an item go with itself, invariant 3); keep the ✗ path exactly as it is. `items` of the
+line stays every id as sent, duplicates included. New test file only, plain JUnit in the style of `ExplainTest`
+(build items with the same helpers or a small local factory); do not change `ExplainTest`, the rules, `OutfitCheck`
+or `api/openapi.yaml`. Run `make test`.
+
+### AUTO-20261214-6 — The avatar never says a garment fits where the server measured nothing
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/avatar-fit-words.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/avatar-fit-words.test.mjs test/avatar.test.mjs test/try-on.test.mjs test/fit-notes.test.mjs && npx tsc --noEmit`
+- expect: green; `fitRows` words a drawn layer with no notes «по указанным меркам замечаний нет» and an undrawn one (SHOES) «по указанным меркам замечаний нет; на кукле не нарисовано»; `sizedFitRows` still turns a layer sent without a size into «размер не указан» (not ok); for layers of every type with `fit: []`, sized or not, no row text contains «сидит» or «(размер не указан)»; a layer with notes is worded as today; `avatar.test.mjs`, `try-on.test.mjs`, `fit-notes.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-user.md#2
+- added: 2026-12-14
+
+Why: `client/src/avatar/outfit.ts` (`fitRows`) writes «замечаний нет (размер не указан)» for every layer without notes. Since WR-156 the screen passes the rows through `sizedFitRows` (`client/src/avatar/tryOn.ts`), which already says «размер не указан» for an item sent without a size — so the parenthesis now survives only on rows that *were* sent with a size, where it is false. I dressed my figure with black loafers `{"length":240}` and a shift dress without a size: the server answered `fit: []` for both; the loafers' row would read «замечаний нет (размер не указан); на кукле не нарисовано» although I gave a size, and `Fit.relevantParts` checks nothing for SHOES or ACCESSORY, and no `length` at all (DECISIONS.md, WR-018). Queued AUTO-20261202-11 (written before WR-156) would make such a row «сидит по размеру» — a claim about shoes nobody measured
+
+Decision (without Aika): a layer sent with a size and given no note reads «по указанным меркам замечаний нет», never
+«сидит»; not taken: «сидит по размеру» (AUTO-20261202-11: the client cannot tell which parts the server measured
+without re-implementing `Fit.relevantParts`), a new field in the answer saying what was measured (a contract change);
+undo: the old string in `fitRows`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+pointing at WR-018 and WR-156. If AUTO-20261202-11 has already merged, replace its «сидит по размеру» by this text
+and its «размер не указан — посадку не проверить» is left as it is (only the sized text changes).
+
+Read `client/src/avatar/outfit.ts` (`fitRows`, `noteText`) and `client/src/avatar/tryOn.ts` (`sizedFitRows`)
+first. Change only the text of a row without notes in `fitRows`; `ok` stays exactly as today (true when there
+are no notes — `sizedFitRows` sets it false for an unsized item), the «; на кукле не нарисовано» suffix stays, the
+words of server notes stay. The client decides nothing about fit and must not list which types the server measures.
+New test file only (`node --test`, in the style of `try-on.test.mjs`): a TOP and a SHOES layer with `fit: []`, once
+with a request that sends sizes for both and once with none, through `sizedFitRows(fitRows(...), ids, request)`.
+Do not change existing tests, `Avatar.tsx`'s layout or any style (look is Aika's). Run `make test`.

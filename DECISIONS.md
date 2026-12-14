@@ -1186,3 +1186,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   is AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`). Not taken: widening the task's `paths`, letting
   tasks append to existing test files (`scripts/backlog/`, protected), dropping the task. Undo: revert the
   AUTO-20261127-2 change and delete `OutfitCheckDuplicateTest.java`.
+- AUTO-20261130-2 (issue #109): the server refuses unknown request fields and scalar-to-string coercion (a number or
+  boolean where the contract says string, such as an item id `5`) with 400 `Error`, as `api/openapi.yaml` already
+  says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
+  endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
+  same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.

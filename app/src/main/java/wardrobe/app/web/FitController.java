@@ -1,11 +1,20 @@
 package wardrobe.app.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.server.ServletServerHttpRequest;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import wardrobe.domain.Item;
 import wardrobe.domain.ItemCatalog;
 import wardrobe.domain.ItemId;
@@ -24,7 +33,9 @@ import wardrobe.domain.weather.Weather;
  * /outfits/fit}, WR-055). Reads the body into an {@link Outfit}, an optional {@link Occasion} and an optional
  * {@link Weather}, and calls the domain: {@link Suggest#checks} (no repeat context) for the check lines,
  * {@link Explain#outfit} for the why lines and {@link OutfitCheck#check} for the problems. It decides nothing itself:
- * {@code ok} is "every line says yes and there is no problem". Body errors are answered by {@link FitErrors}.
+ * {@code ok} is "every line says yes and there is no problem". Body errors are answered by {@link FitErrors}; a key
+ * the contract does not name ({@code FitRequest} and {@code Weather} have {@code additionalProperties: false}) is
+ * refused here with 400 naming it in {@code fields} (DECISIONS.md, AUTO-20261213-7).
  */
 @RestController
 public class FitController {
@@ -39,6 +50,16 @@ public class FitController {
      */
     public record WeatherBody(Object celsius, Object rain, Object snow) {}
 
+    /** A body key the contract does not name; {@code key} is its path, e.g. {@code weather.wind}. */
+    static final class UnknownKey extends RuntimeException {
+        final String key;
+
+        UnknownKey(String key, String known) {
+            super(key + ": not a field of this request; the fields are " + known);
+            this.key = key;
+        }
+    }
+
     /** Schema {@code CheckLine}. */
     public record CheckLineView(String check, boolean goes, String code, List<String> items, String reason) {
         static CheckLineView of(CheckLine l) {
@@ -50,16 +71,27 @@ public class FitController {
     /** Answer, schema {@code FitAnswer}. */
     public record FitAnswer(boolean ok, List<CheckLineView> checks, List<OutfitCheckController.WhyLineView> why) {}
 
+    private static final List<String> KNOWN = List.of("items", "occasion", "weather");
+    private static final List<String> KNOWN_WEATHER = List.of("celsius", "rain", "snow");
+
     private final ItemCatalog catalog;
     private final CombinationRule combination;
+    private final JsonMapper json;
 
-    public FitController(ItemCatalog catalog, CombinationRule combination) {
+    public FitController(ItemCatalog catalog, CombinationRule combination, JsonMapper json) {
         this.catalog = catalog;
         this.combination = combination;
+        this.json = json;
     }
 
+    /**
+     * The body is taken as a tree first so that its key names can be checked in body order (a record's
+     * {@code @JsonAnySetter} map loses that order), then read into {@link FitRequest} as before.
+     */
     @PostMapping("/outfits/fit")
-    public FitAnswer fit(@RequestBody FitRequest body) {
+    public FitAnswer fit(@RequestBody JsonNode raw, HttpServletRequest request) {
+        refuseUnknownKeys(raw);
+        FitRequest body = read(raw, request);
         if (body.items() == null || body.items().isEmpty()) {
             throw new StatusController.BadRequest("items: the body must list at least one item id");
         }
@@ -83,6 +115,48 @@ public class FitController {
                 && why.stream().allMatch(OutfitCheckController.WhyLineView::goes)
                 && OutfitCheck.check(outfit, combination).isEmpty();
         return new FitAnswer(ok, checks, why);
+    }
+
+    @ExceptionHandler(UnknownKey.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorView unknownKey(UnknownKey e) {
+        return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), List.of(e.key));
+    }
+
+    /**
+     * Top-level keys first, then the weather's (when it is an object): the first unknown one, in body order within its
+     * level, is refused. A body that is not an object is left to {@link #read}.
+     */
+    private static void refuseUnknownKeys(JsonNode raw) {
+        if (!raw.isObject()) {
+            return;
+        }
+        for (String key : raw.propertyNames()) {
+            if (!KNOWN.contains(key)) {
+                throw new UnknownKey(key, String.join(", ", KNOWN));
+            }
+        }
+        JsonNode weather = raw.get("weather");
+        if (weather != null && weather.isObject()) {
+            for (String key : weather.propertyNames()) {
+                if (!KNOWN_WEATHER.contains(key)) {
+                    throw new UnknownKey("weather." + key, String.join(", ", KNOWN_WEATHER));
+                }
+            }
+        }
+    }
+
+    /** Reads the tree as the converter would have; what does not fit is unreadable, answered by {@link FitErrors}. */
+    private FitRequest read(JsonNode raw, HttpServletRequest request) {
+        try {
+            if (raw.isObject()) {
+                return json.treeToValue(raw, FitRequest.class);
+            }
+        } catch (JacksonException e) {
+            throw new HttpMessageNotReadableException(e.getOriginalMessage(), e, new ServletServerHttpRequest(request));
+        }
+        throw new HttpMessageNotReadableException("the body must be a JSON object",
+                new ServletServerHttpRequest(request));
     }
 
     private static Optional<Occasion> occasion(String name) {

@@ -1220,3 +1220,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
   feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
   messages and lets a fraction round). Undo: remove the key check.
+- AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
+  `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
+  not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every
+  operation with a JSON body is a contract task for Aika's queue, as the note describes. Not taken: a contract
+  change through intake (intake refuses `api/**`); removing the 415 answer from the server (it replaced Spring's
+  default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.

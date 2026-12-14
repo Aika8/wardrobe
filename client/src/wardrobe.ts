@@ -4,6 +4,8 @@
 import { filterChips, type FilterChip } from './filter.ts';
 import type { ItemStatus } from './items.ts';
 import { itemsCount } from './plural.ts';
+import type { IconName } from './ui/icons.ts';
+import type { AccentColour } from './ui/RoundAction.tsx';
 
 /** The words after the count: the wardrobe has no limit on items (intent 01, invariant 9). */
 const NO_LIMIT = 'без ограничений';
@@ -23,3 +25,17 @@ export type StatusChip = FilterChip;
 export function statusChips(counts: Readonly<Record<ItemStatus, number>>, total: number): StatusChip[] {
   return filterChips([]).map((c) => ({ ...c, count: c.key === 'ALL' ? total : counts[c.key] }));
 }
+
+/** One round action of the wardrobe screen: its word, icon, accent and the route it opens. */
+export type RoundActionSpec = Readonly<{ label: string; icon: IconName; accent: AccentColour; route: string }>;
+
+/**
+ * The round actions of «Мой шкаф» in mockup order. «Хочу» opens «Нужно ли?» (`buy`): there is no wish list, and a
+ * wish is a thing one is thinking of buying (decided 26 November, DECISIONS.md, WR-155).
+ */
+export const ROUND_ACTIONS: readonly RoundActionSpec[] = [
+  { label: 'Носка', icon: 'wear', accent: 'plum', route: 'wear' },
+  { label: 'Хочу', icon: 'want', accent: 'terracotta', route: 'buy' },
+  { label: 'Поездка', icon: 'trip', accent: 'mustard', route: 'trip' },
+  { label: 'Нужно ли?', icon: 'shouldBuy', accent: 'sage', route: 'buy' },
+];

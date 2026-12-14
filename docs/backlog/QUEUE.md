@@ -6851,3 +6851,17 @@ words of server notes stay. The client decides nothing about fit and must not li
 New test file only (`node --test`, in the style of `try-on.test.mjs`): a TOP and a SHOES layer with `fit: []`, once
 with a request that sends sizes for both and once with none, through `sizedFitRows(fitRows(...), ids, request)`.
 Do not change existing tests, `Avatar.tsx`'s layout or any style (look is Aika's). Run `make test`.
+
+### AUTO-20261214-7 — Refuse an enum name in a request body that has leading or trailing whitespace
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/StrictJson.java`, `app/src/test/java/wardrobe/app/StrictEnumBodyApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StrictEnumBodyApiTest' --tests 'wardrobe.app.StatusApiTest'`
+- expect: green; `PUT /items/white-shirt/status` with `{"status":"IN_WASH "}` and with `{"status":" IN_WASH"}` each answer 400 `BAD_REQUEST` and a following `GET /items/white-shirt` still says `"status":"CLEAN"`; `POST /buy/check` with `"colour":"WHITE "` answers 400; `{"status":"IN_WASH"}` still answers 200; the new tests failed before the fix
+- source: issue#328#1
+- added: 2026-12-14
+- priority: bug
+
+Why: `app/src/main/java/wardrobe/app/web/StrictJson.java:26-36`: Jackson's enum reader trims a string it cannot find and tries again, so `PUT /items/white-shirt/status {"status":"IN_WASH "}` answers 200 and moves the shirt to `IN_WASH`. This is the same on `main` (13a1f6c: `{"status":"CLEAN "}` was read as `CLEAN`). `api/openapi.yaml` `ItemStatus` and the card enums are exact string lists, so a padded name is a value the contract does not allow, and it is applied rather than refused (intent 01, invariant 5). `POST /items` already compares names exactly (`AddItemController.word`). Found by AUTO-20261214-2, reviewer (dim=deep), 2026-12-14
+
+In the same `StrictJson` customizer, make an enum in a request body accept only its exact name. Jackson trims and retries in `EnumDeserializer`'s fallback path, so check which feature or coercion turns that off in the Jackson version in use. If none does, use one enum-wide approach in `StrictJson` with no per-record annotations. Add tests next to the AUTO-20261214-2 ones and a DECISIONS.md bullet. Do not change existing tests.

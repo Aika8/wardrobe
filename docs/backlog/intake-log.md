@@ -220,3 +220,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-14
 - not taken (not a small checkable task; the summary re-proposes it): issue#312#1 «Contract: add additionalProperties: false to DressRequest and DressItem»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
 - accepted: AUTO-20261214-1 ← issue#317#1 «ArchUnit: the ChangeStatus rule also catches a `ChangeStatus::new` method reference»
+- accepted: AUTO-20261214-2 ← docs/backlog/proposals/2026-12-14-analyst.md#1 «Refuse an item status or card value sent as a number or a digit string»
+- accepted: AUTO-20261214-3 ← docs/backlog/proposals/2026-12-14-analyst.md#2 «Refuse a key the price body does not know»
+- accepted: AUTO-20261214-4 ← docs/backlog/proposals/2026-12-14-analyst.md#3 «Refuse a measurement key the avatar does not know»
+- accepted: AUTO-20261214-5 ← docs/backlog/proposals/2026-12-14-user.md#1 «A ticked why line does not open with an item compared with itself»
+- accepted: AUTO-20261214-6 ← docs/backlog/proposals/2026-12-14-user.md#2 «The avatar never says a garment fits where the server measured nothing»

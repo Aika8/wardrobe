@@ -5,7 +5,7 @@ import { type Item, type ItemStatus, parseItem } from './items.ts';
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** The server's `Error.message` when the body is the contract's `Error`, else a short HTTP line. */
-async function errorMessage(r: Response): Promise<string> {
+export async function errorMessage(r: Response): Promise<string> {
   try {
     const body = (await r.json()) as Record<string, unknown> | null;
     if (typeof body?.message === 'string' && body.message.length > 0) return body.message;

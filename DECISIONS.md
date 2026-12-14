@@ -1170,3 +1170,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `@JsonAnySetter` map lost the body order; no global `FAIL_ON_UNKNOWN_PROPERTIES`); a body that is not an object, or
   whose tree does not read, is still answered by `FitErrors`' unreadable-body message.
   Not taken: ignoring the key, a warning field in the answer. Undo: remove the check.
+- WR-155: «Хочу» on the wardrobe screen opens «Нужно ли?» (route `buy`), as decided on 26 November: there is no
+  wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
+  `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
+  leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.

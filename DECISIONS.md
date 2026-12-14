@@ -1180,3 +1180,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
   `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
   leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.
+- AUTO-20261129-2: a task parked only because Gradle could not reach Maven Central (WR-043, WR-059, WR-068,
+  WR-070, WR-072; issues #82, #83, #85, #87, #89) is continued from its existing WIP branch by the next executor,
+  who runs `verify` and `make test`, fixes what is red and opens the PR; the WIP branch is continued, not redone.
+  If Gradle still cannot resolve, it parks again with the error text. Not taken: opening the PR unverified for
+  GitHub CI to test, a warm Gradle cache or a mirror in the cloud setup (Aika's), dropping the branches. Undo:
+  delete the branch and let the task start fresh.

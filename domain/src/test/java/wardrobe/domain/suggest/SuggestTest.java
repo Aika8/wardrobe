@@ -370,4 +370,46 @@ class SuggestTest {
         assertThrows(IllegalArgumentException.class, () -> request(0));
         assertThrows(IllegalArgumentException.class, () -> request(SuggestRequest.MAX_LIMIT + 1));
     }
+
+    @Test
+    void aBottomAnchorWithADressButNoTopIsMissingTheTop() {
+        List<Item> catalogue = List.of(item("b", ItemType.BOTTOM), item("d", ItemType.DRESS),
+                item("s", ItemType.SHOES));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("b"));
+
+        assertEquals(List.of(), result.suggestions());
+        assertEquals(List.of(ItemType.TOP), result.missing());
+        assertEquals(List.of(), result.rejections());
+    }
+
+    @Test
+    void aTopAnchorWithADressButNoBottomIsMissingTheBottom() {
+        List<Item> catalogue = List.of(item("t", ItemType.TOP), item("d", ItemType.DRESS),
+                item("s", ItemType.SHOES));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("t"));
+
+        assertEquals(List.of(ItemType.BOTTOM), result.missing());
+        assertEquals(List.of(), result.rejections());
+    }
+
+    @Test
+    void aDressAnchorMissesNothingForTheBody() {
+        List<Item> catalogue = List.of(item("d", ItemType.DRESS), item("t", ItemType.TOP));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("d"));
+
+        assertEquals(List.of(ItemType.SHOES), result.missing());
+    }
+
+    @Test
+    void aShoesAnchorKeepsTheBodyFree() {
+        List<Item> catalogue = List.of(item("s", ItemType.SHOES), item("d", ItemType.DRESS));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("s"));
+
+        assertEquals(List.of(), result.missing());
+        assertEquals(List.of("d+s"), ids(result));
+    }
 }

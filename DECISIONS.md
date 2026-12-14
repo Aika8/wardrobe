@@ -1180,3 +1180,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
   `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
   leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.
+- AUTO-20261129-3: `Suggest` reports `missing` with the anchor in mind. Anchor TOP → the body is top + bottom, so
+  only BOTTOM can be missing (a dress in the pool does not count); anchor BOTTOM → only TOP; anchor DRESS → nothing
+  for the body; any other anchor (OUTERWEAR, SHOES, ACCESSORY) or none → the old rule (a dress, or a top and a
+  bottom). With a TOP/BOTTOM anchor DRESS is never listed as missing, since a dress could not join that outfit.
+  Not taken: listing DRESS too (it would suggest buying something the anchor excludes). Undo: drop the anchor
+  argument of `missing` in `Suggest.java`.

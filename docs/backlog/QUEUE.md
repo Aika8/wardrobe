@@ -6724,3 +6724,130 @@ the answer against the `Error` schema in the test as `FitUnknownKeysTest` alread
 Why: `app/src/test/java/wardrobe/app/ChangeStatusRulesTest.java:30-34` — `callConstructorWhere(...)` matches constructor *calls* only; ArchUnit records `ChangeStatus::new` as a constructor *reference*, so a class in `wardrobe.app` that builds its own `ChangeStatus` through a method reference passes the rule while skipping the status history. Found by AUTO-20261201-3, reviewer (dim=deep), 2026-12-14: a planted `app/src/main/java/wardrobe/app/RogueRef.java` with `ChangeStatus::new` left the test green.
 
 Extend the rule so it covers constructor references as well as calls: e.g. combine it with `.orShould().accessTargetWhere(...)` / a `JavaAccess` predicate on `JavaConstructorReference` whose target owner is `ChangeStatus`, or use `should().dependOnClassesThat()`-style access to any `ChangeStatus` constructor. Keep `StatusConfig` exempt. Add the fixture method described in `expect`. Do not edit main code.
+
+### AUTO-20261214-2 — Refuse an item status or card value sent as a number or a digit string
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/StrictJson.java`, `app/src/test/java/wardrobe/app/StrictEnumBodyApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StrictEnumBodyApiTest' --tests 'wardrobe.app.StrictBodyApiTest' --tests 'wardrobe.app.StatusApiTest'`
+- expect: green; `PUT /items/white-shirt/status` with `{"status":1}` and with `{"status":"1"}` each answer 400 `Error` (code `BAD_REQUEST`, valid against the contract's `Error`) and a following `GET /items/white-shirt` still says `"status":"CLEAN"`; `POST /trips/returns` with `{"items":[{"id":"white-shirt","status":1}]}` answers 400 `BAD_REQUEST` (not `ILLEGAL_STATUS_CHANGE`); `POST /buy/check` with `"type":0` (other fields valid strings) answers 400 `BAD_REQUEST`; `{"status":"IN_WASH"}` still answers 200; the new test fails before the change; `StrictBodyApiTest` and `StatusApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-analyst.md#1
+- added: 2026-12-14
+- priority: bug
+
+Why: probed on `main` today (a9961d3, `make dev PORT=8091`): `PUT /items/white-shirt/status {"status":1}` answered 200 and moved the shirt to `IN_WASH`, `{"status":"1"}` did the same, `{"status":0}` moved it back to `CLEAN`; `POST /trips/returns … "status":3` was read as `ON_TRIP`; `POST /buy/check` with every enum field `0` answered `SKIP` as if the candidate were the first constant of each enum. Jackson reads a number (and a digit string) as the enum's ordinal. `api/openapi.yaml` `ItemStatus` and the card enums are strings with a fixed list; `StrictJson.java:22-29` (AUTO-20261130-2, merged today) closed number→string coercion for `LogicalType.Textual` only, not for enums. A status changed by an index breaks intent 01, invariant 2 in spirit (a change that names no allowed status is applied, not rejected) and invariant 5 (a garbled value becomes a known one).
+
+Read `app/src/main/java/wardrobe/app/web/StrictJson.java` and `app/src/test/java/wardrobe/app/StrictBodyApiTest.java`
+first. In the same customizer, make every enum in a request body refuse an integer input and a string that is only
+digits (for example `DeserializationFeature`/`EnumFeature` `FAIL_ON_NUMBERS_FOR_ENUMS` plus a coercion config for
+`LogicalType.Enum`; check the digit string separately — it is a different path in Jackson's enum reader). One place
+for the rule, no per-record annotations. The refusals come out as an unreadable body, answered 400 by `ApiErrors` or
+the endpoint's own advice, as today's coercion refusals do. New test file in the style of `StrictBodyApiTest`
+(`@SpringBootTest` on a random port, schema-check the `Error`); use `@DirtiesContext` or restore the shirt's status
+so other tests see the sample catalogue unchanged. Do not change existing tests.
+
+Add a bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id: an enum value in
+a request body is only its name; a number or digit string is refused 400 (`StrictJson.java`). In the same bullet note
+that the AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by AUTO-20261130-2: the
+global refusal of unknown keys is the floor for every body, and endpoints that name the key in `fields`
+(`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
+
+### AUTO-20261214-3 — Refuse a key the price body does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/PriceController.java`, `app/src/test/java/wardrobe/app/PriceUnknownKeyTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.PriceUnknownKeyTest' --tests 'wardrobe.app.PriceApiTest'`
+- expect: green; `PUT /items/white-shirt/price` with `{"tenge":12000,"currency":"USD"}` answers 400 `Error` (code `BAD_REQUEST`, valid against the contract) whose message starts with `currency:` and says the only field is `tenge`, and `GET /items/white-shirt/price` afterwards still has no price (`tenge` null or the earlier one); `{"tenge":12000}` still answers 200; the new test fails before the change; `PriceApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-analyst.md#2
+- added: 2026-12-14
+- priority: bug
+
+Why: `api/openapi.yaml` `PriceRequest` (line ~1738) has `additionalProperties: false`, and AUTO-20261130-2 (`StrictJson.java`, merged today) refuses unknown keys for every body read into a record — but `PriceController.set` (`app/src/main/java/wardrobe/app/web/PriceController.java:47`) takes the body as a `JsonNode`, so the global rule never runs there, and `price()` (lines ~70-86) reads only `tenge`. `{"tenge":100,"currency":"USD"}` is stored as 100 ₸: a price in another currency silently read as tenge feeds cost-per-wear (`/stats/cost-per-wear`) with a wrong number. `/outfits/fit` (the other `JsonNode` body) already checks its keys itself (AUTO-20261213-7).
+
+Decision (without Aika): an unknown key on the price body is refused 400 naming it, like `/outfits/fit` does; not
+taken: ignoring it, reading the body into a record so `StrictJson` applies (it would lose the endpoint's own messages
+for `tenge`). Undo: remove the key check. Add this bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id.
+
+In `PriceController.price`, when the body is an object, refuse the first key in body order that is not `tenge` with
+`StatusController.BadRequest("<key>: not a field of this request; the only field is tenge")`, before reading `tenge`.
+Keep the known name in one constant. New test file in the style of `PriceApiTest` (copy its helpers; do not import
+from or edit it); use a fresh item or `@DirtiesContext` so the price store is not shared with other tests.
+
+### AUTO-20261214-4 — Refuse a measurement key the avatar does not know
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/AvatarController.java`, `app/src/test/java/wardrobe/app/AvatarMeasurementKeysTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.AvatarMeasurementKeysTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; `POST /avatar/dress` with the seven valid measurements plus `"neck":380` answers 400 `BAD_REQUEST` whose message starts with `measurements.neck:` and names the seven keys `height, shoulders, chest, waist, hips, arm, inseam`; a valid body plus `"extra":1` at the top level, and a valid body plus `"x":1` inside `items[0]`, each answer 400 `Error` (pinning what `StrictJson` already does); the valid body answers 200 as today; the new test's `neck` case fails before the change; `AvatarApiTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-analyst.md#3
+- added: 2026-12-14
+
+Why: probed on `main` today: `POST /avatar/dress` with `"neck":1` among the measurements answered 200 and ignored it, while the same request with `"y":2` at the top level answered 400 — since AUTO-20261130-2 (`StrictJson.java`) record fields are strict but `DressRequest.measurements` is a `Map<String, Number>` (`app/src/main/java/wardrobe/app/web/AvatarController.java:38`), so one body is strict at one level and silent one level down. `measurements()` (lines ~135-151) reads only the seven names in `MEASUREMENTS` (line ~86). The size map is AUTO-20261209-9 (queued); issue #312 found the top-level half and asks for a contract edit that intake cannot take (`api/**`).
+
+Decision (without Aika): the whole `/avatar/dress` body is strict — unknown keys at the top level, in an item and in
+the measurements are refused 400 (the size map by AUTO-20261209-9); `api/openapi.yaml` `DressRequest`, `DressItem`
+and `Measurements` should get `additionalProperties: false` by a run allowed to edit the contract (intake refuses
+`api/**`; do not edit it here). Not taken: loosening the server back to the contract's silence (the client sends no
+extra key; every other request schema is strict), a warning field. Undo: remove the measurement key check. Add this
+bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, and say it answers the
+server half of issue #312.
+
+In `AvatarController.measurements`, before reading the values, refuse the first key of the map (map order) that is
+not in `MEASUREMENTS` with `StatusController.BadRequest("measurements." + key + ": not a measurement; the measurements
+are height, shoulders, chest, waist, hips, arm, inseam")` built from the constant. Do not touch `size()` (that is
+AUTO-20261209-9) or the domain. New test file in the style of `AvatarApiTest` (copy its request helpers; do not import
+from or edit it).
+
+### AUTO-20261214-5 — A ticked why line does not open with an item compared with itself
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/outfit/Explain.java`, `domain/src/test/java/wardrobe/domain/outfit/ExplainSelfPairTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.*' && ./gradlew :app:test --tests 'wardrobe.app.OutfitCheckApiTest' --tests 'wardrobe.app.FitApiTest' --tests 'wardrobe.app.SuggestionsApiTest'`
+- expect: green; for items [dress `d` BLACK, bag `g` BLACK, `g` again] the COLOUR line is ✓ with code `NEUTRAL`, items `[d, g, g]` (as today) and reason `BLACK is neutral and goes with any colour`; the PATTERN line is ✓ with `ONE_PATTERN` and reason `a plain item goes with any pattern`; for [`g`, `g`] alone COLOUR and PATTERN stay ✓ `SAME_ITEM` with `an item goes with itself`; an outfit with distinct ids gives exactly today's lines; a ✗ line is unchanged; `ExplainTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-user.md#1
+- added: 2026-12-14
+- priority: bug
+
+Why: `POST /outfits/check {"items":["office-black-leather-bag","office-black-leather-bag","office-black-wool-dress"]}` (sample wardrobe) answered COLOUR ✓ code `SAME_ITEM`, reason «an item goes with itself; BLACK is neutral and goes with any colour», and PATTERN ✓ `SAME_ITEM` the same way. The client words a ✓ line by its code (`client/src/why.ts:68`): «Одна и та же вещь — с собой она сочетается» — for an outfit of a dress and a bag. `Explain.ruleLine` takes the first pair's code, and the first pair here is the bag with itself; the duplicate is already reported as `TWO_OF_A_KIND` («Black leather work bag is listed twice; an outfit has it once»), so the tick says nothing about the real pair
+
+Decision (without Aika): in a ✓ line a pair of the same `ItemId` is skipped for the line's code and reasons, unless
+every pair is such a pair (then it stays `SAME_ITEM`); not taken: dropping duplicates from `items` (the line is
+about every item as sent, WR-029), a new reason code (the contract's `ReasonCode` list would change); undo: remove
+the skip in `Explain.ruleLine`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+pointing at WR-029.
+
+Read `domain/src/main/java/wardrobe/domain/outfit/Explain.java` (`ruleLine`) and `ExplainTest` first. In the
+pair loop, when `a.id().equals(b.id())` and the verdict goes, do not let it set `firstCode` or add its reason;
+remember it only as a fallback. After the loop, if no other pair passed, use the fallback (`SAME_ITEM` and its
+reason) so a line still has a code and a non-blank reason (`WhyLine` requires one). A failing self-pair cannot
+happen (every rule lets an item go with itself, invariant 3); keep the ✗ path exactly as it is. `items` of the
+line stays every id as sent, duplicates included. New test file only, plain JUnit in the style of `ExplainTest`
+(build items with the same helpers or a small local factory); do not change `ExplainTest`, the rules, `OutfitCheck`
+or `api/openapi.yaml`. Run `make test`.
+
+### AUTO-20261214-6 — The avatar never says a garment fits where the server measured nothing
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/avatar-fit-words.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/avatar-fit-words.test.mjs test/avatar.test.mjs test/try-on.test.mjs test/fit-notes.test.mjs && npx tsc --noEmit`
+- expect: green; `fitRows` words a drawn layer with no notes «по указанным меркам замечаний нет» and an undrawn one (SHOES) «по указанным меркам замечаний нет; на кукле не нарисовано»; `sizedFitRows` still turns a layer sent without a size into «размер не указан» (not ok); for layers of every type with `fit: []`, sized or not, no row text contains «сидит» or «(размер не указан)»; a layer with notes is worded as today; `avatar.test.mjs`, `try-on.test.mjs`, `fit-notes.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-14-user.md#2
+- added: 2026-12-14
+
+Why: `client/src/avatar/outfit.ts` (`fitRows`) writes «замечаний нет (размер не указан)» for every layer without notes. Since WR-156 the screen passes the rows through `sizedFitRows` (`client/src/avatar/tryOn.ts`), which already says «размер не указан» for an item sent without a size — so the parenthesis now survives only on rows that *were* sent with a size, where it is false. I dressed my figure with black loafers `{"length":240}` and a shift dress without a size: the server answered `fit: []` for both; the loafers' row would read «замечаний нет (размер не указан); на кукле не нарисовано» although I gave a size, and `Fit.relevantParts` checks nothing for SHOES or ACCESSORY, and no `length` at all (DECISIONS.md, WR-018). Queued AUTO-20261202-11 (written before WR-156) would make such a row «сидит по размеру» — a claim about shoes nobody measured
+
+Decision (without Aika): a layer sent with a size and given no note reads «по указанным меркам замечаний нет», never
+«сидит»; not taken: «сидит по размеру» (AUTO-20261202-11: the client cannot tell which parts the server measured
+without re-implementing `Fit.relevantParts`), a new field in the answer saying what was measured (a contract change);
+undo: the old string in `fitRows`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+pointing at WR-018 and WR-156. If AUTO-20261202-11 has already merged, replace its «сидит по размеру» by this text
+and its «размер не указан — посадку не проверить» is left as it is (only the sized text changes).
+
+Read `client/src/avatar/outfit.ts` (`fitRows`, `noteText`) and `client/src/avatar/tryOn.ts` (`sizedFitRows`)
+first. Change only the text of a row without notes in `fitRows`; `ok` stays exactly as today (true when there
+are no notes — `sizedFitRows` sets it false for an unsized item), the «; на кукле не нарисовано» suffix stays, the
+words of server notes stay. The client decides nothing about fit and must not list which types the server measures.
+New test file only (`node --test`, in the style of `try-on.test.mjs`): a TOP and a SHOES layer with `fit: []`, once
+with a request that sends sizes for both and once with none, through `sizedFitRows(fitRows(...), ids, request)`.
+Do not change existing tests, `Avatar.tsx`'s layout or any style (look is Aika's). Run `make test`.

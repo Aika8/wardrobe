@@ -1195,6 +1195,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   is AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`). Not taken: widening the task's `paths`, letting
   tasks append to existing test files (`scripts/backlog/`, protected), dropping the task. Undo: revert the
   AUTO-20261127-2 change and delete `OutfitCheckDuplicateTest.java`.
+- AUTO-20261129-2: a task parked only because Gradle could not reach Maven Central (WR-043, WR-059, WR-068,
+  WR-070, WR-072; issues #82, #83, #85, #87, #89) is continued from its existing WIP branch by the next executor,
+  who runs `verify` and `make test`, fixes what is red and opens the PR; the WIP branch is continued, not redone.
+  If Gradle still cannot resolve, it parks again with the error text. Not taken: opening the PR unverified for
+  GitHub CI to test, a warm Gradle cache or a mirror in the cloud setup (Aika's), dropping the branches. Undo:
+  delete the branch and let the task start fresh.
 - AUTO-20261130-2 (issue #109): the server refuses unknown request fields and scalar-to-string coercion (a number or
   boolean where the contract says string, such as an item id `5`) with 400 `Error`, as `api/openapi.yaml` already
   says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every

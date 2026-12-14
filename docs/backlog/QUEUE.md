@@ -6711,3 +6711,16 @@ Why: `FitController.java` `refuseUnknownKeys` / `unknownKey` (added by AUTO-2026
 Refuse an empty key name as well, but word it so that the answer keeps to the contract: e.g. leave `fields` out for
 an empty key and say `an empty key is not a field of this request; the fields are items, occasion, weather`. Check
 the answer against the `Error` schema in the test as `FitUnknownKeysTest` already does for the other cases.
+
+### AUTO-20261214-1 — ArchUnit: the ChangeStatus rule also catches a `ChangeStatus::new` method reference
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ChangeStatusRulesTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ChangeStatusRulesTest'`
+- expect: green on the current code; a new test method imports a nested fixture holding `Function<ItemCatalog, ChangeStatus> f = ChangeStatus::new` with `ClassFileImporter` and asserts the rule reports it (that method fails on the rule as merged by AUTO-20261201-3)
+- source: issue#317#1
+- added: 2026-12-14
+
+Why: `app/src/test/java/wardrobe/app/ChangeStatusRulesTest.java:30-34` — `callConstructorWhere(...)` matches constructor *calls* only; ArchUnit records `ChangeStatus::new` as a constructor *reference*, so a class in `wardrobe.app` that builds its own `ChangeStatus` through a method reference passes the rule while skipping the status history. Found by AUTO-20261201-3, reviewer (dim=deep), 2026-12-14: a planted `app/src/main/java/wardrobe/app/RogueRef.java` with `ChangeStatus::new` left the test green.
+
+Extend the rule so it covers constructor references as well as calls: e.g. combine it with `.orShould().accessTargetWhere(...)` / a `JavaAccess` predicate on `JavaConstructorReference` whose target owner is `ChangeStatus`, or use `should().dependOnClassesThat()`-style access to any `ChangeStatus` constructor. Keep `StatusConfig` exempt. Add the fixture method described in `expect`. Do not edit main code.

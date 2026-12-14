@@ -1206,3 +1206,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
   endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
   same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.
+- AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
+  `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
+  not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every
+  operation with a JSON body is a contract task for Aika's queue, as the note describes. Not taken: a contract
+  change through intake (intake refuses `api/**`); removing the 415 answer from the server (it replaced Spring's
+  default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.

@@ -1214,3 +1214,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   parked four times for exactly this (#68, #77, #91, #114), each parking a full executor run, and as `priority: bug`
   it is picked first every time. Not taken: parking (four runs lost on #68, #77, #91, #114); a rule change in
   `scripts/backlog/` (protected, Aika's); dropping the task. Undo: delete this bullet.
+- **AUTO-20261214-3, unknown key on the price body** (`PriceController.price`): the body is read as a tree, so
+  `StrictJson` never sees it and `{"tenge":100,"currency":"USD"}` was stored as 100 ₸. Choice: the first key in body
+  order that is not `tenge` is refused 400 `<key>: not a field of this request; the only field is tenge`, before
+  `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
+  feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
+  messages and lets a fraction round). Undo: remove the key check.

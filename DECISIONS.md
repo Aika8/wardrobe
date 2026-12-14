@@ -1180,3 +1180,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
   `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
   leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.
+- AUTO-20261129-1: AUTO-20261127-2 changes only `OutfitCheck.java` and `OutfitProblem.java` and does not touch
+  `OutfitCheckTest.java`; a repeated item id in an outfit, accessories included, is the existing
+  `OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; the test the task's `expect` asks for
+  is AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`). Not taken: widening the task's `paths`, letting
+  tasks append to existing test files (`scripts/backlog/`, protected), dropping the task. Undo: revert the
+  AUTO-20261127-2 change and delete `OutfitCheckDuplicateTest.java`.

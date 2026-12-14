@@ -215,3 +215,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261213-9 ← docs/backlog/proposals/2026-12-13-user.md#3 «List the recently worn items on the FRESH line of the repeat check»
 - accepted: AUTO-20261213-10 ← docs/backlog/proposals/2026-12-13-user.md#4 «Say «на днях в таком сочетании не надевала», not «давно не надевали»»
 - accepted: AUTO-20261213-11 ← docs/backlog/proposals/2026-12-13-user.md#5 «Refuse a body key that `POST /trips/plan` does not know»
+- accepted: AUTO-20261213-12 ← issue#301#1 «Name an empty body key on `POST /outfits/fit` without an empty `fields` entry»

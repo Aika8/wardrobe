@@ -236,3 +236,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-6 ← docs/backlog/proposals/2026-12-15-analyst.md#3 «ArchUnit: only `Today` turns the clock into a day»
 - accepted: AUTO-20261215-7 ← docs/backlog/proposals/2026-12-15-analyst.md#4 «Say «Вещь сейчас не в шкафу», not «не чистая», when the server refuses an item that is away»
 - accepted: AUTO-20261215-8 ← docs/backlog/proposals/2026-12-15-analyst.md#5 «One wording of a failed call for every screen»
+- accepted: AUTO-20261215-9 ← docs/backlog/proposals/2026-12-15-user.md#1 «A hedged card type stays unknown instead of being read by its last word»
+- accepted: AUTO-20261215-10 ← docs/backlog/proposals/2026-12-15-user.md#2 «Count «days since last worn» to today when the period asked ends after today»
+- accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Logging the same outfit twice on one day keeps one event»
+- accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Read a singular `season:` key as `seasons`»

@@ -1290,3 +1290,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   with `striped-tee`, 2 steps, and the green dress with the sneakers). Choice: keep `FormalityRule` as is. Not
   taken: a softer formality step for SHOES (changes Aika's starting rule and `FormalityRuleTest`); retagging the
   sample sneakers CASUAL (hides the question). Undo: delete this bullet.
+- AUTO-20261203-2: a card answered as a Markdown list (`- type: bottom`) or with bold keys (`**Type:** top`) gave
+  an empty card with seven MISSING doubts. Choice: before splitting a line, `CardParser.valuesByKey` drops one leading
+  list marker (`-`, `*`, `•`, then at least one space); in the key, `*` and `_` at both ends; in the value, `*` and
+  `_` at both ends, then trims. Nothing inside a value is stripped; the key must still be exactly one of `KEYS`.
+  A marker glued to the key (`-type:`) is not taken as a list marker, as in Markdown. Not taken: leaving it (empty
+  cards for a common answer shape). Undo: remove the `LIST_MARKER`/`unemphasised` helper.

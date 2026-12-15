@@ -38,6 +38,10 @@ public final class CardParser {
     private static final String SEASONS = "seasons";
     private static final String FORMALITY = "formality";
     private static final Set<String> KEYS = Set.of(NAME, TYPE, COLOUR, PATTERN, FABRIC, SEASONS, FORMALITY);
+    /** One Markdown list marker at the start of a line, with the spaces after it. */
+    private static final java.util.regex.Pattern LIST_MARKER = java.util.regex.Pattern.compile("^\\s*[-*\u2022]\\s+");
+    /** Markdown emphasis characters at the start or the end of a key or a value. */
+    private static final java.util.regex.Pattern EMPHASIS_AT_ENDS = java.util.regex.Pattern.compile("^[*_]+|[*_]+$");
 
     private CardParser() {
     }
@@ -65,20 +69,32 @@ public final class CardParser {
         return new ParsedCard(new CardDraft(name, type, colour, pattern, fabric, seasons, formality), doubts);
     }
 
-    /** Every trimmed value per known key, in the order the answer gives them. */
+    /**
+     * Every trimmed value per known key, in the order the answer gives them. Markdown a chat model wraps the card in
+     * is read through (AUTO-20261203-2, DECISIONS.md): one leading list marker ({@code - }, {@code * }, {@code • })
+     * is dropped before the line is split, and {@code *} and {@code _} at both ends of the key and of the value
+     * ({@code **Type:** bottom}, {@code __type__: bottom}, {@code name: **Navy jeans**}); nothing inside a value is
+     * touched. The key must still be exactly one of {@link #KEYS}, so prose stays skipped.
+     */
     private static Map<String, List<String>> valuesByKey(String answer) {
         Map<String, List<String>> values = new LinkedHashMap<>();
-        for (String line : answer.split("\\R")) {
+        for (String raw : answer.split("\\R")) {
+            String line = LIST_MARKER.matcher(raw).replaceFirst("");
             int colon = line.indexOf(':');
             if (colon < 0) {
                 continue;
             }
-            String key = line.substring(0, colon).strip().toLowerCase(Locale.ROOT);
+            String key = unemphasised(line.substring(0, colon)).toLowerCase(Locale.ROOT);
             if (KEYS.contains(key)) {
-                values.computeIfAbsent(key, k -> new ArrayList<>()).add(line.substring(colon + 1).strip());
+                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(line.substring(colon + 1)));
             }
         }
         return values;
+    }
+
+    /** The text trimmed, without Markdown emphasis ({@code *}, {@code _}) at either end, trimmed again. */
+    private static String unemphasised(String text) {
+        return EMPHASIS_AT_ENDS.matcher(text.strip()).replaceAll("").strip();
     }
 
     /**

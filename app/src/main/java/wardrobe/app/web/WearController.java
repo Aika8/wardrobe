@@ -16,6 +16,7 @@ import wardrobe.domain.Day;
 import wardrobe.domain.ItemCatalog;
 import wardrobe.domain.ItemId;
 import wardrobe.domain.wear.LogWear;
+import wardrobe.domain.wear.Period;
 import wardrobe.domain.wear.WearEvent;
 import wardrobe.domain.wear.WearLog;
 
@@ -73,12 +74,14 @@ public class WearController {
                                     @RequestParam(required = false) String to) {
         Optional<Day> first = Optional.ofNullable(from).map(text -> day("from", text));
         Optional<Day> last = Optional.ofNullable(to).map(text -> day("to", text));
-        if (first.isPresent() && last.isPresent() && first.get().compareTo(last.get()) > 0) {
+        Period period;
+        try {
+            period = new Period(first, last);
+        } catch (IllegalArgumentException e) {
             throw new StatusController.BadRequest("from " + first.get() + " is after to " + last.get());
         }
         return wearLog.all().stream()
-                .filter(e -> first.isEmpty() || e.on().compareTo(first.get()) >= 0)
-                .filter(e -> last.isEmpty() || e.on().compareTo(last.get()) <= 0)
+                .filter(e -> period.contains(e.on()))
                 .map(WearEventView::of)
                 .toList();
     }

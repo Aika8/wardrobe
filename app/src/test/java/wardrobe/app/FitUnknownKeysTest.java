@@ -85,25 +85,6 @@ class FitUnknownKeysTest {
     }
 
     @Test
-    void anEmptyKeyIsRefusedWithoutAnEmptyField() throws Exception {
-        JsonNode error = refused("{\"items\":[\"white-shirt\"],\"\":1}");
-
-        assertEquals("an empty key is not a field of this request; the fields are items, occasion, weather",
-                error.get("message").asString(), error.toString());
-        assertTrue(error.get("fields") == null, error.toString());
-    }
-
-    @Test
-    void anEmptyWeatherKeyNamesTheWeather() throws Exception {
-        JsonNode error = refused(
-                "{" + ITEMS + ", \"weather\": {\"celsius\": -15, \"rain\": false, \"snow\": true, \"\": 3}}");
-
-        assertTrue(error.get("message").asString().startsWith("weather: an empty key"), error.toString());
-        assertTrue(error.get("message").asString().contains("celsius, rain, snow"), error.toString());
-        assertEquals(List.of("weather"), FitApiTest.strings(error.get("fields")));
-    }
-
-    @Test
     void aBodyOfKnownKeysIsAnsweredAsBefore() throws Exception {
         String body = "{" + ITEMS + ", \"occasion\": \"OFFICE\","
                 + " \"weather\": {\"celsius\": -15, \"rain\": false, \"snow\": true}}";

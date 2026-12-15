@@ -34,6 +34,10 @@ A model does not always answer in the format. The fixtures cover what we expect 
 - keys we did not ask for (`brand: …`, `size: …`, `confidence: …`) — ignored;
 - an empty answer.
 
+American spellings are the same words, not guesses: the key `color` is `colour` (so `colour: grey` and
+`color: gray` on two lines conflict), `gray` is `GREY`, `fall` is `AUTUMN`, and a formality may use a space or a
+hyphen for `_` (`smart casual`, `Smart-casual`); a near word (`greyish`) or seasons joined by `/` stay unknown.
+
 A value the answer lacks, garbles, or gives twice differently stays **unknown** — never guessed and never "the first
 one wins" (intent 01, invariant 5).
 

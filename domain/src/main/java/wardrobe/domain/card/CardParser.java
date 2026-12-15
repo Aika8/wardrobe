@@ -42,6 +42,15 @@ public final class CardParser {
     private static final java.util.regex.Pattern LIST_MARKER = java.util.regex.Pattern.compile("^\\s*[-*\u2022]\\s+");
     /** Markdown emphasis characters at the start or the end of a key or a value. */
     private static final java.util.regex.Pattern EMPHASIS_AT_ENDS = java.util.regex.Pattern.compile("^[*_]+|[*_]+$");
+    /**
+     * English spellings that name the same key or word as the card format (AUTO-20261203-3, DECISIONS.md): American
+     * {@code color} is the key {@code colour}, {@code gray} is {@code GREY}, {@code fall} is {@code AUTUMN}. Not a
+     * closest match: only these exact words. The only Russian table stays {@link RussianWords}.
+     */
+    private static final Map<String, String> KEY_ALIASES = Map.of("color", COLOUR);
+    private static final Map<String, Enum<?>> WORD_ALIASES = Map.of("GRAY", Colour.GREY, "FALL", Season.AUTUMN);
+    /** Spaces and hyphens between the words of a formality ({@code smart casual}, {@code Smart-casual}). */
+    private static final java.util.regex.Pattern WORD_GAP = java.util.regex.Pattern.compile("[\\s-]+");
 
     private CardParser() {
     }
@@ -74,7 +83,8 @@ public final class CardParser {
      * is read through (AUTO-20261203-2, DECISIONS.md): one leading list marker ({@code - }, {@code * }, {@code • })
      * is dropped before the line is split, and {@code *} and {@code _} at both ends of the key and of the value
      * ({@code **Type:** bottom}, {@code __type__: bottom}, {@code name: **Navy jeans**}); nothing inside a value is
-     * touched. The key must still be exactly one of {@link #KEYS}, so prose stays skipped.
+     * touched. The key must still be exactly one of {@link #KEYS} or of {@link #KEY_ALIASES}, so prose stays skipped;
+     * a {@code color:} line is collected under {@code colour}, so {@code colour: grey} and {@code color: gray} conflict.
      */
     private static Map<String, List<String>> valuesByKey(String answer) {
         Map<String, List<String>> values = new LinkedHashMap<>();
@@ -84,7 +94,8 @@ public final class CardParser {
             if (colon < 0) {
                 continue;
             }
-            String key = unemphasised(line.substring(0, colon)).toLowerCase(Locale.ROOT);
+            String written = unemphasised(line.substring(0, colon)).toLowerCase(Locale.ROOT);
+            String key = KEY_ALIASES.getOrDefault(written, written);
             if (KEYS.contains(key)) {
                 values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(line.substring(colon + 1)));
             }
@@ -128,9 +139,18 @@ public final class CardParser {
      * The enum constant named by the word, ignoring case ({@code smart_casual} names {@code SMART_CASUAL}), or by its
      * Russian word in {@link RussianWords}; a word in neither language is empty. The constant {@code UNKNOWN} is never
      * named by a word: "unknown" leaves the field unknown with an {@code UNREADABLE} doubt, as any other unread word.
+     * An English spelling of {@link #WORD_ALIASES} names its constant; in a formality, spaces and hyphens between
+     * words read as {@code _} ({@code smart casual} names {@code SMART_CASUAL}).
      */
     private static <E extends Enum<E>> Optional<E> word(Class<E> type, String word) {
         String wanted = word.strip().toUpperCase(Locale.ROOT);
+        if (type == Formality.class) {
+            wanted = WORD_GAP.matcher(wanted).replaceAll("_");
+        }
+        Enum<?> alias = WORD_ALIASES.get(wanted);
+        if (alias != null && type.isInstance(alias)) {
+            return Optional.of(type.cast(alias));
+        }
         for (E constant : type.getEnumConstants()) {
             if (constant.name().equals("UNKNOWN")) {
                 continue; // "unknown" is not a reading: the field stays unknown with a doubt (DECISIONS.md)

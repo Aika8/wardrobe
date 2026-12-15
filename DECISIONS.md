@@ -1255,3 +1255,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   cannot go into the protected `SuggestTest.java` (AUTO-20261201-8, issue #309): checked locally, proposed as a new
   file in `docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md`. Undo: drop the anchor argument of `missing` in
   `Suggest.java`.
+- AUTO-20261202-1: `ContractEnumCopiesTest` leaves out a trailing `null` of an enum list before comparing it with the
+  domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
+  value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last
+  `null` is dropped; a `null` anywhere else still fails. Undo: remove the trailing-null step in `enumLists`.

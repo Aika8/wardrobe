@@ -6889,3 +6889,18 @@ Read `app/src/test/java/wardrobe/app/AvatarApiTest.java` (a valid dress body and
 schema) first. Write only the new test file: one case with the extra key at top level, one inside `items[0]`, both
 expecting 400 and an `Error` body valid against the contract. Change no source file and no existing test. If the
 answer is not 400, do not change the server: write what it answers in the PR and a tech-debt note.
+
+### AUTO-20261215-2 — Add tests for slugs of names typed with decomposed accent marks
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/SlugsDecomposedTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.SlugsDecomposedTest'`
+- expect: green; the tests cover «и» + U+0306 + «огурт» → `yogurt`, «е» + U+0308 + «лка» → `elka`, "İstanbul" → `istanbul`, "cafe" + U+0301 + " noir" → `cafe-noir`, a name of only combining marks → `item`
+- source: docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md#1
+- added: 2026-12-15
+
+Why: `domain/src/main/java/wardrobe/domain/Slugs.java` — AUTO-20261201-10 made `Slugs` skip combining marks, but its only test path was the existing `SlugsTest.java`, which the merge gate refuses to change, so the behaviour has no committed test (DECISIONS.md, AUTO-20261201-8); found by AUTO-20261201-10, executor, 2026-12-14
+
+Create the new test file `SlugsDecomposedTest.java` (do not touch `SlugsTest.java`) with one assertion per case above,
+writing the combining marks as `̆`, `̈`, `́` escapes so they are visible in the source. These cases
+were checked locally by AUTO-20261201-10: they fail on the code before it and pass after.

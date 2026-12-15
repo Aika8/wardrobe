@@ -38,8 +38,20 @@ public record Measurements(int height, int shoulders, int chest, int waist, int 
     private static void inRange(String field, int value, int min, int max) {
         if (value < min || value > max) {
             throw new InvalidMeasurement(field,
-                    value + " mm is outside " + min + "–" + max + " mm");
+                    value + " mm is outside " + min + "–" + max + " mm" + centimetreHint(value, min, max));
         }
+    }
+
+    /**
+     * A value below the range that lands inside it times ten was most likely given in centimetres; say so. Long
+     * arithmetic so a huge negative value cannot wrap into the range.
+     */
+    private static String centimetreHint(int value, int min, int max) {
+        long millimetres = value * 10L;
+        if (value < min && millimetres >= min && millimetres <= max) {
+            return "; in centimetres? " + value + " cm is " + millimetres + " mm";
+        }
+        return "";
     }
 
     /**

@@ -240,3 +240,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-10 ← docs/backlog/proposals/2026-12-15-user.md#2 «Count «days since last worn» to today when the period asked ends after today»
 - accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Logging the same outfit twice on one day keeps one event»
 - accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Read a singular `season:` key as `seasons`»
+- accepted: AUTO-20261215-13 ← issue#351#1 «Strip a value's Markdown emphasis only when it wraps the whole value»

@@ -1239,3 +1239,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
   `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
   change). Undo: remove the skip in `Explain.ruleLine`.
+- AUTO-20261202-1: `ContractEnumCopiesTest` leaves out a trailing `null` of an enum list before comparing it with the
+  domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
+  value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last
+  `null` is dropped; a `null` anywhere else still fails. Undo: remove the trailing-null step in `enumLists`.

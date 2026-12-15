@@ -1227,3 +1227,15 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   quoted-index path). The AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by
   AUTO-20261130-2: the global refusal of unknown keys is the floor for every body, and endpoints that name the key in
   `fields` (`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
+- AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
+  `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
+  not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every
+  operation with a JSON body is a contract task for Aika's queue, as the note describes. Not taken: a contract
+  change through intake (intake refuses `api/**`); removing the 415 answer from the server (it replaced Spring's
+  default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.
+- **AUTO-20261214-5, an item listed twice in a ✓ line** (follows WR-029): in a ✓ line a pair of the same `ItemId`
+  is skipped for the line's code and reasons, unless every pair is such a pair (then the line keeps that pair's
+  verdict, `SAME_ITEM` «an item goes with itself» for colour and pattern), so [dress, bag, bag] reads `NEUTRAL` /
+  `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
+  `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
+  change). Undo: remove the skip in `Explain.ruleLine`.

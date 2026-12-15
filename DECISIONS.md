@@ -1162,6 +1162,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   plan on every chip tap (flipping back would lose a good plan and cost another call), a title «план на 5 дней, тепло»
   over the plan (a new line of look, Aika's), `latestOnly` tickets (they drop a correct answer when she flips back).
   Undo: render `plan` unconditionally again.
+- **AUTO-20261126-2, sheet entries already there**: `ItemThumb`, `ClothingDrawing` and `PaperDoll` were already on
+  `SHEET` (added since WR-033) but not as the task describes, so the existing entries are adjusted instead of
+  appended again (two entries of one name would collide on their testID): one square thumb (the first), every
+  `GARMENT_KINDS` kind in its own item colour (from `COLOUR_LABEL`, UNKNOWN left out), and the doll bare and dressed in
+  WHITE / NAVY at height 260. Not taken: a second set of entries under new names (duplicates on the sheet and in the
+  look shots). Undo: revert this change to `client/src/screens/Sheet.tsx`.
 - AUTO-20261213-7 — `POST /outfits/fit` refuses a body key the contract does not name (`FitRequest` and `Weather`
   have `additionalProperties: false`): 400 `BAD_REQUEST`, message `<key>: not a field of this request; the fields are
   items, occasion, weather` (inside the weather: `weather.<key>: …; the fields are celsius, rain, snow`), `fields:
@@ -1174,3 +1180,70 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   wish list, and a wish is a thing one is thinking of buying. The four round actions live in `ROUND_ACTIONS` of
   `client/src/wardrobe.ts` and `Wardrobe.tsx` renders the row from it. Not taken: a wish-list screen (none exists),
   leaving «Хочу» inert. Undo: render «Хочу» without `onPress` again.
+- AUTO-20261130-1: an executor whose Gradle fails in the cloud with "Could not find org.springframework…" (three runs
+  on 30 November: WR-054, WR-059, WR-068). Cause: the fast path of `scripts/cloud/setup-env.sh` (the
+  `export_env; summary; exit 0` at line 51, taken when JDK 25, Node 24 and `~/.gradle/gradle.properties` exist) leaves
+  before the mirror init script is written (lines 126–145). Choice: `scripts/cloud/setup-env.sh` stays as it is until
+  Aika (protected); such an executor writes `~/.gradle/init.d/cloud-maven-mirror.gradle` itself by running the
+  init-script block of the script (the `mkdir -p "$HOME/.gradle/init.d"` at line 126 and the
+  `cat > … <<'GRADLE'` that follows, lines 127–145) in its own shell, then retries; it never commits that file. Not
+  taken: an agent change of `scripts/cloud/setup-env.sh` (protected, Aika's), parking the task. Undo: delete this
+  bullet once Aika fixes the fast path.
+- AUTO-20261129-1: AUTO-20261127-2 changes only `OutfitCheck.java` and `OutfitProblem.java` and does not touch
+  `OutfitCheckTest.java`; a repeated item id in an outfit, accessories included, is the existing
+  `OutfitProblem.TwoOfAKind` with `a == b` and the reason "X is listed twice"; the test the task's `expect` asks for
+  is AUTO-20261128-1 (new file `OutfitCheckDuplicateTest.java`). Not taken: widening the task's `paths`, letting
+  tasks append to existing test files (`scripts/backlog/`, protected), dropping the task. Undo: revert the
+  AUTO-20261127-2 change and delete `OutfitCheckDuplicateTest.java`.
+- AUTO-20261129-2: a task parked only because Gradle could not reach Maven Central (WR-043, WR-059, WR-068,
+  WR-070, WR-072; issues #82, #83, #85, #87, #89) is continued from its existing WIP branch by the next executor,
+  who runs `verify` and `make test`, fixes what is red and opens the PR; the WIP branch is continued, not redone.
+  If Gradle still cannot resolve, it parks again with the error text. Not taken: opening the PR unverified for
+  GitHub CI to test, a warm Gradle cache or a mirror in the cloud setup (Aika's), dropping the branches. Undo:
+  delete the branch and let the task start fresh.
+- AUTO-20261130-2 (issue #109): the server refuses unknown request fields and scalar-to-string coercion (a number or
+  boolean where the contract says string, such as an item id `5`) with 400 `Error`, as `api/openapi.yaml` already
+  says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
+  endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
+  same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.
+- AUTO-20261201-8 (issues #68, #77, #91, #114): a test the merge gate forbids never parks a task. When a task's
+  `expect` asks for a test that its `paths` cannot hold (the only test path is an existing file, which `check-paths`
+  refuses to change, and a new test file is outside `paths`), the executor does the fix inside `paths`, runs `verify`
+  and `make test`, opens the PR, says in the PR body which part of `expect` is not met and why, and writes a
+  tech-debt note proposing the missing test as a new file; it never parks for this. Reason: AUTO-20261127-2 was
+  parked four times for exactly this (#68, #77, #91, #114), each parking a full executor run, and as `priority: bug`
+  it is picked first every time. Not taken: parking (four runs lost on #68, #77, #91, #114); a rule change in
+  `scripts/backlog/` (protected, Aika's); dropping the task. Undo: delete this bullet.
+- **AUTO-20261214-3, unknown key on the price body** (`PriceController.price`): the body is read as a tree, so
+  `StrictJson` never sees it and `{"tenge":100,"currency":"USD"}` was stored as 100 ₸. Choice: the first key in body
+  order that is not `tenge` is refused 400 `<key>: not a field of this request; the only field is tenge`, before
+  `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
+  feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
+  messages and lets a fraction round). Undo: remove the key check.
+- **AUTO-20261201-10, decomposed accents in readable ids** (`Slugs.slug`): a combining mark U+0300–U+036F is skipped
+  instead of becoming a hyphen, and `и` followed by U+0306 is `й` → `y`; so «йогурт» typed decomposed gives `yogurt`,
+  «ёлка» as е + U+0308 gives `elka`, "İstanbul" (lower-cased to i + U+0307) gives `istanbul`, and "cafe" + U+0301
+  gives `cafe`. A precomposed latin letter with an accent (`é`, U+00E9) is untouched and still a hyphen (`caf-noir`).
+  Not taken: `java.text.Normalizer` (the task rules it out: ArchUnit forbids it in the
+  domain); mapping latin accented letters to plain ones (a wider change than asked, changes existing ids). The
+  tests could not go into the protected `SlugsTest.java` (AUTO-20261201-8): checked locally, proposed as a new file
+  in `docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md`. Undo: remove the mark skip and the breve case.
+- AUTO-20261214-2: an enum value in a request body (an item status, a card's type, colour, pattern, fabric, season or
+  formality) is only its name; a number or a digit string (`{"status":1}`, `{"status":"1"}`) is refused 400
+  `BAD_REQUEST` instead of being read as the enum's index (`EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS` plus an Integer
+  coercion refusal for `LogicalType.Enum`, in `StrictJson.java`; with that feature Jackson 3 also skips its
+  quoted-index path). The AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by
+  AUTO-20261130-2: the global refusal of unknown keys is the floor for every body, and endpoints that name the key in
+  `fields` (`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
+- AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
+  `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
+  not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every
+  operation with a JSON body is a contract task for Aika's queue, as the note describes. Not taken: a contract
+  change through intake (intake refuses `api/**`); removing the 415 answer from the server (it replaced Spring's
+  default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.
+- **AUTO-20261214-5, an item listed twice in a ✓ line** (follows WR-029): in a ✓ line a pair of the same `ItemId`
+  is skipped for the line's code and reasons, unless every pair is such a pair (then the line keeps that pair's
+  verdict, `SAME_ITEM` «an item goes with itself» for colour and pattern), so [dress, bag, bag] reads `NEUTRAL` /
+  `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
+  `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
+  change). Undo: remove the skip in `Explain.ruleLine`.

@@ -1,5 +1,6 @@
 // `POST /avatar/dress` (ADR-0002: no React here; tested with `node --test` and a fake `fetch`). The server places
 // and fits the clothes; this file only asks and checks that the answer has the contract's shape.
+import { errorMessage } from '../api.ts';
 import type { DressedAvatar, DressRequest, Layer } from './types.ts';
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -65,15 +66,6 @@ export async function dress(baseUrl: string, request: DressRequest, fetchFn: Fet
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
   });
-  if (!r.ok) {
-    let message = `HTTP ${r.status}`;
-    try {
-      const e = (await r.json()) as { message?: unknown } | null;
-      if (typeof e?.message === 'string' && e.message.length > 0) message = e.message;
-    } catch {
-      // not JSON: keep the status line
-    }
-    throw new Error(message);
-  }
+  if (!r.ok) throw new Error(await errorMessage(r));
   return parseDressed(await r.json());
 }

@@ -1,7 +1,5 @@
 package wardrobe.app.web;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -10,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import wardrobe.app.Today;
 import wardrobe.app.web.WearStatsController.ItemWearView;
 import wardrobe.domain.Day;
 import wardrobe.domain.ItemCatalog;
@@ -21,7 +20,7 @@ import wardrobe.domain.wear.WearStats;
  * REST adapter: the forgotten items and the most worn item of each type (contract: {@code api/openapi.yaml},
  * {@code GET /stats/forgotten} and {@code GET /stats/most-worn}). Hands the catalogue, the {@link WearLog} and the
  * period to {@link WearStats} and maps its answer in its order; which item is forgotten or most worn is decided there,
- * not here. {@code to} defaults to today from the server's {@link Clock}; dates are read by {@link Day#parse}. A bad
+ * not here. {@code to} defaults to today from the server's {@link Today}; dates are read by {@link Day#parse}. A bad
  * date, a {@code days} that is not a whole number or is negative (refused by {@link WearStats#forgotten}), or a
  * {@code from} after {@code to} (refused by {@link WearStats#of}) is a 400 {@code BAD_REQUEST} naming the problem.
  */
@@ -32,12 +31,12 @@ public class WearHighlightsController {
 
     private final ItemCatalog catalog;
     private final WearLog wearLog;
-    private final Clock clock;
+    private final Today today;
 
-    public WearHighlightsController(ItemCatalog catalog, WearLog wearLog, Clock clock) {
+    public WearHighlightsController(ItemCatalog catalog, WearLog wearLog, Today today) {
         this.catalog = catalog;
         this.wearLog = wearLog;
-        this.clock = clock;
+        this.today = today;
     }
 
     @GetMapping("/stats/forgotten")
@@ -74,7 +73,7 @@ public class WearHighlightsController {
     }
 
     private Day end(String to) {
-        return to == null ? new Day(LocalDate.now(clock).toEpochDay()) : day("to", to);
+        return to == null ? today.day() : day("to", to);
     }
 
     private static Day day(String name, String text) {

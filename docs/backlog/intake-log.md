@@ -226,3 +226,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261214-5 ← docs/backlog/proposals/2026-12-14-user.md#1 «A ticked why line does not open with an item compared with itself»
 - accepted: AUTO-20261214-6 ← docs/backlog/proposals/2026-12-14-user.md#2 «The avatar never says a garment fits where the server measured nothing»
 - accepted: AUTO-20261214-7 ← issue#328#1 «Refuse an enum name in a request body that has leading or trailing whitespace»
+
+## 2026-12-15
+- accepted: AUTO-20261215-1 ← docs/backlog/proposals/2026-12-14-summary.md#1 «Pin that /avatar/dress refuses an unknown key the contract does not forbid yet»
+- accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md#1 «Add tests for slugs of names typed with decomposed accent marks»

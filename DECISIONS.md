@@ -1220,6 +1220,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
   feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
   messages and lets a fraction round). Undo: remove the key check.
+- **AUTO-20261201-10, decomposed accents in readable ids** (`Slugs.slug`): a combining mark U+0300–U+036F is skipped
+  instead of becoming a hyphen, and `и` followed by U+0306 is `й` → `y`; so «йогурт» typed decomposed gives `yogurt`,
+  «ёлка» as е + U+0308 gives `elka`, "İstanbul" (lower-cased to i + U+0307) gives `istanbul`, and "cafe" + U+0301
+  gives `cafe`. A precomposed latin letter with an accent (`é`, U+00E9) is untouched and still a hyphen (`caf-noir`).
+  Not taken: `java.text.Normalizer` (the task rules it out: ArchUnit forbids it in the
+  domain); mapping latin accented letters to plain ones (a wider change than asked, changes existing ids). The
+  tests could not go into the protected `SlugsTest.java` (AUTO-20261201-8): checked locally, proposed as a new file
+  in `docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md`. Undo: remove the mark skip and the breve case.
 - AUTO-20261214-2: an enum value in a request body (an item status, a card's type, colour, pattern, fabric, season or
   formality) is only its name; a number or a digit string (`{"status":1}`, `{"status":"1"}`) is refused 400
   `BAD_REQUEST` instead of being read as the enum's index (`EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS` plus an Integer

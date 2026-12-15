@@ -6987,3 +6987,102 @@ class SuggestMissingAnchorTest {
     }
 }
 ```
+
+### AUTO-20261215-4 — A coat without a size is drawn with room for the clothes under it (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Placement.java`, `domain/src/test/java/wardrobe/domain/avatar/PlacementOuterwearTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && ./gradlew :app:test --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; with `TestFigures` (the figure `PlacementTest` uses), an OUTERWEAR of `GarmentSize.empty()` has `topHalfWidth` = `figure.chestHalfWidth() + Figure.halfWidthOfGirth(Fit.MIN_EASE_CHEST + Fit.OUTERWEAR_LAYER_EASE)` and `bottomHalfWidth` = `figure.hipHalfWidth() + Figure.halfWidthOfGirth(Fit.MIN_EASE_HIPS + Fit.OUTERWEAR_LAYER_EASE)`, each wider than a sizeless TOP's at the same edge; the girth that width stands for is not `TOO_TIGHT` by `Fit.check` for OUTERWEAR (within the 1 mm rounding `PlacementTest` already allows); a sizeless TOP, DRESS and BOTTOM keep today's widths; a coat whose size gives a chest keeps exactly `Figure.halfWidthOfGirth(chest)`; the new test's OUTERWEAR cases fail before the change; `PlacementTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-15-analyst.md#1
+- added: 2026-12-15
+
+Why: AUTO-20261202-9 (merged 2026-12-15, `domain/src/main/java/wardrobe/domain/avatar/Fit.java:28,54`) decided that outerwear needs `OUTERWEAR_LAYER_EASE` = 80 mm more girth than the body + minimum ease, so a coat at body + `MIN_EASE_CHEST` is `TOO_TIGHT`. But `Placement.halfWidth` (`Placement.java:94-98`, called from `halfWidthAt`, lines ~84-92) draws every sizeless garment at body + minimum ease, outerwear included: the default coat is drawn exactly as wide as the top under it, at a width the server's own fit rule calls too tight. Two rules about the same coat disagree; the task of AUTO-20261202-9 told its executor not to touch `Placement`, so nobody closed it.
+
+Decision (without Aika): a sizeless OUTERWEAR is drawn at body + minimum ease + `Fit.OUTERWEAR_LAYER_EASE` at every
+girth (chest, waist, hips), reusing the constant from `Fit` (one number in one place); not taken: leaving the drawing
+as it is (the drawn coat contradicts `Fit`), a second drawing-only constant (two numbers to keep equal). Undo: drop the
+layer argument in `Placement.halfWidthAt`. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed with this task's id, and say the look is a draft that Aika checks.
+
+Read `Placement.java`, `Fit.java` and `PlacementTest.java` first. In `Placement`, pass the garment type to
+`halfWidthAt` and add `Fit.OUTERWEAR_LAYER_EASE` to the ease only when the type is OUTERWEAR and the size has no girth
+for that edge; a girth given by the size is drawn as it is. Update the class comment's "Width at an edge" sentence.
+Do not change `Fit`, `Figure`, the client or any existing test. New test file only, in the style of `PlacementTest`.
+The PR says «draft — вид проверяет Aika»: a coat without a size now looks a little wider than the top under it.
+
+### AUTO-20261215-5 — The contract's check names, check codes and occasions are the domain's
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/ContractCheckCodesTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.ContractCheckCodesTest'`
+- expect: green on the current code; the contract's `CheckCode` enum equals, in order, `WholeVerdict.Code`, then `OccasionVerdict.Code`, then `WeatherVerdict.Code`, then `RepeatVerdict.Code`, then `NOT_CLEAN`, `WRONG_FORMALITY`, `NO_OUTFIT`; `CheckName` equals `PREFILTER`, `WholeVerdict.Check`, `OCCASION`, `WeatherVerdict.Check`, `REPEAT`, `PAIRS`, and also equals `Suggest.CHECK_ORDER`; `Occasion` equals `Occasion.values()`; `Doubt.why` equals `Doubt.Why.values()`; each failure message names the schema and the Java enum
+- source: docs/backlog/proposals/2026-12-15-analyst.md#2
+- added: 2026-12-15
+
+Why: `ContractCodesTest.java:34-43` (AUTO-20261202-2) compares nine code lists with their Java enums, and `ContractEnumsTest`/`ContractEnumCopiesTest` cover the item enums, but the contract's `CheckName` and `CheckCode` (`api/openapi.yaml` ~1603-1612), `Occasion` (~1566-1568) and `Doubt.why` (~2062) are compared with nothing on the server side. The client words every `CheckCode` (`client/src/checks.ts:62`, `CHECK_TEMPLATE`, checked against the contract by `outfits-client.test.mjs`), so a code the domain gains (say a new `WeatherVerdict.Code`) without the contract reaches the client unannounced while every test stays green — the gap AUTO-20261202-2 closed for the other codes. The prefilter codes are strings in `Suggest.java:44-45,158-170`.
+
+Read `app/src/test/java/wardrobe/app/ContractCodesTest.java` and `ContractEnumsTest.java` first (how the yaml is read
+as text from the test classpath; `ContractEnumsTest.schemaBlock`/`enumOf` are package-visible and may be reused).
+`Occasion`, `CheckName` and `CheckCode` are top-level `type: string` schemas, so read the `enum: [ … ]` of the schema
+block itself (it spans lines for `CheckCode`). `Suggest.CHECK_ORDER` is package-private: read it by reflection
+(`getDeclaredField("CHECK_ORDER")`, `setAccessible(true)`), or leave that one comparison out and say so in the PR.
+Reference the enums by class, never by a copied literal list (the three prefilter-only codes and the five plain check
+names are the only literals). Do not edit main code or existing tests; if a list differs on merged code, do not change
+the contract: write which list and which enum in the PR and in a tech-debt note.
+
+### AUTO-20261215-6 — ArchUnit: only `Today` turns the clock into a day
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/TodayRulesTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.TodayRulesTest'`
+- expect: green on the current code; a rule says no class in `wardrobe.app..` other than `wardrobe.app.Today` and `wardrobe.app.ClockConfig` depends on `java.time.Clock`; a second test method checks a small fixture class nested in the test (one that holds a `Clock` and calls `LocalDate.now(clock)`) and shows the rule reports it, so the rule is not vacuous
+- source: docs/backlog/proposals/2026-12-15-analyst.md#3
+- added: 2026-12-15
+
+Why: AUTO-20261202-7 (merged 2026-12-15) made `app/src/main/java/wardrobe/app/Today.java` the one place that turns the `Clock` bean into a `Day`, replacing seven copies; its `verify` was a one-off `grep`, and `ClockRulesTest.java:32-36` (AUTO-20261201-2) forbids only the clock-less `LocalDate.now()`, explicitly allowing `now(Clock)`. Nothing keeps the next REST task from injecting `Clock` again and writing its own conversion — the duplication AUTO-20261202-7 removed (CLAUDE.md: what a test can check is checked there). Today `grep -rn Clock app/src/main/java` finds only `Today.java` and `ClockConfig.java`.
+
+Read `app/src/test/java/wardrobe/app/ClockRulesTest.java` (how the classes are imported and how its non-vacuity
+check is done) and `ArchitectureTest.java` first, and copy that style. Import only main classes for the real rule
+(`ImportOption.DoNotIncludeTests`), so test configurations with their own `@Primary Clock` are not caught. Do not edit
+`ClockRulesTest`, `ArchitectureTest` or any main code.
+
+### AUTO-20261215-7 — Say «Вещь сейчас не в шкафу», not «не чистая», when the server refuses an item that is away
+- status: todo
+- size: S
+- paths: `client/src/errors.ts`, `client/test/errors-not-clean.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/errors-not-clean.test.mjs test/errors.test.mjs test/outfits-client.test.mjs && npx tsc --noEmit`
+- expect: green; `errorText(new ApiError(409, 'ITEM_NOT_CLEAN', m))` gives title `Вещь сейчас не в шкафу — в стирке, в ремонте или в поездке` and detail `m`; the title contains neither «чист» nor an enum name; the new test fails before the change; `errors.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-15-analyst.md#4
+- added: 2026-12-15
+
+Why: AUTO-20261202-8 (merged 2026-12-15) changed the server's words because «a coat at the tailor is not dirty» (`domain/src/main/java/wardrobe/domain/outfit/OutfitProblem.java:18-27`), but the client's title for the same refusal still says it: `client/src/errors.ts:21` `ITEM_NOT_CLEAN: 'Вещь сейчас не чистая'`. Since AUTO-20261201-7 (`client/src/screens/loadItems.ts`, `messageOf`) a screen shows that title instead of the server's message, so an anchor in repair (409 `ITEM_NOT_CLEAN` from `GET /items/{id}/outfits`, `client/src/api/outfits.ts:233`) reads «не чистая» again. The client's other text for the same case already names the three places: `client/src/checks.ts:96` «в стирке, в ремонте или в поездке».
+
+Decision (without Aika): the `ITEM_NOT_CLEAN` title is «Вещь сейчас не в шкафу — в стирке, в ремонте или в поездке»;
+not taken: keeping «не чистая» (the wording AUTO-20261202-8 removed on the server), naming the one status in the
+title (the title is chosen by code only; the server's message is the detail). Undo: restore the old string. Add this
+as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id.
+
+Change only that one entry of `ERROR_TITLES`. No test pins the old title (`grep -rn "не чистая" client/test` finds
+none on 15 December). New test file in the style of `client/test/errors.test.mjs` (import `errors.ts` and
+`api/http.ts` directly). Do not touch `checks.ts`, `why.ts` or `builder.test.mjs` (their «не чистое» lines are pinned by
+existing tests and are about a different line).
+
+### AUTO-20261215-8 — One wording of a failed call for every screen
+- status: todo
+- size: S
+- paths: `client/src/errors.ts`, `client/src/screens/Calendar.tsx`, `client/src/screens/WearStats.tsx`, `client/src/screens/Wardrobe.tsx`, `client/src/screens/Collection.tsx`, `client/src/screens/Home.tsx`, `client/test/fail-text.test.mjs`
+- verify: `cd client && node --test test/fail-text.test.mjs test/errors.test.mjs test/errorText.test.mjs test/screens.test.mjs test/trip-plan-choice.test.mjs && npx tsc --noEmit && ! grep -nE 'const (serverMessage|messageOf) =' src/screens/*.tsx`
+- expect: green; the grep prints nothing; `errors.ts` exports `failDetail(e)` (an `ApiError` → `errorText(e).detail`, an `Error` → its message, anything else → `String(e)`) and `failText(e)` (an `ApiError` → `<title>: <detail>`, otherwise as `failDetail`); the five screens show the same text as before (Calendar, WearStats, Wardrobe, Collection the detail; Home title and detail); `messageOf` in `loadItems.ts` and `errorText.test.mjs` unchanged
+- source: docs/backlog/proposals/2026-12-15-analyst.md#5
+- added: 2026-12-15
+
+Why: CLAUDE.md "One rule lives in one place": what a screen says about a failed call is written six times — the same `serverMessage` lambda in `client/src/screens/Calendar.tsx:42`, `WearStats.tsx:51`, `Wardrobe.tsx:27`, `Collection.tsx:28`, and the same title-plus-detail function as `messageOf` in `Home.tsx:48-49` (shadowing the exported `messageOf` of `loadItems.ts`, which since AUTO-20261201-7 means something else: the title only) and as `failText` in `Trip.tsx:26-30`. Two functions named `messageOf` that answer differently invite the next screen to pick the wrong one.
+
+Add `failDetail` and `failText` to `client/src/errors.ts` next to `errorText` (import `ApiError` as a value from
+`./api/http.ts`; check that `http.ts` does not import `errors.ts`, so there is no cycle). In each of the five screens
+delete the local function and use the matching export; keep every screen's text exactly as it is today. Do not change
+`loadItems.ts`'s `messageOf` (pinned by `errorText.test.mjs` for the item screen) or any existing test. New test file
+covering both functions for an `ApiError` with and without `fields`, a plain `Error` and a string. No look changes.
+Leave `Trip.tsx`'s `failText` as it is: `client/test/trip-plan-choice.test.mjs:139` loads Trip with a fake
+`../errors.ts` that has only `errorText`, and that existing test cannot be edited; say so in the PR.

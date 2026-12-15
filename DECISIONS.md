@@ -1278,3 +1278,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   get a ✓ SEASON line and no clash, although no one season holds all three (pinned by `SeasonPairwiseTest`). Not
   taken: a whole-outfit season check (needs a new reason code in `api/openapi.yaml`, a contract change intake cannot
   take). Undo: delete `SeasonPairwiseTest` and this bullet.
+- **AUTO-20261202-9, fit of outerwear and of the waist of upper garments** (`wardrobe.domain.avatar.Fit`). A coat
+  of chest 1100 on a figure of chest 880 was "too loose", and a straight tee "too loose at the waist". Choice:
+  OUTERWEAR girth limits (minimum and maximum, every girth) shift up by `Fit.OUTERWEAR_LAYER_EASE = 80` for the
+  clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
+  Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
+  Undo: set the constant to 0 and remove the waist exemption.

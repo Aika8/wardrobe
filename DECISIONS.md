@@ -1279,3 +1279,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- AUTO-20261202-13: White sneakers (SPORT) with a shirt or trousers (BUSINESS) stay a clash: `FormalityRule`
+  refuses them as 3 steps apart (at most 1, `FormalityRule.MAX_STEPS`), so `POST /outfits/check` on
+  `white-shirt`, `navy-trousers`, `white-sneakers` answers two "formality" clashes (the same for `navy-trousers`
+  with `striped-tee`, 2 steps, and the green dress with the sneakers). Choice: keep `FormalityRule` as is. Not
+  taken: a softer formality step for SHOES (changes Aika's starting rule and `FormalityRuleTest`); retagging the
+  sample sneakers CASUAL (hides the question). Undo: delete this bullet.

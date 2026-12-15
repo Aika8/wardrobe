@@ -1220,6 +1220,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
   feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
   messages and lets a fraction round). Undo: remove the key check.
+- AUTO-20261214-2: an enum value in a request body (an item status, a card's type, colour, pattern, fabric, season or
+  formality) is only its name; a number or a digit string (`{"status":1}`, `{"status":"1"}`) is refused 400
+  `BAD_REQUEST` instead of being read as the enum's index (`EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS` plus an Integer
+  coercion refusal for `LogicalType.Enum`, in `StrictJson.java`; with that feature Jackson 3 also skips its
+  quoted-index path). The AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by
+  AUTO-20261130-2: the global refusal of unknown keys is the floor for every body, and endpoints that name the key in
+  `fields` (`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
 - AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
   `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
   not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every

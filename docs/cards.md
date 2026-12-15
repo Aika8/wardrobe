@@ -67,6 +67,7 @@ These files are append-only once merged: add new ones, never change these.
 | `08-doubled-colour-skirt.txt` | `colour` twice (red, then pink) → `colour: UNKNOWN` |
 | `09-extra-keys-knit-sweater.txt` | extra keys `brand` (an invented word), `size`, `confidence` — ignored |
 | `10-empty-answer.txt` | empty answer → every field unknown |
+| `11-russian-neuter-coat.txt` | Russian values agreed with a neuter noun (`бежевое`, `однотонное`, `повседневное`) |
 | `12-markdown-list-jeans.txt` | every line a Markdown list item (`- type: bottom`) — the marker is dropped, the card reads clean |
 
 ## Garment words

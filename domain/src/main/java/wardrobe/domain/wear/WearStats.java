@@ -42,9 +42,7 @@ public final class WearStats {
         Objects.requireNonNull(events, "events");
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
-        if (from.isPresent() && from.get().compareTo(to) > 0) {
-            throw new IllegalArgumentException("period start " + from.get() + " is after its end " + to);
-        }
+        Period period = new Period(from, Optional.of(to));
         Map<ItemId, Set<Day>> days = new HashMap<>();
         for (Item item : items) {
             Objects.requireNonNull(item, "item");
@@ -55,7 +53,7 @@ public final class WearStats {
         for (WearEvent event : events) {
             Objects.requireNonNull(event, "event");
             Day on = event.on();
-            if (on.compareTo(to) > 0 || (from.isPresent() && on.compareTo(from.get()) < 0)) {
+            if (!period.contains(on)) {
                 continue;
             }
             for (ItemId id : event.items()) {

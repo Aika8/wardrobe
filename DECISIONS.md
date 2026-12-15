@@ -1267,3 +1267,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
   value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last
   `null` is dropped; a `null` anywhere else still fails. Undo: remove the trailing-null step in `enumLists`.
+- AUTO-20261202-6: A trip's temperature range differs from the weather's, and both stay as they are: a trip is
+  −50…50 °C (`Trip.MIN_TEMP`/`MAX_TEMP`, `TripRequest.minTemp`/`maxTemp` in `api/openapi.yaml`), a day's weather is
+  −60…60 °C (`Weather.MIN_CELSIUS`/`MAX_CELSIUS`, the weather `celsius` fields and parameters in `api/openapi.yaml`).
+  Aligning them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken:
+  widening `Trip` now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client
+  already sends). Undo: delete this bullet when the ranges are aligned.

@@ -50,13 +50,30 @@ public class FitController {
      */
     public record WeatherBody(Object celsius, Object rain, Object snow) {}
 
-    /** A body key the contract does not name; {@code key} is its path, e.g. {@code weather.wind}. */
+    /**
+     * A body key the contract does not name; {@code field} is what goes to {@code fields}: the key's path, e.g.
+     * {@code weather.wind}, or for an empty key name the object holding it ({@code weather}) or nothing at the top
+     * level, since {@code Error.fields} items have {@code minLength: 1} (AUTO-20261213-12).
+     */
     static final class UnknownKey extends RuntimeException {
-        final String key;
+        final List<String> fields;
 
-        UnknownKey(String key, String known) {
-            super(key + ": not a field of this request; the fields are " + known);
-            this.key = key;
+        private UnknownKey(String message, List<String> fields) {
+            super(message);
+            this.fields = fields;
+        }
+
+        /** {@code parent} is {@code ""} at the top level, else the holding object's name, e.g. {@code weather}. */
+        static UnknownKey of(String parent, String key, List<String> known) {
+            String fieldsAre = "; the fields are " + String.join(", ", known);
+            if (key.isEmpty()) {
+                return parent.isEmpty()
+                        ? new UnknownKey("an empty key is not a field of this request" + fieldsAre, List.of())
+                        : new UnknownKey(parent + ": an empty key is not a field of " + parent + fieldsAre,
+                                List.of(parent));
+            }
+            String path = parent.isEmpty() ? key : parent + "." + key;
+            return new UnknownKey(path + ": not a field of this request" + fieldsAre, List.of(path));
         }
     }
 
@@ -120,7 +137,7 @@ public class FitController {
     @ExceptionHandler(UnknownKey.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorView unknownKey(UnknownKey e) {
-        return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), List.of(e.key));
+        return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), e.fields);
     }
 
     /**
@@ -133,14 +150,14 @@ public class FitController {
         }
         for (String key : raw.propertyNames()) {
             if (!KNOWN.contains(key)) {
-                throw new UnknownKey(key, String.join(", ", KNOWN));
+                throw UnknownKey.of("", key, KNOWN);
             }
         }
         JsonNode weather = raw.get("weather");
         if (weather != null && weather.isObject()) {
             for (String key : weather.propertyNames()) {
                 if (!KNOWN_WEATHER.contains(key)) {
-                    throw new UnknownKey("weather." + key, String.join(", ", KNOWN_WEATHER));
+                    throw UnknownKey.of("weather", key, KNOWN_WEATHER);
                 }
             }
         }

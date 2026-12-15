@@ -1247,3 +1247,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
   `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
   change). Undo: remove the skip in `Explain.ruleLine`.
+- AUTO-20261213-12: an empty key name in a `POST /outfits/fit` body is refused like any unknown key (400
+  `BAD_REQUEST`), but worded to keep to the contract (`Error.fields` items have `minLength: 1`): at the top level the
+  message is `an empty key is not a field of this request; the fields are items, occasion, weather` and `fields` is
+  left out; inside `weather` the message starts `weather: an empty key is not a field of weather; …` and `fields` is
+  `["weather"]` (the object holding the key), instead of the odd path `weather.`. Not taken: leaving `fields` out for
+  the weather case too (less precise for the client); a new error code (the contract would change). Undo:
+  `FitController.UnknownKey.of`.

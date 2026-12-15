@@ -34,6 +34,9 @@ public final class Slugs {
             Map.entry('ө', "o"), Map.entry('ұ', "u"), Map.entry('ү', "u"), Map.entry('һ', "h"),
             Map.entry('і', "i"));
 
+    /** U+0306: и followed by it is «й». */
+    private static final int COMBINING_BREVE = 0x0306;
+
     private Slugs() {
     }
 
@@ -62,11 +65,22 @@ public final class Slugs {
 
     private static String slug(String name) {
         String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        int[] cps = lower.codePoints().toArray();
         StringBuilder out = new StringBuilder();
-        lower.codePoints().forEach(cp -> {
+        for (int i = 0; i < cps.length; i++) {
+            int cp = cps[i];
+            if (isCombiningMark(cp)) {
+                // A decomposed accent (text pasted in NFD) adds nothing to the id: skip it, not a hyphen.
+                continue;
+            }
+            if (cp == 'и' && i + 1 < cps.length && cps[i + 1] == COMBINING_BREVE) {
+                out.append(CYRILLIC.get('й'));
+                i++;
+                continue;
+            }
             if ((cp >= 'a' && cp <= 'z') || (cp >= '0' && cp <= '9')) {
                 out.append((char) cp);
-                return;
+                continue;
             }
             String latin = cp <= Character.MAX_VALUE ? CYRILLIC.get((char) cp) : null;
             if (latin != null) {
@@ -74,9 +88,14 @@ public final class Slugs {
             } else if (out.isEmpty() || out.charAt(out.length() - 1) != '-') {
                 out.append('-');
             }
-        });
+        }
         String slug = cut(trimHyphens(out.toString()), MAX_LENGTH);
         return slug.isEmpty() ? FALLBACK : slug;
+    }
+
+    /** Combining diacritical marks, U+0300–U+036F: «й» as и + U+0306, «ё» as е + U+0308, «i̇» of "İ" lower-cased. */
+    private static boolean isCombiningMark(int cp) {
+        return cp >= 0x0300 && cp <= 0x036F;
     }
 
     private static String cut(String s, int max) {

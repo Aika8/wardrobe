@@ -230,3 +230,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 ## 2026-12-15
 - accepted: AUTO-20261215-1 ← docs/backlog/proposals/2026-12-14-summary.md#1 «Pin that /avatar/dress refuses an unknown key the contract does not forbid yet»
 - accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md#1 «Add tests for slugs of names typed with decomposed accent marks»
+- accepted: AUTO-20261215-3 ← docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md#1 «Add tests for anchor-aware missing types in Suggest»

@@ -6904,3 +6904,86 @@ Why: `domain/src/main/java/wardrobe/domain/Slugs.java` — AUTO-20261201-10 made
 Create the new test file `SlugsDecomposedTest.java` (do not touch `SlugsTest.java`) with one assertion per case above,
 writing the combining marks as `̆`, `̈`, `́` escapes so they are visible in the source. These cases
 were checked locally by AUTO-20261201-10: they fail on the code before it and pass after.
+
+### AUTO-20261215-3 — Add tests for anchor-aware missing types in Suggest
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/suggest/SuggestMissingAnchorTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.SuggestMissingAnchorTest'`
+- expect: green; four tests: anchor BOTTOM with a DRESS and SHOES but no TOP → no suggestions, `missing = [TOP]`, no rejections; anchor TOP with a DRESS and SHOES but no BOTTOM → `missing = [BOTTOM]`, no rejections; anchor DRESS with a TOP (no shoes) → `missing = [SHOES]`; anchor SHOES with a DRESS → `missing = []`, one suggestion `d+s`
+- source: docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md#1
+- added: 2026-12-15
+
+Why: `domain/src/main/java/wardrobe/domain/suggest/Suggest.java` (`missing`) — AUTO-20261129-3 made `missing` take the anchor into account, but its only test path was the existing `SuggestTest.java`, which the merge gate refuses to change, so the behaviour has no committed test (DECISIONS.md, AUTO-20261201-8; issue #309); found by AUTO-20261129-3, executor, 2026-12-15
+
+Create the new test file `SuggestMissingAnchorTest.java` (do not touch `SuggestTest.java`) with the content
+below (also in commit `a6d1983` of the branch `claude/auto-20261129-3`, while it exists);
+it uses the helpers of `SuggestItems` (`item`, `id`, `ids`, `YES`) and builds the request as
+`new SuggestRequest(20, Optional.of(id(anchor)), Optional.empty(), Optional.empty(), Optional.empty())`.
+AUTO-20261129-3 checked it locally: the BOTTOM and TOP tests fail on the code before the fix, all four pass after.
+
+```java
+package wardrobe.domain.suggest;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static wardrobe.domain.suggest.SuggestItems.YES;
+import static wardrobe.domain.suggest.SuggestItems.id;
+import static wardrobe.domain.suggest.SuggestItems.ids;
+import static wardrobe.domain.suggest.SuggestItems.item;
+
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import wardrobe.domain.Item;
+import wardrobe.domain.ItemType;
+
+/** {@code missing} with the anchor in mind (AUTO-20261129-3). */
+class SuggestMissingAnchorTest {
+
+    private static SuggestRequest anchored(String anchor) {
+        return new SuggestRequest(20, Optional.of(id(anchor)), Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    @Test
+    void aBottomAnchorWithADressButNoTopIsMissingTheTop() {
+        List<Item> catalogue = List.of(item("b", ItemType.BOTTOM), item("d", ItemType.DRESS),
+                item("s", ItemType.SHOES));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("b"));
+
+        assertEquals(List.of(), result.suggestions());
+        assertEquals(List.of(ItemType.TOP), result.missing());
+        assertEquals(List.of(), result.rejections());
+    }
+
+    @Test
+    void aTopAnchorWithADressButNoBottomIsMissingTheBottom() {
+        List<Item> catalogue = List.of(item("t", ItemType.TOP), item("d", ItemType.DRESS),
+                item("s", ItemType.SHOES));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("t"));
+
+        assertEquals(List.of(ItemType.BOTTOM), result.missing());
+        assertEquals(List.of(), result.rejections());
+    }
+
+    @Test
+    void aDressAnchorMissesNothingForTheBody() {
+        List<Item> catalogue = List.of(item("d", ItemType.DRESS), item("t", ItemType.TOP));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("d"));
+
+        assertEquals(List.of(ItemType.SHOES), result.missing());
+    }
+
+    @Test
+    void aShoesAnchorKeepsTheBodyFree() {
+        List<Item> catalogue = List.of(item("s", ItemType.SHOES), item("d", ItemType.DRESS));
+
+        SuggestResult result = new Suggest(YES).suggest(catalogue, anchored("s"));
+
+        assertEquals(List.of(), result.missing());
+        assertEquals(List.of("d+s"), ids(result));
+    }
+}
+```

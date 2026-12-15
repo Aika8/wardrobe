@@ -6865,3 +6865,27 @@ Do not change existing tests, `Avatar.tsx`'s layout or any style (look is Aika's
 Why: `app/src/main/java/wardrobe/app/web/StrictJson.java:26-36`: Jackson's enum reader trims a string it cannot find and tries again, so `PUT /items/white-shirt/status {"status":"IN_WASH "}` answers 200 and moves the shirt to `IN_WASH`. This is the same on `main` (13a1f6c: `{"status":"CLEAN "}` was read as `CLEAN`). `api/openapi.yaml` `ItemStatus` and the card enums are exact string lists, so a padded name is a value the contract does not allow, and it is applied rather than refused (intent 01, invariant 5). `POST /items` already compares names exactly (`AddItemController.word`). Found by AUTO-20261214-2, reviewer (dim=deep), 2026-12-14
 
 In the same `StrictJson` customizer, make an enum in a request body accept only its exact name. Jackson trims and retries in `EnumDeserializer`'s fallback path, so check which feature or coercion turns that off in the Jackson version in use. If none does, use one enum-wide approach in `StrictJson` with no per-record annotations. Add tests next to the AUTO-20261214-2 ones and a DECISIONS.md bullet. Do not change existing tests.
+
+### AUTO-20261215-1 — Pin that /avatar/dress refuses an unknown key the contract does not forbid yet
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/AvatarStrictBodyTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.AvatarStrictBodyTest' --tests 'wardrobe.app.AvatarApiTest'`
+- expect: green; `POST /avatar/dress` with a valid body plus `"extra":1` at top level answers 400 `Error` (`BAD_REQUEST`), and with `"extra":1` inside `items[0]` answers 400 `Error` (`BAD_REQUEST`); a `DECISIONS.md` bullet names `DressRequest`, `DressItem`, `additionalProperties` and issue #312; `AvatarApiTest` unchanged
+- source: docs/backlog/proposals/2026-12-14-summary.md#1
+- added: 2026-12-15
+
+Why: issue #312 — `api/openapi.yaml` `DressRequest`/`DressItem` have no `additionalProperties: false`, but since AUTO-20261130-2 (`StrictJson.java`) the server refuses unknown keys there with 400; intake cannot take a change of `api/**` (intake log 2026-12-14, «not taken»)
+
+Decision (without Aika): `api/openapi.yaml` stays as it is; the server's 400 for an unknown key in `DressRequest`
+or `DressItem` is known and not yet in the contract; adding `additionalProperties: false` to both schemas is a
+contract task for Aika's queue (issue #312). Not taken: a contract change through intake (intake refuses `api/**`);
+letting the server accept unknown keys on `/avatar/dress` (AUTO-20261130-2 made every body strict on purpose). Undo:
+delete the bullet and the test file when the contract changes. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed `AUTO-<this task's id>:`.
+
+Read `app/src/test/java/wardrobe/app/AvatarApiTest.java` (a valid dress body and the `@SpringBootTest` setup) and
+`app/src/test/java/wardrobe/app/StrictBodyApiTest.java` (how a 400 `Error` is checked against the contract's `Error`
+schema) first. Write only the new test file: one case with the extra key at top level, one inside `items[0]`, both
+expecting 400 and an `Error` body valid against the contract. Change no source file and no existing test. If the
+answer is not 400, do not change the server: write what it answers in the PR and a tech-debt note.

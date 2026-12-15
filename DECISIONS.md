@@ -1273,6 +1273,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Aligning them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken:
   widening `Trip` now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client
   already sends). Undo: delete this bullet when the ranges are aligned.
+- **AUTO-20261202-12, season over three or more items** (`SeasonRule`, `Explain`, `OutfitCheck`): the season rule
+  stays a pair rule, so a light coat (SPRING, AUTUMN), a linen dress (SUMMER, AUTUMN) and sandals (SPRING, SUMMER)
+  get a ✓ SEASON line and no clash, although no one season holds all three (pinned by `SeasonPairwiseTest`). Not
+  taken: a whole-outfit season check (needs a new reason code in `api/openapi.yaml`, a contract change intake cannot
+  take). Undo: delete `SeasonPairwiseTest` and this bullet.
 - **AUTO-20261202-9, fit of outerwear and of the waist of upper garments** (`wardrobe.domain.avatar.Fit`). A coat
   of chest 1100 on a figure of chest 880 was "too loose", and a straight tee "too loose at the waist". Choice:
   OUTERWEAR girth limits (minimum and maximum, every girth) shift up by `Fit.OUTERWEAR_LAYER_EASE = 80` for the

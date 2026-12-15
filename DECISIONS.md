@@ -1284,3 +1284,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- AUTO-20261215-9: a hedged several-word card type (a comma, slash, semicolon, question mark, bracket, `|`, `&`, `+`,
+  or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
+  by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier
+  words to detect two kinds. Undo: delete the hedge check in `CardParser.type`.

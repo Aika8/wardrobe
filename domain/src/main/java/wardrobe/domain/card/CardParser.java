@@ -40,8 +40,16 @@ public final class CardParser {
     private static final Set<String> KEYS = Set.of(NAME, TYPE, COLOUR, PATTERN, FABRIC, SEASONS, FORMALITY);
     /** One Markdown list marker at the start of a line, with the spaces after it. */
     private static final java.util.regex.Pattern LIST_MARKER = java.util.regex.Pattern.compile("^\\s*[-*\u2022]\\s+");
-    /** Markdown emphasis characters at the start or the end of a key or a value. */
-    private static final java.util.regex.Pattern EMPHASIS_AT_ENDS = java.util.regex.Pattern.compile("^[*_]+|[*_]+$");
+    /**
+     * A key in Markdown emphasis at the start of a line, the colon inside ({@code **Type:** bottom}) or after it
+     * ({@code **type**: bottom}, {@code __type__: bottom}): the same run of {@code *}/{@code _} on both sides of the
+     * key. Group 2 is the key, group 3 the rest of the line (the value).
+     */
+    private static final java.util.regex.Pattern EMPHASISED_KEY =
+            java.util.regex.Pattern.compile("^\\s*([*_]+)([^*_:]+)(?::\\1|\\1:)(.*)$");
+    /** A value wholly wrapped in one run of {@code *}/{@code _}: the same run at the start and at the end. */
+    private static final java.util.regex.Pattern EMPHASIS_AROUND =
+            java.util.regex.Pattern.compile("^([*_]+)([^*_](?:.*[^*_])?)\\1$");
 
     private CardParser() {
     }
@@ -72,29 +80,49 @@ public final class CardParser {
     /**
      * Every trimmed value per known key, in the order the answer gives them. Markdown a chat model wraps the card in
      * is read through (AUTO-20261203-2, DECISIONS.md): one leading list marker ({@code - }, {@code * }, {@code • })
-     * is dropped before the line is split, and {@code *} and {@code _} at both ends of the key and of the value
-     * ({@code **Type:** bottom}, {@code __type__: bottom}, {@code name: **Navy jeans**}); nothing inside a value is
-     * touched. The key must still be exactly one of {@link #KEYS}, so prose stays skipped.
+     * is dropped before the line is split; a key in emphasis is recognised as a whole ({@code **Type:** bottom},
+     * {@code **type**: bottom}, {@code __type__: bottom}); and emphasis wrapping the whole value is dropped
+     * ({@code name: **Navy jeans**}). Emphasis on part of a value ({@code **Navy** jeans}, {@code Top *new*}) or a
+     * lone {@code *}/{@code _} at one end ({@code snake_}) is kept as written (AUTO-20261215-13). The key must still
+     * be exactly one of {@link #KEYS}, so prose stays skipped.
      */
     private static Map<String, List<String>> valuesByKey(String answer) {
         Map<String, List<String>> values = new LinkedHashMap<>();
         for (String raw : answer.split("\\R")) {
             String line = LIST_MARKER.matcher(raw).replaceFirst("");
-            int colon = line.indexOf(':');
-            if (colon < 0) {
-                continue;
+            String key;
+            String value;
+            java.util.regex.Matcher emphasisedKey = EMPHASISED_KEY.matcher(line);
+            if (emphasisedKey.matches()) {
+                key = emphasisedKey.group(2);
+                value = emphasisedKey.group(3);
+            } else {
+                int colon = line.indexOf(':');
+                if (colon < 0) {
+                    continue;
+                }
+                key = line.substring(0, colon);
+                value = line.substring(colon + 1);
             }
-            String key = unemphasised(line.substring(0, colon)).toLowerCase(Locale.ROOT);
+            key = key.strip().toLowerCase(Locale.ROOT);
             if (KEYS.contains(key)) {
-                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(line.substring(colon + 1)));
+                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(value));
             }
         }
         return values;
     }
 
-    /** The text trimmed, without Markdown emphasis ({@code *}, {@code _}) at either end, trimmed again. */
-    private static String unemphasised(String text) {
-        return EMPHASIS_AT_ENDS.matcher(text.strip()).replaceAll("").strip();
+    /**
+     * The value trimmed and, if one run of {@code *}/{@code _} wraps all of it (the same run at both ends, not inside),
+     * without that run, trimmed again; otherwise the trimmed value as written.
+     */
+    private static String unemphasised(String value) {
+        String text = value.strip();
+        java.util.regex.Matcher around = EMPHASIS_AROUND.matcher(text);
+        if (around.matches() && !around.group(2).contains(around.group(1))) {
+            return around.group(2).strip();
+        }
+        return text;
     }
 
     /**

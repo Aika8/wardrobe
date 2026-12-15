@@ -231,3 +231,13 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-1 ← docs/backlog/proposals/2026-12-14-summary.md#1 «Pin that /avatar/dress refuses an unknown key the contract does not forbid yet»
 - accepted: AUTO-20261215-2 ← docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md#1 «Add tests for slugs of names typed with decomposed accent marks»
 - accepted: AUTO-20261215-3 ← docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md#1 «Add tests for anchor-aware missing types in Suggest»
+- accepted: AUTO-20261215-4 ← docs/backlog/proposals/2026-12-15-analyst.md#1 «A coat without a size is drawn with room for the clothes under it (вид проверяет Aika)»
+- accepted: AUTO-20261215-5 ← docs/backlog/proposals/2026-12-15-analyst.md#2 «The contract's check names, check codes and occasions are the domain's»
+- accepted: AUTO-20261215-6 ← docs/backlog/proposals/2026-12-15-analyst.md#3 «ArchUnit: only `Today` turns the clock into a day»
+- accepted: AUTO-20261215-7 ← docs/backlog/proposals/2026-12-15-analyst.md#4 «Say «Вещь сейчас не в шкафу», not «не чистая», when the server refuses an item that is away»
+- accepted: AUTO-20261215-8 ← docs/backlog/proposals/2026-12-15-analyst.md#5 «One wording of a failed call for every screen»
+- accepted: AUTO-20261215-9 ← docs/backlog/proposals/2026-12-15-user.md#1 «A hedged card type stays unknown instead of being read by its last word»
+- accepted: AUTO-20261215-10 ← docs/backlog/proposals/2026-12-15-user.md#2 «Count «days since last worn» to today when the period asked ends after today»
+- accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Logging the same outfit twice on one day keeps one event»
+- accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Read a singular `season:` key as `seasons`»
+- accepted: AUTO-20261215-13 ← issue#351#1 «Strip a value's Markdown emphasis only when it wraps the whole value»

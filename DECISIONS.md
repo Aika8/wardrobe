@@ -1273,6 +1273,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Aligning them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken:
   widening `Trip` now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client
   already sends). Undo: delete this bullet when the ranges are aligned.
+- **AUTO-20261202-12, season over three or more items** (`SeasonRule`, `Explain`, `OutfitCheck`): the season rule
+  stays a pair rule, so a light coat (SPRING, AUTUMN), a linen dress (SUMMER, AUTUMN) and sandals (SPRING, SUMMER)
+  get a ✓ SEASON line and no clash, although no one season holds all three (pinned by `SeasonPairwiseTest`). Not
+  taken: a whole-outfit season check (needs a new reason code in `api/openapi.yaml`, a contract change intake cannot
+  take). Undo: delete `SeasonPairwiseTest` and this bullet.
 - **AUTO-20261202-9, fit of outerwear and of the waist of upper garments** (`wardrobe.domain.avatar.Fit`). A coat
   of chest 1100 on a figure of chest 880 was "too loose", and a straight tee "too loose at the waist". Choice:
   OUTERWEAR girth limits (minimum and maximum, every girth) shift up by `Fit.OUTERWEAR_LAYER_EASE = 80` for the
@@ -1285,3 +1290,15 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   them with «пальто», «джинсы», «футболка». Exact words only; phrases (`в полоску`, `смарт-кэжуал`) unchanged.
   Not taken: the masculine form only (two fields lost on most items); stems or fuzzy matching (guesses).
   Undo: remove the added entries.
+- AUTO-20261202-13: White sneakers (SPORT) with a shirt or trousers (BUSINESS) stay a clash: `FormalityRule`
+  refuses them as 3 steps apart (at most 1, `FormalityRule.MAX_STEPS`), so `POST /outfits/check` on
+  `white-shirt`, `navy-trousers`, `white-sneakers` answers two "formality" clashes (the same for `navy-trousers`
+  with `striped-tee`, 2 steps, and the green dress with the sneakers). Choice: keep `FormalityRule` as is. Not
+  taken: a softer formality step for SHOES (changes Aika's starting rule and `FormalityRuleTest`); retagging the
+  sample sneakers CASUAL (hides the question). Undo: delete this bullet.
+- AUTO-20261203-2: a card answered as a Markdown list (`- type: bottom`) or with bold keys (`**Type:** top`) gave
+  an empty card with seven MISSING doubts. Choice: before splitting a line, `CardParser.valuesByKey` drops one leading
+  list marker (`-`, `*`, `•`, then at least one space); in the key, `*` and `_` at both ends; in the value, `*` and
+  `_` at both ends, then trims. Nothing inside a value is stripped; the key must still be exactly one of `KEYS`.
+  A marker glued to the key (`-type:`) is not taken as a list marker, as in Markdown. Not taken: leaving it (empty
+  cards for a common answer shape). Undo: remove the `LIST_MARKER`/`unemphasised` helper.

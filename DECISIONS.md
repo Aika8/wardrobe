@@ -1206,6 +1206,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
   endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
   same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.
+- AUTO-20261201-7: the item screen's refusals and lost connection read in Russian by reusing what exists (decision
+  on issue #319, option 2): `changeStatus` and `loadItems` go through `request()` of `client/src/api/http.ts` and
+  throw its `ApiError` (an answer without the contract's `Error` keeps the old `HTTP <n>` message), and `messageOf`
+  shows the existing `errors.ts` title for an `ApiError` whose code the table knows, else the message as is (so an
+  unknown code shows the server's message, not `FALLBACK_TITLE`, as the task's `expect` asks). Not taken: a second
+  `ApiError` and a second code table in `client/src/errorText.ts` (one rule in one place); the task's new wording
+  in `ERROR_TITLES` (`errors.ts` is outside the task's paths); calling every `TypeError` "no network" (a bug's
+  `TypeError` would then hide behind it — a rejected fetch is already code `NETWORK`). Undo: revert the task's PR.
 - AUTO-20261201-8 (issues #68, #77, #91, #114): a test the merge gate forbids never parks a task. When a task's
   `expect` asks for a test that its `paths` cannot hold (the only test path is an existing file, which `check-paths`
   refuses to change, and a new test file is outside `paths`), the executor does the fix inside `paths`, runs `verify`

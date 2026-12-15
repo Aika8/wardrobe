@@ -1279,3 +1279,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- **AUTO-20261203-1, adjective forms of pattern and formality words** (extends the WR-013 bullet above): the
+  adjective words of `RussianWords` (`однотонный`, `цветочный`, `спортивный`, `повседневный`, `деловой`,
+  `официальный`) are read in all four forms (masculine, feminine, neuter, plural), as colours are — a model agrees
+  them with «пальто», «джинсы», «футболка». Exact words only; phrases (`в полоску`, `смарт-кэжуал`) unchanged.
+  Not taken: the masculine form only (two fields lost on most items); stems or fuzzy matching (guesses).
+  Undo: remove the added entries.

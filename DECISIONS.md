@@ -1273,3 +1273,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Aligning them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken:
   widening `Trip` now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client
   already sends). Undo: delete this bullet when the ranges are aligned.
+- **AUTO-20261202-9, fit of outerwear and of the waist of upper garments** (`wardrobe.domain.avatar.Fit`). A coat
+  of chest 1100 on a figure of chest 880 was "too loose", and a straight tee "too loose at the waist". Choice:
+  OUTERWEAR girth limits (minimum and maximum, every girth) shift up by `Fit.OUTERWEAR_LAYER_EASE = 80` for the
+  clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
+  Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
+  Undo: set the constant to 0 and remove the waist exemption.

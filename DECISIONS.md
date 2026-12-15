@@ -1206,6 +1206,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
   endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
   same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.
+- AUTO-20261201-7: the item screen's refusals and lost connection read in Russian by reusing what exists (decision
+  on issue #319, option 2): `changeStatus` and `loadItems` go through `request()` of `client/src/api/http.ts` and
+  throw its `ApiError` (an answer without the contract's `Error` keeps the old `HTTP <n>` message), and `messageOf`
+  shows the existing `errors.ts` title for an `ApiError` whose code the table knows, else the message as is (so an
+  unknown code shows the server's message, not `FALLBACK_TITLE`, as the task's `expect` asks). Not taken: a second
+  `ApiError` and a second code table in `client/src/errorText.ts` (one rule in one place); the task's new wording
+  in `ERROR_TITLES` (`errors.ts` is outside the task's paths); calling every `TypeError` "no network" (a bug's
+  `TypeError` would then hide behind it — a rejected fetch is already code `NETWORK`). Undo: revert the task's PR.
 - AUTO-20261201-8 (issues #68, #77, #91, #114): a test the merge gate forbids never parks a task. When a task's
   `expect` asks for a test that its `paths` cannot hold (the only test path is an existing file, which `check-paths`
   refuses to change, and a new test file is outside `paths`), the executor does the fix inside `paths`, runs `verify`
@@ -1247,6 +1255,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
   `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
   change). Undo: remove the skip in `Explain.ruleLine`.
+- AUTO-20261129-3: `Suggest` reports `missing` with the anchor in mind. Anchor TOP → the body is top + bottom, so
+  only BOTTOM can be missing (a dress in the pool does not count); anchor BOTTOM → only TOP; anchor DRESS → nothing
+  for the body; any other anchor (OUTERWEAR, SHOES, ACCESSORY) or none → the old rule (a dress, or a top and a
+  bottom). With a TOP/BOTTOM anchor DRESS is never listed as missing, since a dress could not join that outfit.
+  Not taken: listing DRESS too (it would suggest buying something the anchor excludes). The test `expect` asks for
+  cannot go into the protected `SuggestTest.java` (AUTO-20261201-8, issue #309): checked locally, proposed as a new
+  file in `docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md`. Undo: drop the anchor argument of `missing` in
+  `Suggest.java`.
 - AUTO-20261202-1: `ContractEnumCopiesTest` leaves out a trailing `null` of an enum list before comparing it with the
   domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
   value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last

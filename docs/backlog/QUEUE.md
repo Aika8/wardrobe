@@ -7204,3 +7204,20 @@ CONFLICTING by the existing rule. In `docs/cards.md`, under «What real answers 
 Decision (without Aika): `season` is an alias of the key `seasons`; not taken: other key aliases nobody has met yet
 (`style`, `material`, `kind`), leaving the line unread; undo: remove the alias entry. Add this as one bullet to
 `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+### AUTO-20261215-13 — Strip a value's Markdown emphasis only when it wraps the whole value
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserEmphasisPairTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `name: **Navy** jeans` gives name `**Navy** jeans` (not `Navy** jeans`), `name: Top *new*` gives `Top *new*` (not `Top *new`), `name: snake_` keeps `snake_`; `name: **Navy jeans**`, `**Type:** bottom`, `**type**: bottom`, `__type__: bottom` still read as before (CardParserMarkdownTest unchanged and green); the new test failed before the fix
+- source: issue#351#1
+- added: 2026-12-15
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` (`unemphasised`, `EMPHASIS_AT_ENDS`, added by AUTO-20261203-2) drops `*`/`_` at each end independently, so emphasis on only the first or last word of a name is half-stripped and the card shows a garbled name (`Navy** jeans`) as if it were known; found by AUTO-20261203-2, reviewer (dim=deep), 2026-12-15
+
+In the value, drop a run of `*`/`_` at the start only together with the same run at the end (wrapping the whole
+value). The `**Type:** bottom` form leaves `** bottom` as the value: handle it by recognising the bold key as a whole
+(`**key:**` or `**key**:` at the start of the line) before splitting, not by stripping one-sided runs in the value.
+Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.

@@ -1232,3 +1232,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
   `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
   change). Undo: remove the skip in `Explain.ruleLine`.
+- AUTO-20261214-7: an enum name in a request body is read only when exact. Jackson 3.1 trims a name it cannot find
+  and looks it up again (`EnumDeserializer._fromString`), with no feature or coercion to turn that off, so
+  `StrictJson` wraps every enum reader (`ExactEnumName`, via `modifyEnumDeserializer`) and refuses a string whose
+  `trim()` differs from it — `"IN_WASH "`, `" IN_WASH"`, a tab or newline, and a blank `" "` — as an unreadable body
+  (400 `BAD_REQUEST`), before anything is applied. Not taken: `@JsonCreator` or per-record annotations (domain enums
+  carry no Jackson; one rule in one place); a custom deserializer per enum. Enum map keys and query parameters are
+  not touched (query parameters are already exact). Undo: remove the module from `StrictJson.strictRequestBodies`.

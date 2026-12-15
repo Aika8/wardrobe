@@ -1273,3 +1273,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Aligning them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken:
   widening `Trip` now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client
   already sends). Undo: delete this bullet when the ranges are aligned.
+- **AUTO-20261202-12, season over three or more items** (`SeasonRule`, `Explain`, `OutfitCheck`): the season rule
+  stays a pair rule, so a light coat (SPRING, AUTUMN), a linen dress (SUMMER, AUTUMN) and sandals (SPRING, SUMMER)
+  get a ✓ SEASON line and no clash, although no one season holds all three (pinned by `SeasonPairwiseTest`). Not
+  taken: a whole-outfit season check (needs a new reason code in `api/openapi.yaml`, a contract change intake cannot
+  take). Undo: delete `SeasonPairwiseTest` and this bullet.

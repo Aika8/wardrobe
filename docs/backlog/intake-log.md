@@ -225,3 +225,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261214-4 ← docs/backlog/proposals/2026-12-14-analyst.md#3 «Refuse a measurement key the avatar does not know»
 - accepted: AUTO-20261214-5 ← docs/backlog/proposals/2026-12-14-user.md#1 «A ticked why line does not open with an item compared with itself»
 - accepted: AUTO-20261214-6 ← docs/backlog/proposals/2026-12-14-user.md#2 «The avatar never says a garment fits where the server measured nothing»
+- accepted: AUTO-20261214-7 ← issue#328#1 «Refuse an enum name in a request body that has leading or trailing whitespace»
+
+## 2026-12-15
+- accepted: AUTO-20261215-1 ← docs/backlog/proposals/2026-12-14-summary.md#1 «Pin that /avatar/dress refuses an unknown key the contract does not forbid yet»

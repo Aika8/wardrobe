@@ -1214,3 +1214,48 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ApiError` and a second code table in `client/src/errorText.ts` (one rule in one place); the task's new wording
   in `ERROR_TITLES` (`errors.ts` is outside the task's paths); calling every `TypeError` "no network" (a bug's
   `TypeError` would then hide behind it — a rejected fetch is already code `NETWORK`). Undo: revert the task's PR.
+- AUTO-20261201-8 (issues #68, #77, #91, #114): a test the merge gate forbids never parks a task. When a task's
+  `expect` asks for a test that its `paths` cannot hold (the only test path is an existing file, which `check-paths`
+  refuses to change, and a new test file is outside `paths`), the executor does the fix inside `paths`, runs `verify`
+  and `make test`, opens the PR, says in the PR body which part of `expect` is not met and why, and writes a
+  tech-debt note proposing the missing test as a new file; it never parks for this. Reason: AUTO-20261127-2 was
+  parked four times for exactly this (#68, #77, #91, #114), each parking a full executor run, and as `priority: bug`
+  it is picked first every time. Not taken: parking (four runs lost on #68, #77, #91, #114); a rule change in
+  `scripts/backlog/` (protected, Aika's); dropping the task. Undo: delete this bullet.
+- **AUTO-20261214-3, unknown key on the price body** (`PriceController.price`): the body is read as a tree, so
+  `StrictJson` never sees it and `{"tenge":100,"currency":"USD"}` was stored as 100 ₸. Choice: the first key in body
+  order that is not `tenge` is refused 400 `<key>: not a field of this request; the only field is tenge`, before
+  `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
+  feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
+  messages and lets a fraction round). Undo: remove the key check.
+- **AUTO-20261201-10, decomposed accents in readable ids** (`Slugs.slug`): a combining mark U+0300–U+036F is skipped
+  instead of becoming a hyphen, and `и` followed by U+0306 is `й` → `y`; so «йогурт» typed decomposed gives `yogurt`,
+  «ёлка» as е + U+0308 gives `elka`, "İstanbul" (lower-cased to i + U+0307) gives `istanbul`, and "cafe" + U+0301
+  gives `cafe`. A precomposed latin letter with an accent (`é`, U+00E9) is untouched and still a hyphen (`caf-noir`).
+  Not taken: `java.text.Normalizer` (the task rules it out: ArchUnit forbids it in the
+  domain); mapping latin accented letters to plain ones (a wider change than asked, changes existing ids). The
+  tests could not go into the protected `SlugsTest.java` (AUTO-20261201-8): checked locally, proposed as a new file
+  in `docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md`. Undo: remove the mark skip and the breve case.
+- AUTO-20261214-2: an enum value in a request body (an item status, a card's type, colour, pattern, fabric, season or
+  formality) is only its name; a number or a digit string (`{"status":1}`, `{"status":"1"}`) is refused 400
+  `BAD_REQUEST` instead of being read as the enum's index (`EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS` plus an Integer
+  coercion refusal for `LogicalType.Enum`, in `StrictJson.java`; with that feature Jackson 3 also skips its
+  quoted-index path). The AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by
+  AUTO-20261130-2: the global refusal of unknown keys is the floor for every body, and endpoints that name the key in
+  `fields` (`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
+- AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
+  `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
+  not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every
+  operation with a JSON body is a contract task for Aika's queue, as the note describes. Not taken: a contract
+  change through intake (intake refuses `api/**`); removing the 415 answer from the server (it replaced Spring's
+  default body on purpose, AUTO-20261129-4). Undo: delete this bullet when the contract lists 415.
+- **AUTO-20261214-5, an item listed twice in a ✓ line** (follows WR-029): in a ✓ line a pair of the same `ItemId`
+  is skipped for the line's code and reasons, unless every pair is such a pair (then the line keeps that pair's
+  verdict, `SAME_ITEM` «an item goes with itself» for colour and pattern), so [dress, bag, bag] reads `NEUTRAL` /
+  `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
+  `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
+  change). Undo: remove the skip in `Explain.ruleLine`.
+- AUTO-20261202-1: `ContractEnumCopiesTest` leaves out a trailing `null` of an enum list before comparing it with the
+  domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
+  value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last
+  `null` is dropped; a `null` anywhere else still fails. Undo: remove the trailing-null step in `enumLists`.

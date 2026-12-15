@@ -21,10 +21,16 @@ import wardrobe.domain.wear.PriceBook;
  * is checked against the {@link ItemCatalog} first ({@link UnknownItem}, 404 in {@link ApiErrors}); the range of a
  * price is {@link Price}'s own (0..100 000 000 ₸), so the controller only checks that {@code tenge} is a whole number
  * at all. The body is read as a tree on purpose: a record with a {@code Long} would let JSON reading round
- * {@code 12.5} to {@code 12}, and a fraction must be a 400. A price never set reads as {@code tenge: null}, never 0.
+ * {@code 12.5} to {@code 12}, and a fraction must be a 400. Because of that the global unknown-key rule
+ * ({@code StrictJson}) does not reach this body, so a key other than {@code tenge} is refused here, named, before the
+ * price is read: {@code {"tenge": 100, "currency": "USD"}} must not be stored as 100 ₸. A price never set reads as
+ * {@code tenge: null}, never 0.
  */
 @RestController
 public class PriceController {
+
+    /** The only field of schema {@code PriceRequest} ({@code additionalProperties: false}). */
+    private static final String TENGE = "tenge";
 
     /** Schema {@code ItemPrice}; {@code tenge} is null when the price is unknown. */
     public record ItemPriceView(String itemId, Long tenge) {}
@@ -69,7 +75,15 @@ public class PriceController {
     }
 
     private static Price price(JsonNode body) {
-        JsonNode tenge = body == null || !body.isObject() ? null : body.get("tenge");
+        if (body != null && body.isObject()) {
+            for (String key : body.propertyNames()) {
+                if (!TENGE.equals(key)) {
+                    throw new StatusController.BadRequest(
+                            key + ": not a field of this request; the only field is " + TENGE);
+                }
+            }
+        }
+        JsonNode tenge = body == null || !body.isObject() ? null : body.get(TENGE);
         if (tenge == null || tenge.isNull()) {
             throw new StatusController.BadRequest("tenge: the body must give the price, like {\"tenge\": 12000}");
         }

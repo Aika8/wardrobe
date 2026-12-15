@@ -15,9 +15,15 @@ public sealed interface OutfitProblem {
             Objects.requireNonNull(item, "item");
         }
 
+        /** Says where the item is, in words; never "not clean" (a coat at the tailor is not dirty). */
         @Override
         public String message() {
-            return item.name() + " is not clean (" + item.status() + ")";
+            return switch (item.status()) {
+                case IN_WASH -> item.name() + " is in the wash";
+                case IN_REPAIR -> item.name() + " is in repair";
+                case ON_TRIP -> item.name() + " is away on a trip";
+                case CLEAN -> item.name() + " is not available"; // OutfitCheck never adds NotClean for it
+            };
         }
     }
 

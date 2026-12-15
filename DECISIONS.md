@@ -1247,6 +1247,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
   `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
   change). Undo: remove the skip in `Explain.ruleLine`.
+- AUTO-20261129-3: `Suggest` reports `missing` with the anchor in mind. Anchor TOP → the body is top + bottom, so
+  only BOTTOM can be missing (a dress in the pool does not count); anchor BOTTOM → only TOP; anchor DRESS → nothing
+  for the body; any other anchor (OUTERWEAR, SHOES, ACCESSORY) or none → the old rule (a dress, or a top and a
+  bottom). With a TOP/BOTTOM anchor DRESS is never listed as missing, since a dress could not join that outfit.
+  Not taken: listing DRESS too (it would suggest buying something the anchor excludes). The test `expect` asks for
+  cannot go into the protected `SuggestTest.java` (AUTO-20261201-8, issue #309): checked locally, proposed as a new
+  file in `docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md`. Undo: drop the anchor argument of `missing` in
+  `Suggest.java`.
 - AUTO-20261202-1: `ContractEnumCopiesTest` leaves out a trailing `null` of an enum list before comparing it with the
   domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
   value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last

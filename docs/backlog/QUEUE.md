@@ -7236,3 +7236,17 @@ Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` (`EMPHASISED_KE
 Treat a closing run that is the mirror (reverse) of the opening run as wrapping too: `**_` … `_**` and `_**` … `**_`,
 in both the emphasised key and the value. Keep the rule that the run must wrap the whole value and must not occur
 inside it. Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.
+
+### AUTO-20261216-2 — Leave seasons unknown with a doubt when the seasons value has no season word
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSeasonsEmptyPartTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `seasons: ,` → seasons empty with `Doubt[key=seasons, raw=",", why=UNREADABLE]`; `seasons: winter,,summer` and `seasons: winter,` → UNREADABLE (an empty part is not a season); `seasons: winter, summer` unchanged; the new test failed before the fix
+- source: issue#357#1
+- added: 2026-12-16
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` `seasons()` — `value.split(",")` drops trailing empty parts, so `seasons: ,` reads as a *known* empty set with no doubt at all (the card says nothing is uncertain), and `seasons: fall,` silently drops the empty part. Intent 01 invariant 5: a garbled field stays unknown with its doubt. Found by AUTO-20261203-3, reviewer, 2026-12-16 (pre-existing on main).
+
+In `seasons()`, split with `split(",", -1)` so empty parts are kept; an empty part makes `word(Season.class, "")` empty, so the whole seasons value is unknown with an UNREADABLE doubt, as for any other unread word. Add one new test file with the cases above; do not change existing tests.

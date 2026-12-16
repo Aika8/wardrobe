@@ -244,3 +244,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-16
 - accepted: AUTO-20261216-1 ← issue#356#1 «Read a key or value wrapped in mirrored mixed emphasis (`**_x_**`, `_**x**_`)»
+- accepted: AUTO-20261216-2 ← issue#357#1 «Leave seasons unknown with a doubt when the seasons value has no season word»

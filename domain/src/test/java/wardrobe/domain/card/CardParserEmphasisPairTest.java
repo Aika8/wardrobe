@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import wardrobe.domain.Formality;
 import wardrobe.domain.ItemType;
 
 /**
@@ -22,6 +23,7 @@ class CardParserEmphasisPairTest {
         "name: _snake|_snake",
         "name: **Navy** and **red**|**Navy** and **red**",
         "name: **Navy jeans*|**Navy jeans*",
+        "name: _a_ and _b_|_a_ and _b_",
     })
     void emphasisNotWrappingTheWholeValueIsKept(String line, String name) {
         assertEquals(Optional.of(name), CardParser.parse(line + "\n").name(), line);
@@ -34,6 +36,7 @@ class CardParserEmphasisPairTest {
         "name: __Navy jeans__|Navy jeans",
         "**Name:** **Navy jeans**|Navy jeans",
         "- **name**: Navy jeans|Navy jeans",
+        "name: _snake_case_|snake_case",
     })
     void emphasisWrappingTheWholeValueIsDropped(String line, String name) {
         assertEquals(Optional.of(name), CardParser.parse(line + "\n").name(), line);
@@ -44,5 +47,11 @@ class CardParserEmphasisPairTest {
         "**Type:** **bottom**"})
     void anEmphasisedKeyIsReadAsAWhole(String line) {
         assertEquals(Optional.of(ItemType.BOTTOM), CardParser.parse(line + "\n").type(), line);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"formality: _smart_casual_", "formality: **smart_casual**", "formality: smart_casual"})
+    void anIntrawordUnderscoreDoesNotStopTheWrapFromBeingDropped(String line) {
+        assertEquals(Optional.of(Formality.SMART_CASUAL), CardParser.parse(line + "\n").formality(), line);
     }
 }

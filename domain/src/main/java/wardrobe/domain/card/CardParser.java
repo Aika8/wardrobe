@@ -114,15 +114,30 @@ public final class CardParser {
 
     /**
      * The value trimmed and, if one run of {@code *}/{@code _} wraps all of it (the same run at both ends, not inside),
-     * without that run, trimmed again; otherwise the trimmed value as written.
+     * without that run, trimmed again; otherwise the trimmed value as written. An intraword {@code _} (a letter or
+     * digit on both sides, as in {@code smart_casual}) is never emphasis, so it does not count as the run inside.
      */
     private static String unemphasised(String value) {
         String text = value.strip();
         java.util.regex.Matcher around = EMPHASIS_AROUND.matcher(text);
-        if (around.matches() && !around.group(2).contains(around.group(1))) {
+        if (around.matches() && !runInside(around.group(2), around.group(1))) {
             return around.group(2).strip();
         }
         return text;
+    }
+
+    /** Whether {@code run} occurs in {@code inner} other than as an intraword {@code _} run. */
+    private static boolean runInside(String inner, String run) {
+        boolean underscores = run.chars().allMatch(c -> c == '_');
+        for (int at = inner.indexOf(run); at >= 0; at = inner.indexOf(run, at + 1)) {
+            int end = at + run.length();
+            boolean intraword = underscores && at > 0 && end < inner.length()
+                    && Character.isLetterOrDigit(inner.charAt(at - 1)) && Character.isLetterOrDigit(inner.charAt(end));
+            if (!intraword) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

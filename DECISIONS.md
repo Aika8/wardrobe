@@ -1308,3 +1308,5 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   in emphasis is recognised as a whole at the start of the line (`**key:**`, `**key**:`, `__key__:`), the same run
   on both sides; a key with emphasis on one side only is no longer a key and the line is skipped. Not taken:
   stripping each end independently (garbled names). Undo: restore `EMPHASIS_AT_ENDS` in `CardParser`.
+  An intraword `_` (a letter or digit on both sides, never emphasis in CommonMark) does not count as the run
+  inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).

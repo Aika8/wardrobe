@@ -1,7 +1,5 @@
 package wardrobe.app.web;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -12,10 +10,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import wardrobe.app.Today;
 import wardrobe.domain.Day;
 import wardrobe.domain.ItemCatalog;
 import wardrobe.domain.ItemId;
 import wardrobe.domain.wear.LogWear;
+import wardrobe.domain.wear.Period;
 import wardrobe.domain.wear.WearEvent;
 import wardrobe.domain.wear.WearLog;
 
@@ -23,7 +23,7 @@ import wardrobe.domain.wear.WearLog;
  * REST adapter: log a wear and read the wear log (contract: {@code api/openapi.yaml}, {@code /wear}). Logging is
  * {@link LogWear}'s: it refuses a day after today, an empty list or an id twice ({@code WearRefused}, 400 in
  * {@link WearErrors}) and an unknown id ({@code UnknownItem}, 404 in {@link ApiErrors}), always before anything is
- * appended. "Today" is the server's {@link Clock}. Days are read with {@link Day#parse} and written with
+ * appended. "Today" is the server's {@link Today}. Days are read with {@link Day#parse} and written with
  * {@link Day#toString}; the controller only turns text into ids and days.
  */
 @RestController
@@ -41,18 +41,18 @@ public class WearController {
 
     private final LogWear logWear;
     private final WearLog wearLog;
-    private final Clock clock;
+    private final Today today;
 
-    public WearController(ItemCatalog catalog, WearLog wearLog, Clock clock) {
+    public WearController(ItemCatalog catalog, WearLog wearLog, Today today) {
         this.logWear = new LogWear(catalog, wearLog);
         this.wearLog = wearLog;
-        this.clock = clock;
+        this.today = today;
     }
 
     @PostMapping("/wear")
     @ResponseStatus(HttpStatus.CREATED)
     public WearEventView log(@RequestBody WearRequest body) {
-        Day today = new Day(LocalDate.now(clock).toEpochDay());
+        Day today = this.today.day();
         Day on = body.on() == null ? today : day("on", body.on());
         if (body.items() == null) {
             throw new StatusController.BadRequest("items: the body must list at least one item id");
@@ -73,12 +73,14 @@ public class WearController {
                                     @RequestParam(required = false) String to) {
         Optional<Day> first = Optional.ofNullable(from).map(text -> day("from", text));
         Optional<Day> last = Optional.ofNullable(to).map(text -> day("to", text));
-        if (first.isPresent() && last.isPresent() && first.get().compareTo(last.get()) > 0) {
+        Period period;
+        try {
+            period = new Period(first, last);
+        } catch (IllegalArgumentException e) {
             throw new StatusController.BadRequest("from " + first.get() + " is after to " + last.get());
         }
         return wearLog.all().stream()
-                .filter(e -> first.isEmpty() || e.on().compareTo(first.get()) >= 0)
-                .filter(e -> last.isEmpty() || e.on().compareTo(last.get()) <= 0)
+                .filter(e -> period.contains(e.on()))
                 .map(WearEventView::of)
                 .toList();
     }

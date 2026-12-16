@@ -38,6 +38,22 @@ public final class CardParser {
     private static final String SEASONS = "seasons";
     private static final String FORMALITY = "formality";
     private static final Set<String> KEYS = Set.of(NAME, TYPE, COLOUR, PATTERN, FABRIC, SEASONS, FORMALITY);
+    /** One Markdown list marker at the start of a line, with the spaces after it. */
+    private static final java.util.regex.Pattern LIST_MARKER = java.util.regex.Pattern.compile("^\\s*[-*\u2022]\\s+");
+    /** Markdown emphasis characters at the start or the end of a key or a value. */
+    private static final java.util.regex.Pattern EMPHASIS_AT_ENDS = java.util.regex.Pattern.compile("^[*_]+|[*_]+$");
+
+    /**
+     * Words that make a several-word {@code type} value hedged: a model that hesitates names two kinds ("top or
+     * dress", «не платье», "maybe a dress"), and reading the last word would silently pick one for it (intent 01,
+     * invariant 5). A hedged value is not read by its last word; the type stays unknown with a doubt.
+     */
+    private static final Set<String> HEDGE_WORDS = Set.of(
+            "or", "and", "not", "no", "maybe", "perhaps", "possibly", "probably", "unsure", "either", "with",
+            "или", "либо", "и", "не", "нет", "может", "возможно", "наверное", "похоже", "с");
+
+    /** Characters that make a several-word {@code type} value hedged, for the same reason as {@link #HEDGE_WORDS}. */
+    private static final String HEDGE_CHARACTERS = ",/;?(|&+";
 
     private CardParser() {
     }
@@ -65,20 +81,32 @@ public final class CardParser {
         return new ParsedCard(new CardDraft(name, type, colour, pattern, fabric, seasons, formality), doubts);
     }
 
-    /** Every trimmed value per known key, in the order the answer gives them. */
+    /**
+     * Every trimmed value per known key, in the order the answer gives them. Markdown a chat model wraps the card in
+     * is read through (AUTO-20261203-2, DECISIONS.md): one leading list marker ({@code - }, {@code * }, {@code • })
+     * is dropped before the line is split, and {@code *} and {@code _} at both ends of the key and of the value
+     * ({@code **Type:** bottom}, {@code __type__: bottom}, {@code name: **Navy jeans**}); nothing inside a value is
+     * touched. The key must still be exactly one of {@link #KEYS}, so prose stays skipped.
+     */
     private static Map<String, List<String>> valuesByKey(String answer) {
         Map<String, List<String>> values = new LinkedHashMap<>();
-        for (String line : answer.split("\\R")) {
+        for (String raw : answer.split("\\R")) {
+            String line = LIST_MARKER.matcher(raw).replaceFirst("");
             int colon = line.indexOf(':');
             if (colon < 0) {
                 continue;
             }
-            String key = line.substring(0, colon).strip().toLowerCase(Locale.ROOT);
+            String key = unemphasised(line.substring(0, colon)).toLowerCase(Locale.ROOT);
             if (KEYS.contains(key)) {
-                values.computeIfAbsent(key, k -> new ArrayList<>()).add(line.substring(colon + 1).strip());
+                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(line.substring(colon + 1)));
             }
         }
         return values;
+    }
+
+    /** The text trimmed, without Markdown emphasis ({@code *}, {@code _}) at either end, trimmed again. */
+    private static String unemphasised(String text) {
+        return EMPHASIS_AT_ENDS.matcher(text.strip()).replaceAll("").strip();
     }
 
     /**
@@ -129,7 +157,8 @@ public final class CardParser {
     /**
      * The item type named by the whole value (an enum word, a Russian word or a garment word of {@code docs/cards.md});
      * if no table has the whole value and it has several words, by its last word alone ("ankle boots" → boots →
-     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown.
+     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown,
+     * and so does a hedged value ({@link #HEDGE_WORDS}, {@link #HEDGE_CHARACTERS}) — it is not read by its last word.
      */
     private static Optional<ItemType> type(String value) {
         Optional<ItemType> whole = word(ItemType.class, value);
@@ -137,7 +166,26 @@ public final class CardParser {
             return whole;
         }
         String[] words = value.strip().split("\\s+");
-        return words.length > 1 ? word(ItemType.class, words[words.length - 1]) : Optional.empty();
+        if (words.length < 2 || hedged(value)) {
+            return Optional.empty();
+        }
+        return word(ItemType.class, words[words.length - 1]);
+    }
+
+    /** Whether the value holds a hedge character or a hedge word, after lower-casing and «ё» → «е». */
+    private static boolean hedged(String value) {
+        String lower = value.toLowerCase(Locale.ROOT).replace('ё', 'е');
+        for (char c : HEDGE_CHARACTERS.toCharArray()) {
+            if (lower.indexOf(c) >= 0) {
+                return true;
+            }
+        }
+        for (String w : lower.strip().split("\\s+")) {
+            if (HEDGE_WORDS.contains(w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. */

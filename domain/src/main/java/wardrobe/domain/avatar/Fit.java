@@ -12,8 +12,10 @@ import wardrobe.domain.ItemType;
  * plus ease: below body + minimum ease is {@link FitNote.Kind#TOO_TIGHT}, above body + maximum ease is
  * {@link FitNote.Kind#TOO_LOOSE}; exactly at either limit fits. Sleeve is compared with the arm and inseam with the
  * inseam, each within ± a tolerance (exactly at the tolerance fits). Only the fields relevant to the item type are
- * checked; an absent field gives no note. Eases and tolerances are starting values for Aika to tune (DECISIONS.md,
- * WR-018) and live only here.
+ * checked; an absent field gives no note. Outerwear is worn over other clothes, so both its girth limits move up by
+ * {@link #OUTERWEAR_LAYER_EASE}. On a top, a dress or outerwear the waist is checked for {@link FitNote.Kind#TOO_TIGHT}
+ * only: a straight cut is not loose at the waist. Eases and tolerances are starting values for Aika to tune
+ * (DECISIONS.md, WR-018, AUTO-20261202-9) and live only here.
  */
 public final class Fit {
 
@@ -23,6 +25,7 @@ public final class Fit {
     public static final int MAX_EASE = 200;
     public static final int SLEEVE_TOLERANCE = 30;
     public static final int INSEAM_TOLERANCE = 30;
+    public static final int OUTERWEAR_LAYER_EASE = 80;
 
     private static final Set<FitNote.Part> UPPER = Set.of(FitNote.Part.CHEST, FitNote.Part.WAIST, FitNote.Part.SLEEVE);
     private static final Set<FitNote.Part> LOWER = Set.of(FitNote.Part.WAIST, FitNote.Part.HIPS, FitNote.Part.INSEAM);
@@ -48,15 +51,17 @@ public final class Fit {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(size, "size");
         Set<FitNote.Part> parts = relevantParts(type);
+        int layer = type == ItemType.OUTERWEAR ? OUTERWEAR_LAYER_EASE : 0;
+        boolean waistCanBeLoose = type == ItemType.BOTTOM;
         List<FitNote> notes = new ArrayList<>();
         if (parts.contains(FitNote.Part.CHEST)) {
-            girth(notes, FitNote.Part.CHEST, size.chest(), body.chest(), MIN_EASE_CHEST);
+            girth(notes, FitNote.Part.CHEST, size.chest(), body.chest(), MIN_EASE_CHEST, layer, true);
         }
         if (parts.contains(FitNote.Part.WAIST)) {
-            girth(notes, FitNote.Part.WAIST, size.waist(), body.waist(), MIN_EASE_WAIST);
+            girth(notes, FitNote.Part.WAIST, size.waist(), body.waist(), MIN_EASE_WAIST, layer, waistCanBeLoose);
         }
         if (parts.contains(FitNote.Part.HIPS)) {
-            girth(notes, FitNote.Part.HIPS, size.hips(), body.hips(), MIN_EASE_HIPS);
+            girth(notes, FitNote.Part.HIPS, size.hips(), body.hips(), MIN_EASE_HIPS, layer, true);
         }
         if (parts.contains(FitNote.Part.SLEEVE)) {
             length(notes, FitNote.Part.SLEEVE, size.sleeve(), body.arm(), SLEEVE_TOLERANCE,
@@ -69,14 +74,15 @@ public final class Fit {
         return List.copyOf(notes);
     }
 
-    private static void girth(List<FitNote> notes, FitNote.Part part, OptionalInt garment, int body, int minEase) {
+    private static void girth(List<FitNote> notes, FitNote.Part part, OptionalInt garment, int body, int minEase,
+            int layer, boolean canBeLoose) {
         if (garment.isEmpty()) {
             return;
         }
         int g = garment.getAsInt();
-        if (g < body + minEase) {
+        if (g < body + minEase + layer) {
             notes.add(new FitNote(FitNote.Kind.TOO_TIGHT, part));
-        } else if (g > body + MAX_EASE) {
+        } else if (canBeLoose && g > body + MAX_EASE + layer) {
             notes.add(new FitNote(FitNote.Kind.TOO_LOOSE, part));
         }
     }

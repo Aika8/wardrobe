@@ -1206,6 +1206,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   says (`additionalProperties: false`, `items: string[]`); one Jackson customizer in `StrictJson.java` for every
   endpoint. Not taken: loosening the contract (a contract change), Jackson annotations on each request class (the
   same rule in many places). Undo: delete `app/src/main/java/wardrobe/app/web/StrictJson.java`.
+- AUTO-20261201-7: the item screen's refusals and lost connection read in Russian by reusing what exists (decision
+  on issue #319, option 2): `changeStatus` and `loadItems` go through `request()` of `client/src/api/http.ts` and
+  throw its `ApiError` (an answer without the contract's `Error` keeps the old `HTTP <n>` message), and `messageOf`
+  shows the existing `errors.ts` title for an `ApiError` whose code the table knows, else the message as is (so an
+  unknown code shows the server's message, not `FALLBACK_TITLE`, as the task's `expect` asks). Not taken: a second
+  `ApiError` and a second code table in `client/src/errorText.ts` (one rule in one place); the task's new wording
+  in `ERROR_TITLES` (`errors.ts` is outside the task's paths); calling every `TypeError` "no network" (a bug's
+  `TypeError` would then hide behind it — a rejected fetch is already code `NETWORK`). Undo: revert the task's PR.
 - AUTO-20261201-8 (issues #68, #77, #91, #114): a test the merge gate forbids never parks a task. When a task's
   `expect` asks for a test that its `paths` cannot hold (the only test path is an existing file, which `check-paths`
   refuses to change, and a new test file is outside `paths`), the executor does the fix inside `paths`, runs `verify`
@@ -1220,6 +1228,21 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `tenge` is read, like `/outfits/fit` does. Not taken: ignoring it (a foreign-currency price silently read as tenge
   feeds cost-per-wear); reading the body into a record so `StrictJson` applies (loses the endpoint's own `tenge`
   messages and lets a fraction round). Undo: remove the key check.
+- **AUTO-20261201-10, decomposed accents in readable ids** (`Slugs.slug`): a combining mark U+0300–U+036F is skipped
+  instead of becoming a hyphen, and `и` followed by U+0306 is `й` → `y`; so «йогурт» typed decomposed gives `yogurt`,
+  «ёлка» as е + U+0308 gives `elka`, "İstanbul" (lower-cased to i + U+0307) gives `istanbul`, and "cafe" + U+0301
+  gives `cafe`. A precomposed latin letter with an accent (`é`, U+00E9) is untouched and still a hyphen (`caf-noir`).
+  Not taken: `java.text.Normalizer` (the task rules it out: ArchUnit forbids it in the
+  domain); mapping latin accented letters to plain ones (a wider change than asked, changes existing ids). The
+  tests could not go into the protected `SlugsTest.java` (AUTO-20261201-8): checked locally, proposed as a new file
+  in `docs/backlog/tech-debt/2026-12-14-AUTO-20261201-10-1.md`. Undo: remove the mark skip and the breve case.
+- AUTO-20261214-2: an enum value in a request body (an item status, a card's type, colour, pattern, fabric, season or
+  formality) is only its name; a number or a digit string (`{"status":1}`, `{"status":"1"}`) is refused 400
+  `BAD_REQUEST` instead of being read as the enum's index (`EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS` plus an Integer
+  coercion refusal for `LogicalType.Enum`, in `StrictJson.java`; with that feature Jackson 3 also skips its
+  quoted-index path). The AUTO-20261213-7 bullet's "no global `FAIL_ON_UNKNOWN_PROPERTIES`" was overtaken by
+  AUTO-20261130-2: the global refusal of unknown keys is the floor for every body, and endpoints that name the key in
+  `fields` (`/outfits/fit`, `POST /items`) answer before it. Undo: remove the enum lines from `StrictJson.java`.
 - AUTO-20261201-9 (tech-debt note `docs/backlog/tech-debt/2026-11-30-AUTO-20261129-4-1.md`, after AUTO-20261129-4):
   `api/openapi.yaml` stays as it is; the 415 `Error` answer to a body that is not `application/json` is known and
   not yet listed in the contract; adding a shared `components/responses/UnsupportedMediaType` and a `'415'` on every
@@ -1232,10 +1255,64 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `ONE_PATTERN` instead of `SAME_ITEM`. The line's `items` stay every id as sent. Not taken: dropping duplicates from
   `items` (the line is about every item as sent, WR-029); a new reason code (the contract's `ReasonCode` list would
   change). Undo: remove the skip in `Explain.ruleLine`.
-- AUTO-20261214-7: an enum name in a request body is read only when exact. Jackson 3.1 trims a name it cannot find
-  and looks it up again (`EnumDeserializer._fromString`), with no feature or coercion to turn that off, so
-  `StrictJson` wraps every enum reader (`ExactEnumName`, via `modifyEnumDeserializer`) and refuses a string whose
-  `trim()` differs from it — `"IN_WASH "`, `" IN_WASH"`, a tab or newline, and a blank `" "` — as an unreadable body
-  (400 `BAD_REQUEST`), before anything is applied. Not taken: `@JsonCreator` or per-record annotations (domain enums
-  carry no Jackson; one rule in one place); a custom deserializer per enum. Enum map keys and query parameters are
-  not touched (query parameters are already exact). Undo: remove the module from `StrictJson.strictRequestBodies`.
+- AUTO-20261129-3: `Suggest` reports `missing` with the anchor in mind. Anchor TOP → the body is top + bottom, so
+  only BOTTOM can be missing (a dress in the pool does not count); anchor BOTTOM → only TOP; anchor DRESS → nothing
+  for the body; any other anchor (OUTERWEAR, SHOES, ACCESSORY) or none → the old rule (a dress, or a top and a
+  bottom). With a TOP/BOTTOM anchor DRESS is never listed as missing, since a dress could not join that outfit.
+  Not taken: listing DRESS too (it would suggest buying something the anchor excludes). The test `expect` asks for
+  cannot go into the protected `SuggestTest.java` (AUTO-20261201-8, issue #309): checked locally, proposed as a new
+  file in `docs/backlog/tech-debt/2026-12-15-AUTO-20261129-3-1.md`. Undo: drop the anchor argument of `missing` in
+  `Suggest.java`.
+- AUTO-20261202-1: `ContractEnumCopiesTest` leaves out a trailing `null` of an enum list before comparing it with the
+  domain enum: in a `type: [string, 'null']` field (`CardDraft`, `CardFields`) the `null` is JSON null, not an enum
+  value, and the task's rule ("equals `ItemType.values()`") would otherwise fail on every nullable copy. Only a last
+  `null` is dropped; a `null` anywhere else still fails. Undo: remove the trailing-null step in `enumLists`.
+- AUTO-20261202-6: A trip's temperature range differs from the weather's, and both stay as they are: a trip is
+  −50…50 °C (`Trip.MIN_TEMP`/`MAX_TEMP`, `TripRequest.minTemp`/`maxTemp` in `api/openapi.yaml`), a day's weather is
+  −60…60 °C (`Weather.MIN_CELSIUS`/`MAX_CELSIUS`, the weather `celsius` fields and parameters in `api/openapi.yaml`).
+  Aligning them is a contract task for Aika's queue (`TripRequest` in `api/openapi.yaml` and `Trip`). Not taken:
+  widening `Trip` now (a contract change intake cannot take); narrowing `Weather` (could refuse what the client
+  already sends). Undo: delete this bullet when the ranges are aligned.
+- **AUTO-20261202-12, season over three or more items** (`SeasonRule`, `Explain`, `OutfitCheck`): the season rule
+  stays a pair rule, so a light coat (SPRING, AUTUMN), a linen dress (SUMMER, AUTUMN) and sandals (SPRING, SUMMER)
+  get a ✓ SEASON line and no clash, although no one season holds all three (pinned by `SeasonPairwiseTest`). Not
+  taken: a whole-outfit season check (needs a new reason code in `api/openapi.yaml`, a contract change intake cannot
+  take). Undo: delete `SeasonPairwiseTest` and this bullet.
+- **AUTO-20261202-9, fit of outerwear and of the waist of upper garments** (`wardrobe.domain.avatar.Fit`). A coat
+  of chest 1100 on a figure of chest 880 was "too loose", and a straight tee "too loose at the waist". Choice:
+  OUTERWEAR girth limits (minimum and maximum, every girth) shift up by `Fit.OUTERWEAR_LAYER_EASE = 80` for the
+  clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
+  Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
+  Undo: set the constant to 0 and remove the waist exemption.
+- AUTO-20261215-9: a hedged several-word card type (a comma, slash, semicolon, question mark, bracket, `|`, `&`, `+`,
+  or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
+  by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier
+  words to detect two kinds. Undo: delete the hedge check in `CardParser.type`.
+- **AUTO-20261203-1, adjective forms of pattern and formality words** (extends the WR-013 bullet above): the
+  adjective words of `RussianWords` (`однотонный`, `цветочный`, `спортивный`, `повседневный`, `деловой`,
+  `официальный`) are read in all four forms (masculine, feminine, neuter, plural), as colours are — a model agrees
+  them with «пальто», «джинсы», «футболка». Exact words only; phrases (`в полоску`, `смарт-кэжуал`) unchanged.
+  Not taken: the masculine form only (two fields lost on most items); stems or fuzzy matching (guesses).
+  Undo: remove the added entries.
+- AUTO-20261202-13: White sneakers (SPORT) with a shirt or trousers (BUSINESS) stay a clash: `FormalityRule`
+  refuses them as 3 steps apart (at most 1, `FormalityRule.MAX_STEPS`), so `POST /outfits/check` on
+  `white-shirt`, `navy-trousers`, `white-sneakers` answers two "formality" clashes (the same for `navy-trousers`
+  with `striped-tee`, 2 steps, and the green dress with the sneakers). Choice: keep `FormalityRule` as is. Not
+  taken: a softer formality step for SHOES (changes Aika's starting rule and `FormalityRuleTest`); retagging the
+  sample sneakers CASUAL (hides the question). Undo: delete this bullet.
+- AUTO-20261203-2: a card answered as a Markdown list (`- type: bottom`) or with bold keys (`**Type:** top`) gave
+  an empty card with seven MISSING doubts. Choice: before splitting a line, `CardParser.valuesByKey` drops one leading
+  list marker (`-`, `*`, `•`, then at least one space); in the key, `*` and `_` at both ends; in the value, `*` and
+  `_` at both ends, then trims. Nothing inside a value is stripped; the key must still be exactly one of `KEYS`.
+  A marker glued to the key (`-type:`) is not taken as a list marker, as in Markdown. Not taken: leaving it (empty
+  cards for a common answer shape). Undo: remove the `LIST_MARKER`/`unemphasised` helper.
+- AUTO-20261215-13 — Markdown emphasis in a card value is dropped only when one run of `*`/`_` wraps the whole value
+  (`name: **Navy jeans**` → `Navy jeans`), the same run at both ends and not inside; otherwise the value stays as
+  written (`**Navy** jeans`, `Top *new*`, `snake_`, `**a** and **b**`), so a name is never shown half-stripped. A key
+  in emphasis is recognised as a whole at the start of the line (`**key:**`, `**key**:`, `__key__:`), the same run
+  on both sides; a key with emphasis on one side only is no longer a key and the line is skipped. Not taken:
+  stripping each end independently (garbled names). Undo: restore `EMPHASIS_AT_ENDS` in `CardParser`.
+  An intraword `_` (a letter or digit on both sides, never emphasis in CommonMark) does not count as the run
+  inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).
+  A value made only of `*`/`_` (`name: **`) is empty, so the field stays unknown with a MISSING doubt as before, and
+  spaces may sit between an emphasised key and its colon (`**Type** : bottom`) (review round 3).

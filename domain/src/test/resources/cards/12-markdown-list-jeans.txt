@@ -1,0 +1,7 @@
+- type: bottom
+- colour: navy
+- pattern: plain
+- fabric: denim
+- seasons: spring, autumn
+- formality: casual
+- name: Navy jeans

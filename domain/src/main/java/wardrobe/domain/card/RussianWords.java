@@ -16,8 +16,9 @@ import wardrobe.domain.Season;
  * (WR-013; its scope is written in {@code DECISIONS.md}). Exact words only, after trimming, lower-casing and reading
  * «ё» as «е»: a word not in the table stays unknown — never the closest match (intent 01, invariant 5).
  *
- * <p>Colours are listed in the four forms an adjective takes (masculine, feminine, neuter, plural), since a model
- * may agree the colour with the item («синяя рубашка»). A word belongs to one enum only: {@link Map#ofEntries}
+ * <p>Colours, and the adjective words of patterns and formality («однотонный», «повседневный»), are listed in the
+ * four forms an adjective takes (masculine, feminine, neuter, plural), since a model may agree the word with the
+ * item («синяя рубашка», «однотонное пальто»). Phrases («в полоску», «смарт-кэжуал») do not change. A word belongs to one enum only: {@link Map#ofEntries}
  * refuses a duplicate key, so the table cannot quietly read one word two ways.
  *
  * <p>The table also holds the garment words of {@code docs/cards.md} («Garment words», WR-114), English and Russian
@@ -110,10 +111,12 @@ final class RussianWords {
             Map.entry("фиолетовый", Colour.PURPLE), Map.entry("фиолетовая", Colour.PURPLE),
             Map.entry("фиолетовое", Colour.PURPLE), Map.entry("фиолетовые", Colour.PURPLE),
             // Pattern
-            Map.entry("однотонный", Pattern.PLAIN),
+            Map.entry("однотонный", Pattern.PLAIN), Map.entry("однотонная", Pattern.PLAIN),
+            Map.entry("однотонное", Pattern.PLAIN), Map.entry("однотонные", Pattern.PLAIN),
             Map.entry("в полоску", Pattern.STRIPED),
             Map.entry("в клетку", Pattern.CHECKED),
-            Map.entry("цветочный", Pattern.FLORAL),
+            Map.entry("цветочный", Pattern.FLORAL), Map.entry("цветочная", Pattern.FLORAL),
+            Map.entry("цветочное", Pattern.FLORAL), Map.entry("цветочные", Pattern.FLORAL),
             Map.entry("в горошек", Pattern.DOTTED),
             Map.entry("с принтом", Pattern.PRINTED),
             // Fabric
@@ -131,11 +134,15 @@ final class RussianWords {
             Map.entry("лето", Season.SUMMER),
             Map.entry("осень", Season.AUTUMN),
             // Formality
-            Map.entry("спортивный", Formality.SPORT),
-            Map.entry("повседневный", Formality.CASUAL),
+            Map.entry("спортивный", Formality.SPORT), Map.entry("спортивная", Formality.SPORT),
+            Map.entry("спортивное", Formality.SPORT), Map.entry("спортивные", Formality.SPORT),
+            Map.entry("повседневный", Formality.CASUAL), Map.entry("повседневная", Formality.CASUAL),
+            Map.entry("повседневное", Formality.CASUAL), Map.entry("повседневные", Formality.CASUAL),
             Map.entry("смарт-кэжуал", Formality.SMART_CASUAL),
-            Map.entry("деловой", Formality.BUSINESS),
-            Map.entry("официальный", Formality.FORMAL));
+            Map.entry("деловой", Formality.BUSINESS), Map.entry("деловая", Formality.BUSINESS),
+            Map.entry("деловое", Formality.BUSINESS), Map.entry("деловые", Formality.BUSINESS),
+            Map.entry("официальный", Formality.FORMAL), Map.entry("официальная", Formality.FORMAL),
+            Map.entry("официальное", Formality.FORMAL), Map.entry("официальные", Formality.FORMAL));
 
     /**
      * Garment words that may name one item or two (a top and a bottom): never read, so {@code type} stays unknown

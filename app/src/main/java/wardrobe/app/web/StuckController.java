@@ -1,7 +1,5 @@
 package wardrobe.app.web;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -9,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import wardrobe.app.Today;
 import wardrobe.domain.Day;
 import wardrobe.domain.ItemCatalog;
 import wardrobe.domain.ItemStatus;
@@ -20,7 +19,7 @@ import wardrobe.domain.history.Stuck;
  * REST adapter: items that have been in one status for at least N days (contract: {@code api/openapi.yaml},
  * {@code GET /stats/stuck}). Hands the catalogue, the {@link StatusHistory} and the question to
  * {@link StatusTimeline#longIn} and maps the answer; it decides nothing itself. {@code status} defaults to
- * {@code IN_WASH}, {@code days} to 3, {@code asOf} to today from the server's {@link Clock}. The parameters are read
+ * {@code IN_WASH}, {@code days} to 3, {@code asOf} to today from the server's {@link Today}. The parameters are read
  * here as text, so a bad one is a 400 {@code BAD_REQUEST} naming it: a status not of the four, a {@code days} that is
  * not a whole number of at least 0, an {@code asOf} that {@link Day#parse} (strict {@code YYYY-MM-DD}) refuses.
  */
@@ -32,12 +31,12 @@ public class StuckController {
 
     private final ItemCatalog catalog;
     private final StatusHistory history;
-    private final Clock clock;
+    private final Today today;
 
-    public StuckController(ItemCatalog catalog, StatusHistory history, Clock clock) {
+    public StuckController(ItemCatalog catalog, StatusHistory history, Today today) {
         this.catalog = catalog;
         this.history = history;
-        this.clock = clock;
+        this.today = today;
     }
 
     @GetMapping("/stats/stuck")
@@ -45,7 +44,7 @@ public class StuckController {
             @RequestParam(required = false) String asOf) {
         ItemStatus inStatus = status == null ? DEFAULT_STATUS : status(status);
         int atLeast = days == null ? DEFAULT_DAYS : days(days);
-        Day day = asOf == null ? new Day(LocalDate.now(clock).toEpochDay()) : day(asOf);
+        Day day = asOf == null ? today.day() : day(asOf);
         Stuck stuck = StatusTimeline.longIn(catalog.all(), history.all(), inStatus, atLeast, day);
         return new StuckView(inStatus, atLeast, day.toString(),
                 stuck.known().stream().map(StuckItemView::of).toList(),

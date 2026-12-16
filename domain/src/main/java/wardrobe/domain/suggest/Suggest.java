@@ -124,7 +124,7 @@ public final class Suggest {
         prefiltered.forEach((code, n) -> rejected.put(new Key("PREFILTER", code), n));
 
         boolean outerwearRequired = needs.map(n -> n.outerwear() == Outerwear.REQUIRED).orElse(false);
-        List<ItemType> missing = missing(pool, outerwearRequired);
+        List<ItemType> missing = missing(pool, anchor.map(Item::type), outerwearRequired);
 
         List<Outfit> candidates = generate(pool, anchor, outerwearRequired);
         if (candidates.isEmpty() && missing.isEmpty()) {
@@ -172,18 +172,25 @@ public final class Suggest {
         return Optional.empty();
     }
 
-    /** The item types an outfit needs that the pool lacks, in {@link ItemType} order. */
-    private static List<ItemType> missing(List<Item> pool, boolean outerwearRequired) {
+    /**
+     * The item types an outfit needs that the pool lacks, in {@link ItemType} order. An anchor of type TOP or BOTTOM
+     * fixes the body as top + bottom, so a dress cannot complete it and only the other half counts; an anchor of type
+     * DRESS is the body; any other anchor, or none, leaves the body free (a dress, or a top and a bottom).
+     * DECISIONS.md, AUTO-20261129-3.
+     */
+    private static List<ItemType> missing(List<Item> pool, Optional<ItemType> anchorType, boolean outerwearRequired) {
         boolean top = has(pool, ItemType.TOP);
         boolean bottom = has(pool, ItemType.BOTTOM);
         boolean dress = has(pool, ItemType.DRESS);
-        boolean body = dress || (top && bottom);
+        ItemType anchor = anchorType.orElse(null);
+        boolean separates = anchor == ItemType.TOP || anchor == ItemType.BOTTOM;
+        boolean body = anchor == ItemType.DRESS || (!separates && dress) || (top && bottom);
         List<ItemType> missing = new ArrayList<>();
         for (ItemType type : ItemType.values()) {
             boolean lacks = switch (type) {
                 case TOP -> !body && !top;
                 case BOTTOM -> !body && !bottom;
-                case DRESS -> !body;
+                case DRESS -> !body && !separates;
                 case OUTERWEAR -> outerwearRequired && !has(pool, ItemType.OUTERWEAR);
                 case SHOES -> !has(pool, ItemType.SHOES);
                 case ACCESSORY -> false;

@@ -39,23 +39,23 @@ public final class WeatherCheck {
     }
 
     private static WeatherVerdict season(List<Item> items, WeatherNeeds needs) {
-        List<ItemId> wrong = ids(items, item -> !needs.allowsSeason(item));
+        List<Item> wrong = only(items, item -> !needs.allowsSeason(item));
         if (wrong.isEmpty()) {
             return new WeatherVerdict(Check.SEASON, true, Code.SEASON_FITS, List.of(),
                     "every item suits " + at(needs));
         }
-        return new WeatherVerdict(Check.SEASON, false, Code.WRONG_SEASON, wrong,
+        return new WeatherVerdict(Check.SEASON, false, Code.WRONG_SEASON, ids(wrong),
                 join(wrong) + " not for " + at(needs) + " (" + seasonWords(needs.seasons()) + ")");
     }
 
     private static WeatherVerdict outerwear(List<Item> items, Weather weather, WeatherNeeds needs) {
-        List<ItemId> outer = ids(items, item -> item.type() == ItemType.OUTERWEAR);
+        List<Item> outer = only(items, item -> item.type() == ItemType.OUTERWEAR);
         if (needs.outerwear() == Outerwear.REQUIRED && outer.isEmpty()) {
             return new WeatherVerdict(Check.OUTERWEAR, false, Code.OUTERWEAR_MISSING, List.of(),
                     "outerwear is needed " + whyOuterwear(weather, needs));
         }
         if (needs.outerwear() == Outerwear.NOT_WANTED && !outer.isEmpty()) {
-            return new WeatherVerdict(Check.OUTERWEAR, false, Code.OUTERWEAR_NOT_WANTED, outer,
+            return new WeatherVerdict(Check.OUTERWEAR, false, Code.OUTERWEAR_NOT_WANTED, ids(outer),
                     join(outer) + " too warm to wear on top at " + degrees(needs));
         }
         String why = switch (needs.outerwear()) {
@@ -63,7 +63,7 @@ public final class WeatherCheck {
             case OPTIONAL -> "outerwear is up to you at " + degrees(needs);
             case NOT_WANTED -> "no outerwear, right for " + degrees(needs);
         };
-        return new WeatherVerdict(Check.OUTERWEAR, true, Code.OUTERWEAR_OK, outer, why);
+        return new WeatherVerdict(Check.OUTERWEAR, true, Code.OUTERWEAR_OK, ids(outer), why);
     }
 
     private static WeatherVerdict fabric(List<Item> items, WeatherNeeds needs) {
@@ -89,14 +89,14 @@ public final class WeatherCheck {
                         "fabric weight is not judged at " + degrees(needs));
             }
         }
-        List<ItemId> wrong = ids(items, item -> judged.contains(item.type())
+        List<Item> wrong = only(items, item -> judged.contains(item.type())
                 && item.fabric().weight() == wrongWeight);
         if (!wrong.isEmpty()) {
-            return new WeatherVerdict(Check.FABRIC, false, wrongCode, wrong, join(wrong) + wrongWords);
+            return new WeatherVerdict(Check.FABRIC, false, wrongCode, ids(wrong), join(wrong) + wrongWords);
         }
-        List<ItemId> unknown = ids(items, item -> judged.contains(item.type()) && !item.fabric().weight().known());
+        List<Item> unknown = only(items, item -> judged.contains(item.type()) && !item.fabric().weight().known());
         if (!unknown.isEmpty()) {
-            return new WeatherVerdict(Check.FABRIC, false, Code.UNKNOWN_FABRIC, unknown,
+            return new WeatherVerdict(Check.FABRIC, false, Code.UNKNOWN_FABRIC, ids(unknown),
                     "the fabric of " + names(unknown) + " is not known, so it cannot be judged for "
                             + degrees(needs));
         }
@@ -105,7 +105,7 @@ public final class WeatherCheck {
     }
 
     private static WeatherVerdict shoes(List<Item> items, WeatherNeeds needs) {
-        List<ItemId> shoes = ids(items, item -> item.type() == ItemType.SHOES);
+        List<ItemId> shoes = ids(only(items, item -> item.type() == ItemType.SHOES));
         if (!needs.snowShoes()) {
             return new WeatherVerdict(Check.SHOES, true, Code.SHOES_OK, shoes, "no snow at " + degrees(needs));
         }
@@ -113,10 +113,10 @@ public final class WeatherCheck {
             return new WeatherVerdict(Check.SHOES, true, Code.SHOES_OK, List.of(),
                     "snow at " + degrees(needs) + ", but no shoes in the list");
         }
-        List<ItemId> notWinter = ids(items, item -> item.type() == ItemType.SHOES
+        List<Item> notWinter = only(items, item -> item.type() == ItemType.SHOES
                 && !item.seasons().contains(Season.WINTER));
         if (!notWinter.isEmpty()) {
-            return new WeatherVerdict(Check.SHOES, false, Code.SHOES_NOT_FOR_SNOW, notWinter,
+            return new WeatherVerdict(Check.SHOES, false, Code.SHOES_NOT_FOR_SNOW, ids(notWinter),
                     join(notWinter) + " not winter shoes, and it snows at " + degrees(needs));
         }
         return new WeatherVerdict(Check.SHOES, true, Code.SHOES_OK, shoes,
@@ -134,8 +134,18 @@ public final class WeatherCheck {
                 + (cold ? "" : " at " + degrees(needs));
     }
 
-    private static List<ItemId> ids(List<Item> items, Predicate<Item> which) {
-        return items.stream().filter(which).map(Item::id).toList();
+    private static List<Item> only(List<Item> items, Predicate<Item> which) {
+        return items.stream().filter(which).toList();
+    }
+
+    /** The ids for a verdict's {@code items}; the reason's text uses {@link #names}. */
+    private static List<ItemId> ids(List<Item> items) {
+        return items.stream().map(Item::id).toList();
+    }
+
+    /** One item as a person reads it: "White sneakers (white-sneakers)". */
+    private static String name(Item item) {
+        return item.name() + " (" + item.id().value() + ")";
     }
 
     private static String at(WeatherNeeds needs) {
@@ -151,12 +161,12 @@ public final class WeatherCheck {
                 .collect(Collectors.joining(", "));
     }
 
-    /** The ids with "is" or "are": "a, b are". */
-    private static String join(List<ItemId> ids) {
-        return names(ids) + (ids.size() == 1 ? " is" : " are");
+    /** The items with "is" or "are": "A (a), B (b) are". */
+    private static String join(List<Item> items) {
+        return names(items) + (items.size() == 1 ? " is" : " are");
     }
 
-    private static String names(List<ItemId> ids) {
-        return ids.stream().map(ItemId::value).collect(Collectors.joining(", "));
+    private static String names(List<Item> items) {
+        return items.stream().map(WeatherCheck::name).collect(Collectors.joining(", "));
     }
 }

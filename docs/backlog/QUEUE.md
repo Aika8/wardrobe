@@ -7289,3 +7289,91 @@ every answer is 400 with `code` `BAD_REQUEST` and valid against `FitApiTest.ERRO
    items, occasion, weather`, and no `fields` member.
 2. `FitUnknownKeysTest.ITEMS` plus `"weather": {"celsius": -15, "rain": false, "snow": true, "": 3}` → message starts
    with `weather: an empty key` and contains `celsius, rain, snow`; `fields` is `["weather"]`.
+
+### AUTO-20261216-5 — Every reason about an unknown colour names the item as `<name> (<id>)`, written in one place
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/Item.java`, `domain/src/main/java/wardrobe/domain/match/ColourRule.java`, `domain/src/main/java/wardrobe/domain/outfit/rule/AccentRule.java`, `domain/src/main/java/wardrobe/domain/weather/WeatherCheck.java`, `domain/src/main/java/wardrobe/domain/occasion/OccasionCheck.java`, `domain/src/test/java/wardrobe/domain/ItemLabelTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.ItemLabelTest' --tests 'wardrobe.domain.match.*' --tests 'wardrobe.domain.outfit.*' --tests 'wardrobe.domain.weather.*' --tests 'wardrobe.domain.occasion.*' && ./gradlew :app:test --tests 'wardrobe.app.FitApiTest' --tests 'wardrobe.app.MatchesApiTest' --tests 'wardrobe.app.OutfitCheckApiTest' && test "$(grep -rn 'name() + " ("' domain/src/main/java | grep -c 'id()')" = 0`
+- expect: green; the grep count is 0; `Item.label()` of an item `white-shirt` named `White shirt` is `White shirt (white-shirt)`; `new ColourRule().judge(black a, unknown b)` gives reason `colour of <b.label()> is unknown`, two unknown items `colours of <a.label()> and <b.label()> are unknown`; the `AccentRule` UNKNOWN_COLOUR reason is `the colour of <label>, <label> is not known, so the accents cannot be counted`; the `WeatherCheck` and `OccasionCheck` reasons are word for word as before (`WeatherReasonNamesTest`, `OccasionTest` unchanged and green); codes, `goes` and `items` lists unchanged; the new test's ColourRule and AccentRule cases fail before the change; `ColourRuleTest` and `WholeRulesTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-16-analyst.md#1
+- added: 2026-12-16
+
+Why: AUTO-20261203-4 (merged 2026-12-16) decided that a reason names an item as a person reads it, `<name> (<id>)` (`domain/src/main/java/wardrobe/domain/weather/WeatherCheck.java:146-149`, as `domain/src/main/java/wardrobe/domain/occasion/OccasionCheck.java:34`), but the two reasons about an unknown colour still give bare slugs: `domain/src/main/java/wardrobe/domain/match/ColourRule.java:30,45-50` («colour of item white-shirt is unknown», which reaches `/items/{id}/matches`, the buy check and `POST /outfits/check` through `Combination`) and `domain/src/main/java/wardrobe/domain/outfit/rule/AccentRule.java:36-39` (the ACCENTS line of `POST /outfits/fit`, in the same list as the named weather and occasion lines). The `<name> (<id>)` format itself is now written twice (WeatherCheck, OccasionCheck); two more copies would make four (CLAUDE.md: one rule lives in one place).
+
+Decision (without Aika): an unknown-colour reason names each item as `<name> (<id>)`, and that format lives in one
+public method `Item.label()`; not taken: bare ids (the wording AUTO-20261203-4 moved away from), a fifth private
+helper per class; undo: make `label()` return `id().value()`, or inline it back. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `Item.java`, `ColourRule.java`, `AccentRule.java`, `WeatherCheck.java` (its private `name(Item)`) and
+`OccasionCheck.java` first. Add `public String label()` to `Item` returning `name + " (" + id.value() + ")"`, with a
+Javadoc saying it is how a reason names an item. Replace `WeatherCheck.name` and the inline copy in `OccasionCheck`
+with it (their output must not change by one character). In `ColourRule.unknownIds` (rename it freely) and in
+`AccentRule`'s UNKNOWN_COLOUR branch, use `label()` instead of the id; keep every other word. Existing tests pin only
+fragments (`ColourRuleTest.java:19-28` checks that the reason contains `b`, `unknown`, and not `item a`; items there
+are named `test a`, `test b`), so they stay green — run them. Do not change `Ranking.java`: `RankingTest.java:158`
+pins `the pattern of b is not known`, and an existing test may not change; say so in the PR. New test file only, with
+items built in the test (invented names). No client change: the client words its own lines from codes.
+
+### AUTO-20261216-6 — ArchUnit: only `MatchConfig` builds the combination rules the server judges with
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/StandardRulesTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StandardRulesTest'`
+- expect: green on the current code; one rule says no class in `wardrobe.app..` other than `wardrobe.app.MatchConfig` calls `Combination.standard()`, `Suggest.standard()`, the constructor `Combination(List)` or the constructor `Suggest(CombinationRule)`; a second test method imports a small fixture class nested in the test (one method calling `Suggest.standard()`, one calling `Combination.standard()`) and shows the rule reports both, so it is not vacuous
+- source: docs/backlog/proposals/2026-12-16-analyst.md#2
+- added: 2026-12-16
+
+Why: AUTO-20261203-6 (merged 2026-12-16, `app/src/main/java/wardrobe/app/MatchConfig.java:16-24`) replaced the `Suggest.standard()` fields of `SuggestionsController` and `TodayController` with a bean built from the one `CombinationRule` bean, so suggestions and `/outfits/check` judge a pair with the same rule. Its `verify` was a one-off `grep 'Suggest.standard();'`; `CombinationBeanWiringTest` checks only these two endpoints. Nothing keeps the next REST task from writing `Suggest.standard()` or `Combination.standard()` again — `domain/src/main/java/wardrobe/domain/suggest/Suggest.java:53` keeps the factory public, and it is the easy call (CLAUDE.md: what a test can check is checked there). Today `grep -rn "standard()" app/src/main/java` finds only `MatchConfig.java:18`.
+
+Read `app/src/test/java/wardrobe/app/ClockRulesTest.java` first (its `ONLY_CLOCK_CONFIG_BUILDS_THE_SYSTEM_CLOCK` rule
+with `doNotHaveFullyQualifiedName`, and how its `Fixture` is imported to show the rules are not vacuous) and copy
+that style. Import only main classes for the real rule (`ImportOption.DoNotIncludeTests`), so test configurations
+with their own `@Primary CombinationRule` (as in `CombinationBeanWiringTest`) are not caught. The domain is not
+covered (`Explain` builds `Combination.standard()` by design; queued AUTO-20261203-9 pins the bean to that set with
+a test). Do not edit `ClockRulesTest`, `ArchitectureTest`, `CombinationBeanWiringTest` or any main code.
+
+### AUTO-20261216-7 — Read a card line with a numbered list marker (`1. type: skirt`)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserNumberedListTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; an answer whose seven lines are `1. type: bottom` … `7. name: Plaid skirt` (also `1) type: bottom`, leading spaces, a tab after the marker, two-digit `10.`) reads the same card and doubts as the clean answer; `1.type: bottom` (no space after the marker) and `2024. type: bottom` (more than three digits) stay skipped, so `type` is MISSING; `1. **Type:** bottom` reads `BOTTOM`; a prose line `1. Here is the card` is still skipped; the new test's numbered cases fail before the change; every existing card test unchanged and green; `docs/cards.md` names numbered lists next to the `-` list fixture
+- source: docs/backlog/proposals/2026-12-16-analyst.md#3
+- added: 2026-12-16
+
+Why: AUTO-20261203-2 (merged 2026-12-16, `domain/src/main/java/wardrobe/domain/card/CardParser.java:41-42,116`) drops one leading bullet (`-`, `*`, `•`) because «a card answered as a Markdown list gave an empty card with seven MISSING doubts» (`DECISIONS.md`, AUTO-20261203-2). A chat model numbers such lists as often as it bullets them, and `1. type: skirt` still splits at the colon into the key `1. type`, which is not in `KEYS` (line 40): an empty card and seven MISSING doubts, which say the answer had no line for each key — untrue (`Doubt.java`). Nothing in the queue covers it (`grep -n -i numbered docs/backlog/QUEUE.md` finds only a fit-marker task).
+
+Decision (without Aika): one leading ordered-list marker — 1 to 3 digits, then `.` or `)`, then at least one space or
+tab — is dropped like a bullet; not taken: leaving it (empty cards for a common answer shape), any digits glued to
+the key (`1.type`, as Markdown does not take it as a list either); undo: drop the digits branch of `LIST_MARKER`.
+Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `CardParser.java` (`LIST_MARKER`, `valuesByKey`) and `CardParserMarkdownTest.java` first. Widen `LIST_MARKER`
+(or add a second pattern next to it) so it drops at most one marker; update its Javadoc and the `valuesByKey`
+Javadoc. In `docs/cards.md`, section «What real answers look like around it», add one bullet: the card as a Markdown
+list, bulleted (`- type: bottom`) or numbered (`1. type: bottom`), with keys in bold (`**Type:** bottom`). Do not
+add a fixture file (the fixture tests read every file in `cards/`); build the answers in the new test as strings, in
+the style of `CardParserMarkdownTest`. Do not change any existing test or fixture.
+
+### AUTO-20261216-8 — Test that the garment words and fixture lists of `docs/cards.md` are what the parser reads
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/card/CardsDocTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.CardsDocTest'`
+- expect: green on the current code; for every word in the «Garment words» table of `docs/cards.md` (both word columns, split on commas), `CardParser.read("type: " + word)` gives that row's `ItemType` with no `type` doubt; every word of the «Ambiguous words stay unknown» sentence gives an empty type with an UNREADABLE doubt; the fixture names in the two «fixtures» tables equal, as sets, the `.txt` files in `src/test/resources/cards/` and `src/test/resources/card-kinds/`; the test fails (names the word or file) when one word of the table is misspelled in a copy of the text passed to the same helper
+- source: docs/backlog/proposals/2026-12-16-analyst.md#4
+- added: 2026-12-16
+
+Why: `docs/cards.md` is the card format a model will be asked for and the spec the parser follows (`CardParser.java` Javadoc: «the card format of `docs/cards.md`»; `RussianWords.java` Javadoc: «the garment words of `docs/cards.md`»), but nothing compares them: `CardParserKindsTest` reads ten fixtures, not the table, and the table holds about 90 words. Four parser tasks merged in the last day (AUTO-20261203-1/-2/-3, AUTO-20261215-9) and more are queued (Russian keys AUTO-20261206-10, «all seasons» AUTO-20261206-9); a word added to one side only — the drift CLAUDE.md's «one rule lives in one place» guards against — would go unseen. A test can check it, so it is checked there.
+
+Read `docs/cards.md`, `domain/src/test/java/wardrobe/domain/NoFloatingPointTest.java` (how a domain test finds a
+file from the module directory: `Path.of(...)`, with an `assertTrue(Files.isRegularFile(...))` that says where it
+looked — here `Path.of("..", "docs", "cards.md")`) and `CardParserKindsTest.java` first. Parse the Markdown with
+plain string code: the table rows between the «## Garment words» heading and the next blank line after the table, the
+last cell being the `ItemType` in backticks; the ambiguous words are the comma list after the colon in the
+«Ambiguous words stay unknown» paragraph, up to the full stop; fixture names are the backticked `NN-….txt` in the
+first cell of the «The fixtures» and «Fixtures of garment words» tables. Keep the parsing in small package-private
+helpers that take the text, so the non-vacuity case can feed a changed copy. If a word or file differs on merged
+code, do not change the parser or the doc: write which in the PR and in a tech-debt note. No main code changes.

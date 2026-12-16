@@ -1363,3 +1363,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `/outfits/check` and `/outfits/suggestions` judge a pair with the same rule. Not taken: leaving
   `Suggest.standard()` in the controllers (a second copy of the rule that misses any change to the bean). Undo:
   restore the two `Suggest.standard()` fields and drop the `suggest` bean.
+- **AUTO-20261203-9, the combination bean is pinned to the standard set** (`CombinationBeanIsStandardTest`):
+  `Explain` (the why lines of `POST /outfits/check`) stays bound to `Combination.standard()`, and a test pins the
+  `CombinationRule` bean to the same rule classes in the same order. Not taken: passing the bean into `Explain`
+  (needs a `WhyLine.Rule` for a rule it does not know — a contract change). Undo: delete the test and this bullet.

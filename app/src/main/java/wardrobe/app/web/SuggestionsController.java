@@ -16,7 +16,8 @@ import wardrobe.domain.weather.Weather;
 /**
  * REST adapter: suggested outfits, and outfits built around one item (contract: {@code api/openapi.yaml},
  * {@code GET /outfits/suggestions} and {@code GET /items/{id}/outfits}). Reads the parameters into a
- * {@link SuggestRequest} and calls {@link Suggest#standard()} with no repeat context; {@link SuggestionViews} shapes
+ * {@link SuggestRequest} and calls the server's {@link Suggest} bean (built
+ * from the one combination rule bean, {@code MatchConfig}) with no repeat context; {@link SuggestionViews} shapes
  * the answer. It decides nothing itself: the limit's range is {@link SuggestRequest}'s, the celsius range is
  * {@link Weather}'s, and whether an item may anchor an outfit is {@link Suggest}'s ({@code ItemNotClean}). Errors are
  * mapped in {@link SuggestionErrors} and {@link ApiErrors}.
@@ -27,10 +28,11 @@ public class SuggestionsController {
     static final int DEFAULT_LIMIT = 10;
 
     private final ItemCatalog catalog;
-    private final Suggest suggest = Suggest.standard();
+    private final Suggest suggest;
 
-    public SuggestionsController(ItemCatalog catalog) {
+    public SuggestionsController(ItemCatalog catalog, Suggest suggest) {
         this.catalog = catalog;
+        this.suggest = suggest;
     }
 
     @GetMapping("/outfits/suggestions")

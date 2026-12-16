@@ -247,3 +247,12 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-2 ← issue#357#1 «Leave seasons unknown with a doubt when the seasons value has no season word»
 - accepted: AUTO-20261216-3 ← docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md#1 «Add committed tests for refusing a padded enum name in a request body»
 - accepted: AUTO-20261216-4 ← docs/backlog/tech-debt/2026-12-16-AUTO-20261213-12-1.md#1 «Test that POST /outfits/fit refuses an empty body key within the contract»
+- accepted: AUTO-20261216-5 ← docs/backlog/proposals/2026-12-16-analyst.md#1 «Every reason about an unknown colour names the item as `<name> (<id>)`, written in one place»
+- accepted: AUTO-20261216-6 ← docs/backlog/proposals/2026-12-16-analyst.md#2 «ArchUnit: only `MatchConfig` builds the combination rules the server judges with»
+- accepted: AUTO-20261216-7 ← docs/backlog/proposals/2026-12-16-analyst.md#3 «Read a card line with a numbered list marker (`1. type: skirt`)»
+- accepted: AUTO-20261216-8 ← docs/backlog/proposals/2026-12-16-analyst.md#4 «Test that the garment words and fixture lists of `docs/cards.md` are what the parser reads»
+- not taken (not a small checkable task; the summary re-proposes it): issue#367#1 «Make app:test re-run when the client fixture file changes»: path app/build.gradle is protected, visual, or build/test/contract configuration
+- accepted: AUTO-20261216-9 ← docs/backlog/proposals/2026-12-16-user.md#1 «A sized garment that fits says «по меркам замечаний нет», not «размер не указан»»
+- accepted: AUTO-20261216-10 ← docs/backlog/proposals/2026-12-16-user.md#2 «A dress is not «в бёдрах свободно»: its hips are checked for too tight only»
+- accepted: AUTO-20261216-11 ← docs/backlog/proposals/2026-12-16-user.md#3 «A temperature chip keeps the «снег» toggle the person set, while it is at or below zero»
+- accepted: AUTO-20261216-12 ← docs/backlog/proposals/2026-12-16-user.md#4 «The item details say «не указаны» for an item with no seasons, not an empty value»

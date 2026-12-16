@@ -1349,3 +1349,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   domain's list; a client words TOP/BOTTOM and DRESS together as alternatives. Pinned by
   `SuggestMissingAlternativesTest`. Not taken: changing the contract text of `SuggestResult.missing` now (intake does
   not take `api/openapi.yaml`). Undo: delete the test and this bullet.
+- AUTO-20261202-11: superseded, no code changed (decision on issue #343, option 3). The client's "was the fit
+  checked" rule already lives in one place, `sizedFitRows` (`client/src/avatar/tryOn.ts`, WR-156), which keeps
+  «размер не указан» for an unsized row; the wording of a sized row with no notes («по указанным меркам замечаний
+  нет», never «сидит») belongs to AUTO-20261214-6. Not taken: a `sized` set in `fitRows` (a second copy of the rule);
+  «сидит по размеру» in `sizedFitRows` (the client cannot tell which parts the server measured). Undo: delete this
+  bullet and propose the wording in `sizedFitRows` as a new task.
+- **AUTO-20261203-6, one combination rule for suggestions** (`MatchConfig.suggest`): the suggestion controllers
+  (`SuggestionsController`, `TodayController`) take a `Suggest` bean built from the `CombinationRule` bean, so
+  `/outfits/check` and `/outfits/suggestions` judge a pair with the same rule. Not taken: leaving
+  `Suggest.standard()` in the controllers (a second copy of the rule that misses any change to the bean). Undo:
+  restore the two `Suggest.standard()` fields and drop the `suggest` bean.

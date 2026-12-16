@@ -1,0 +1,7 @@
+type: верхняя одежда
+colour: бежевое
+pattern: однотонное
+fabric: шерсть
+seasons: осень, зима
+formality: повседневное
+name: Пальто

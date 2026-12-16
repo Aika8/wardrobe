@@ -1288,6 +1288,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
   by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier
   words to detect two kinds. Undo: delete the hedge check in `CardParser.type`.
+- **AUTO-20261203-1, adjective forms of pattern and formality words** (extends the WR-013 bullet above): the
+  adjective words of `RussianWords` (`однотонный`, `цветочный`, `спортивный`, `повседневный`, `деловой`,
+  `официальный`) are read in all four forms (masculine, feminine, neuter, plural), as colours are — a model agrees
+  them with «пальто», «джинсы», «футболка». Exact words only; phrases (`в полоску`, `смарт-кэжуал`) unchanged.
+  Not taken: the masculine form only (two fields lost on most items); stems or fuzzy matching (guesses).
+  Undo: remove the added entries.
 - AUTO-20261202-13: White sneakers (SPORT) with a shirt or trousers (BUSINESS) stay a clash: `FormalityRule`
   refuses them as 3 steps apart (at most 1, `FormalityRule.MAX_STEPS`), so `POST /outfits/check` on
   `white-shirt`, `navy-trousers`, `white-sneakers` answers two "formality" clashes (the same for `navy-trousers`

@@ -1370,3 +1370,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261204-1: `dress` (`client/src/avatar/api.ts`) calls `request(baseUrl, 'POST', '/avatar/dress', request,
   fetchFn)` of `client/src/api/http.ts` and passes the result to `parseDressed`, so a refusal is the client's one
   `ApiError` with the server's `code`. Not taken: a Russian table inside the avatar. Undo: restore the inline `fetch`.
+- AUTO-20261204-3: the card word table (`RussianWords`) also reads the client's own words: «торжественный,
+  торжественная, торжественное, торжественные» → `FORMAL` and «джинса» → `DENIM`, so a word copied from the card is
+  understood; listed in `docs/cards.md` (it had no Russian table for formality and fabric, so a small one was added
+  there). Not taken: changing the client's words (chosen in WR-024); «в цветочек» (AUTO-20261203-1 keeps it unknown).
+  Undo: remove the entries, the table rows and this bullet.

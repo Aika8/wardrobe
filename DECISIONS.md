@@ -1370,3 +1370,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   2026-12-03); the cause is in repository or account Actions settings and is Aika's to check after the trip. Not
   taken: editing `.github/workflows/automerge.yml` (protected); a new scheduled sweep workflow (protected, Actions
   minutes). Undo: delete this bullet when `pull_request_target` runs start again.
+- **AUTO-20261203-9, the combination bean is pinned to the standard set** (`CombinationBeanIsStandardTest`):
+  `Explain` (the why lines of `POST /outfits/check`) stays bound to `Combination.standard()`, and a test pins the
+  `CombinationRule` bean to the same rule classes in the same order. Not taken: passing the bean into `Explain`
+  (needs a `WhyLine.Rule` for a rule it does not know — a contract change). Undo: delete the test and this bullet.
+- AUTO-20261204-1: `dress` (`client/src/avatar/api.ts`) calls `request(baseUrl, 'POST', '/avatar/dress', request,
+  fetchFn)` of `client/src/api/http.ts` and passes the result to `parseDressed`, so a refusal is the client's one
+  `ApiError` with the server's `code`. Not taken: a Russian table inside the avatar. Undo: restore the inline `fetch`.

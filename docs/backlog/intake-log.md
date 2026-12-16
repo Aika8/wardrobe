@@ -251,3 +251,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-6 ← docs/backlog/proposals/2026-12-16-analyst.md#2 «ArchUnit: only `MatchConfig` builds the combination rules the server judges with»
 - accepted: AUTO-20261216-7 ← docs/backlog/proposals/2026-12-16-analyst.md#3 «Read a card line with a numbered list marker (`1. type: skirt`)»
 - accepted: AUTO-20261216-8 ← docs/backlog/proposals/2026-12-16-analyst.md#4 «Test that the garment words and fixture lists of `docs/cards.md` are what the parser reads»
+- not taken (not a small checkable task; the summary re-proposes it): issue#367#1 «Make app:test re-run when the client fixture file changes»: path app/build.gradle is protected, visual, or build/test/contract configuration

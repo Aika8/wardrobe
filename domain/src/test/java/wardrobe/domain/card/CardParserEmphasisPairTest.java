@@ -1,6 +1,7 @@
 package wardrobe.domain.card;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +45,7 @@ class CardParserEmphasisPairTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"**Type:** bottom", "**type**: bottom", "__type__: bottom", "*type*: bottom",
-        "**Type:** **bottom**"})
+        "**Type:** **bottom**", "**Type** : bottom", "__type__ : bottom"})
     void anEmphasisedKeyIsReadAsAWhole(String line) {
         assertEquals(Optional.of(ItemType.BOTTOM), CardParser.parse(line + "\n").type(), line);
     }
@@ -53,5 +54,13 @@ class CardParserEmphasisPairTest {
     @ValueSource(strings = {"formality: _smart_casual_", "formality: **smart_casual**", "formality: smart_casual"})
     void anIntrawordUnderscoreDoesNotStopTheWrapFromBeingDropped(String line) {
         assertEquals(Optional.of(Formality.SMART_CASUAL), CardParser.parse(line + "\n").formality(), line);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"name: *", "name: __", "name: ***", "name: ****", "**name**: **", "name: * *"})
+    void aValueMadeOnlyOfEmphasisIsMissing(String line) {
+        ParsedCard card = CardParser.read(line + "\n");
+        assertEquals(Optional.empty(), card.draft().name(), line);
+        assertTrue(card.doubts().contains(new Doubt("name", "", Doubt.Why.MISSING)), card.doubts() + " for " + line);
     }
 }

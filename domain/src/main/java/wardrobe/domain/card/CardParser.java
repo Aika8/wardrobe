@@ -42,11 +42,13 @@ public final class CardParser {
     private static final java.util.regex.Pattern LIST_MARKER = java.util.regex.Pattern.compile("^\\s*[-*\u2022]\\s+");
     /**
      * A key in Markdown emphasis at the start of a line, the colon inside ({@code **Type:** bottom}) or after it
-     * ({@code **type**: bottom}, {@code __type__: bottom}): the same run of {@code *}/{@code _} on both sides of the
-     * key. Group 2 is the key, group 3 the rest of the line (the value).
+     * ({@code **type**: bottom}, {@code __type__: bottom}, {@code **Type** : bottom}): the same run of {@code *}/{@code _}
+     * on both sides of the key. Group 2 is the key, group 3 the rest of the line (the value).
      */
     private static final java.util.regex.Pattern EMPHASISED_KEY =
-            java.util.regex.Pattern.compile("^\\s*([*_]+)([^*_:]+)(?::\\1|\\1:)(.*)$");
+            java.util.regex.Pattern.compile("^\\s*([*_]+)([^*_:]+)(?::\\1|\\1\\s*:)(.*)$");
+    /** A value made only of emphasis characters (and spaces): no value at all. */
+    private static final java.util.regex.Pattern ONLY_EMPHASIS = java.util.regex.Pattern.compile("^[*_\\s]+$");
     /** A value wholly wrapped in one run of {@code *}/{@code _}: the same run at the start and at the end. */
     private static final java.util.regex.Pattern EMPHASIS_AROUND =
             java.util.regex.Pattern.compile("^([*_]+)([^*_](?:.*[^*_])?)\\1$");
@@ -116,9 +118,13 @@ public final class CardParser {
      * The value trimmed and, if one run of {@code *}/{@code _} wraps all of it (the same run at both ends, not inside),
      * without that run, trimmed again; otherwise the trimmed value as written. An intraword {@code _} (a letter or
      * digit on both sides, as in {@code smart_casual}) is never emphasis, so it does not count as the run inside.
+     * A value made only of {@code *}/{@code _} ({@code **}) is empty, so the field stays unknown.
      */
     private static String unemphasised(String value) {
         String text = value.strip();
+        if (ONLY_EMPHASIS.matcher(text).matches()) {
+            return "";
+        }
         java.util.regex.Matcher around = EMPHASIS_AROUND.matcher(text);
         if (around.matches() && !runInside(around.group(2), around.group(1))) {
             return around.group(2).strip();

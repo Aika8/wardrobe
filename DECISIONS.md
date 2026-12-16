@@ -1310,3 +1310,5 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   stripping each end independently (garbled names). Undo: restore `EMPHASIS_AT_ENDS` in `CardParser`.
   An intraword `_` (a letter or digit on both sides, never emphasis in CommonMark) does not count as the run
   inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).
+  A value made only of `*`/`_` (`name: **`) is empty, so the field stays unknown with a MISSING doubt as before, and
+  spaces may sit between an emphasised key and its colon (`**Type** : bottom`) (review round 3).

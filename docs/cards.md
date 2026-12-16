@@ -101,7 +101,9 @@ between them; it reports the raw value as a doubt.
 reads as one phrase). If it is in no table and has more than one word, only its last word is looked up, in the same
 tables: "ankle boots" → boots → `SHOES`, "trench coat" → coat → `OUTERWEAR`, "denim jumpsuit" → jumpsuit → unknown,
 «кожаные ботинки» → ботинки → `SHOES`. The earlier words are never looked up, and a last word in no table or in the
-ambiguous list leaves `type` unknown.
+ambiguous list leaves `type` unknown. A value that hedges — a
+comma, slash, semicolon, question mark or bracket, or a word such as or, and, not, maybe, или, и, не, может — is not
+read by its last word: `type` stays unknown with a doubt.
 
 ## Fixtures of garment words
 

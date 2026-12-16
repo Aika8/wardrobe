@@ -1284,6 +1284,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- AUTO-20261215-9: a hedged several-word card type (a comma, slash, semicolon, question mark, bracket, `|`, `&`, `+`,
+  or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
+  by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier
+  words to detect two kinds. Undo: delete the hedge check in `CardParser.type`.
 - **AUTO-20261203-1, adjective forms of pattern and formality words** (extends the WR-013 bullet above): the
   adjective words of `RussianWords` (`однотонный`, `цветочный`, `спортивный`, `повседневный`, `деловой`,
   `официальный`) are read in all four forms (masculine, feminine, neuter, plural), as colours are — a model agrees
@@ -1308,3 +1312,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   key `colour`), word aliases `gray` → GREY and `fall` → AUTUMN, and in a formality a space or hyphen reads as `_`.
   Not taken: closest match (`greyish`), `/` or `and` as season separators (ambiguous; left unknown). Undo: remove
   `KEY_ALIASES`, `WORD_ALIASES` and `WORD_GAP`.
+- AUTO-20261215-13 — Markdown emphasis in a card value is dropped only when one run of `*`/`_` wraps the whole value
+  (`name: **Navy jeans**` → `Navy jeans`), the same run at both ends and not inside; otherwise the value stays as
+  written (`**Navy** jeans`, `Top *new*`, `snake_`, `**a** and **b**`), so a name is never shown half-stripped. A key
+  in emphasis is recognised as a whole at the start of the line (`**key:**`, `**key**:`, `__key__:`), the same run
+  on both sides; a key with emphasis on one side only is no longer a key and the line is skipped. Not taken:
+  stripping each end independently (garbled names). Undo: restore `EMPHASIS_AT_ENDS` in `CardParser`.
+  An intraword `_` (a letter or digit on both sides, never emphasis in CommonMark) does not count as the run
+  inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).
+  A value made only of `*`/`_` (`name: **`) is empty, so the field stays unknown with a MISSING doubt as before, and
+  spaces may sit between an emphasised key and its colon (`**Type** : bottom`) (review round 3).

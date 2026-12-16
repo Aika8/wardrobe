@@ -40,8 +40,6 @@ public final class CardParser {
     private static final Set<String> KEYS = Set.of(NAME, TYPE, COLOUR, PATTERN, FABRIC, SEASONS, FORMALITY);
     /** One Markdown list marker at the start of a line, with the spaces after it. */
     private static final java.util.regex.Pattern LIST_MARKER = java.util.regex.Pattern.compile("^\\s*[-*\u2022]\\s+");
-    /** Markdown emphasis characters at the start or the end of a key or a value. */
-    private static final java.util.regex.Pattern EMPHASIS_AT_ENDS = java.util.regex.Pattern.compile("^[*_]+|[*_]+$");
     /**
      * English spellings that name the same key or word as the card format (AUTO-20261203-3, DECISIONS.md): American
      * {@code color} is the key {@code colour}, {@code gray} is {@code GREY}, {@code fall} is {@code AUTUMN}. Not a
@@ -51,6 +49,30 @@ public final class CardParser {
     private static final Map<String, Enum<?>> WORD_ALIASES = Map.of("GRAY", Colour.GREY, "FALL", Season.AUTUMN);
     /** Spaces and hyphens between the words of a formality ({@code smart casual}, {@code Smart-casual}). */
     private static final java.util.regex.Pattern WORD_GAP = java.util.regex.Pattern.compile("[\\s-]+");
+    /**
+     * A key in Markdown emphasis at the start of a line, the colon inside ({@code **Type:** bottom}) or after it
+     * ({@code **type**: bottom}, {@code __type__: bottom}, {@code **Type** : bottom}): the same run of {@code *}/{@code _}
+     * on both sides of the key. Group 2 is the key, group 3 the rest of the line (the value).
+     */
+    private static final java.util.regex.Pattern EMPHASISED_KEY =
+            java.util.regex.Pattern.compile("^\\s*([*_]+)([^*_:]+)(?::\\1|\\1\\s*:)(.*)$");
+    /** A value made only of emphasis characters (and spaces): no value at all. */
+    private static final java.util.regex.Pattern ONLY_EMPHASIS = java.util.regex.Pattern.compile("^[*_\\s]+$");
+    /** A value wholly wrapped in one run of {@code *}/{@code _}: the same run at the start and at the end. */
+    private static final java.util.regex.Pattern EMPHASIS_AROUND =
+            java.util.regex.Pattern.compile("^([*_]+)([^*_](?:.*[^*_])?)\\1$");
+
+    /**
+     * Words that make a several-word {@code type} value hedged: a model that hesitates names two kinds ("top or
+     * dress", «не платье», "maybe a dress"), and reading the last word would silently pick one for it (intent 01,
+     * invariant 5). A hedged value is not read by its last word; the type stays unknown with a doubt.
+     */
+    private static final Set<String> HEDGE_WORDS = Set.of(
+            "or", "and", "not", "no", "maybe", "perhaps", "possibly", "probably", "unsure", "either", "with",
+            "или", "либо", "и", "не", "нет", "может", "возможно", "наверное", "похоже", "с");
+
+    /** Characters that make a several-word {@code type} value hedged, for the same reason as {@link #HEDGE_WORDS}. */
+    private static final String HEDGE_CHARACTERS = ",/;?(|&+";
 
     private CardParser() {
     }
@@ -81,31 +103,70 @@ public final class CardParser {
     /**
      * Every trimmed value per known key, in the order the answer gives them. Markdown a chat model wraps the card in
      * is read through (AUTO-20261203-2, DECISIONS.md): one leading list marker ({@code - }, {@code * }, {@code • })
-     * is dropped before the line is split, and {@code *} and {@code _} at both ends of the key and of the value
-     * ({@code **Type:** bottom}, {@code __type__: bottom}, {@code name: **Navy jeans**}); nothing inside a value is
-     * touched. The key must still be exactly one of {@link #KEYS} or of {@link #KEY_ALIASES}, so prose stays skipped;
+     * is dropped before the line is split; a key in emphasis is recognised as a whole ({@code **Type:** bottom},
+     * {@code **type**: bottom}, {@code __type__: bottom}); and emphasis wrapping the whole value is dropped
+     * ({@code name: **Navy jeans**}). Emphasis on part of a value ({@code **Navy** jeans}, {@code Top *new*}) or a
+     * lone {@code *}/{@code _} at one end ({@code snake_}) is kept as written (AUTO-20261215-13). The key must still
+     * be exactly one of {@link #KEYS} or of {@link #KEY_ALIASES}, so prose stays skipped;
      * a {@code color:} line is collected under {@code colour}, so {@code colour: grey} and {@code color: gray} conflict.
      */
     private static Map<String, List<String>> valuesByKey(String answer) {
         Map<String, List<String>> values = new LinkedHashMap<>();
         for (String raw : answer.split("\\R")) {
             String line = LIST_MARKER.matcher(raw).replaceFirst("");
-            int colon = line.indexOf(':');
-            if (colon < 0) {
-                continue;
+            String key;
+            String value;
+            java.util.regex.Matcher emphasisedKey = EMPHASISED_KEY.matcher(line);
+            if (emphasisedKey.matches()) {
+                key = emphasisedKey.group(2);
+                value = emphasisedKey.group(3);
+            } else {
+                int colon = line.indexOf(':');
+                if (colon < 0) {
+                    continue;
+                }
+                key = line.substring(0, colon);
+                value = line.substring(colon + 1);
             }
-            String written = unemphasised(line.substring(0, colon)).toLowerCase(Locale.ROOT);
-            String key = KEY_ALIASES.getOrDefault(written, written);
+            String written = key.strip().toLowerCase(Locale.ROOT);
+            key = KEY_ALIASES.getOrDefault(written, written);
             if (KEYS.contains(key)) {
-                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(line.substring(colon + 1)));
+                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(value));
             }
         }
         return values;
     }
 
-    /** The text trimmed, without Markdown emphasis ({@code *}, {@code _}) at either end, trimmed again. */
-    private static String unemphasised(String text) {
-        return EMPHASIS_AT_ENDS.matcher(text.strip()).replaceAll("").strip();
+    /**
+     * The value trimmed and, if one run of {@code *}/{@code _} wraps all of it (the same run at both ends, not inside),
+     * without that run, trimmed again; otherwise the trimmed value as written. An intraword {@code _} (a letter or
+     * digit on both sides, as in {@code smart_casual}) is never emphasis, so it does not count as the run inside.
+     * A value made only of {@code *}/{@code _} ({@code **}) is empty, so the field stays unknown.
+     */
+    private static String unemphasised(String value) {
+        String text = value.strip();
+        if (ONLY_EMPHASIS.matcher(text).matches()) {
+            return "";
+        }
+        java.util.regex.Matcher around = EMPHASIS_AROUND.matcher(text);
+        if (around.matches() && !runInside(around.group(2), around.group(1))) {
+            return around.group(2).strip();
+        }
+        return text;
+    }
+
+    /** Whether {@code run} occurs in {@code inner} other than as an intraword {@code _} run. */
+    private static boolean runInside(String inner, String run) {
+        boolean underscores = run.chars().allMatch(c -> c == '_');
+        for (int at = inner.indexOf(run); at >= 0; at = inner.indexOf(run, at + 1)) {
+            int end = at + run.length();
+            boolean intraword = underscores && at > 0 && end < inner.length()
+                    && Character.isLetterOrDigit(inner.charAt(at - 1)) && Character.isLetterOrDigit(inner.charAt(end));
+            if (!intraword) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -165,7 +226,8 @@ public final class CardParser {
     /**
      * The item type named by the whole value (an enum word, a Russian word or a garment word of {@code docs/cards.md});
      * if no table has the whole value and it has several words, by its last word alone ("ankle boots" → boots →
-     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown.
+     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown,
+     * and so does a hedged value ({@link #HEDGE_WORDS}, {@link #HEDGE_CHARACTERS}) — it is not read by its last word.
      */
     private static Optional<ItemType> type(String value) {
         Optional<ItemType> whole = word(ItemType.class, value);
@@ -173,7 +235,26 @@ public final class CardParser {
             return whole;
         }
         String[] words = value.strip().split("\\s+");
-        return words.length > 1 ? word(ItemType.class, words[words.length - 1]) : Optional.empty();
+        if (words.length < 2 || hedged(value)) {
+            return Optional.empty();
+        }
+        return word(ItemType.class, words[words.length - 1]);
+    }
+
+    /** Whether the value holds a hedge character or a hedge word, after lower-casing and «ё» → «е». */
+    private static boolean hedged(String value) {
+        String lower = value.toLowerCase(Locale.ROOT).replace('ё', 'е');
+        for (char c : HEDGE_CHARACTERS.toCharArray()) {
+            if (lower.indexOf(c) >= 0) {
+                return true;
+            }
+        }
+        for (String w : lower.strip().split("\\s+")) {
+            if (HEDGE_WORDS.contains(w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. */

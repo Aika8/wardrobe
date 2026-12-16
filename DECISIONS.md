@@ -1306,6 +1306,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `_` at both ends, then trims. Nothing inside a value is stripped; the key must still be exactly one of `KEYS`.
   A marker glued to the key (`-type:`) is not taken as a list marker, as in Markdown. Not taken: leaving it (empty
   cards for a common answer shape). Undo: remove the `LIST_MARKER`/`unemphasised` helper.
+- AUTO-20261213-12: an empty key name in a `POST /outfits/fit` body is refused like any unknown key (400
+  `BAD_REQUEST`), but worded to keep to the contract (`Error.fields` items have `minLength: 1`): at the top level the
+  message is `an empty key is not a field of this request; the fields are items, occasion, weather` and `fields` is
+  left out; inside `weather` the message starts `weather: an empty key is not a field of weather; …` and `fields` is
+  `["weather"]` (the object holding the key), instead of the odd path `weather.`. Not taken: leaving `fields` out for
+  the weather case too (less precise for the client); a new error code (the contract would change). Undo:
+  `FitController.UnknownKey.of`.
 - AUTO-20261203-3: `color: gray`, `formality: smart casual` and `seasons: autumn, winter, fall` lost the field (MISSING
   or UNREADABLE) over a spelling. Choice: in `CardParser`, a key alias `color` → `colour` (the lines are collected
   under `colour`, so `colour: grey` + `color: gray` is CONFLICTING, as `blue`/`синий` are, WR-014; doubts keep the
@@ -1322,3 +1329,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).
   A value made only of `*`/`_` (`name: **`) is empty, so the field stays unknown with a MISSING doubt as before, and
   spaces may sit between an emphasised key and its colon (`**Type** : bottom`) (review round 3).
+- AUTO-20261214-7: an enum name in a request body is read only when exact. Jackson 3.1 trims a name it cannot find
+  and looks it up again (`EnumDeserializer._fromString`), with no feature or coercion to turn that off, so
+  `StrictJson` wraps every enum reader (`ExactEnumName`, via `modifyEnumDeserializer`) and refuses a string whose
+  `trim()` differs from it — `"IN_WASH "`, `" IN_WASH"`, a tab or newline, and a blank `" "` — as an unreadable body
+  (400 `BAD_REQUEST`), before anything is applied. It sits next to `FAIL_ON_NUMBERS_FOR_ENUMS` and the Enum coercion
+  of AUTO-20261214-2. Not taken: `@JsonCreator` or per-record annotations (domain enums carry no Jackson; one rule in
+  one place); a custom deserializer per enum. Enum map keys and query parameters are not touched (query parameters
+  are already exact). Undo: remove the module from `StrictJson.strictRequestBodies`.
+- AUTO-20261214-7 (PR #329, decision of 2026-12-16): the padded-name tests are not committed in this task, because
+  main's `StrictEnumBodyApiTest.java` (AUTO-20261214-2) is protected and a new test file is outside the task's paths
+  (as AUTO-20261201-8). They were run locally against this change and are proposed as a new file
+  `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java` in
+  `docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md`. Not taken: a new test path in the task (`QUEUE.md` is
+  protected); an exception to the append-only gate (`scripts/backlog/` is Aika's). Undo: revert the task's PR.

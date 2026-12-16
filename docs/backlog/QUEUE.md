@@ -7250,3 +7250,42 @@ inside it. Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.
 Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` `seasons()` — `value.split(",")` drops trailing empty parts, so `seasons: ,` reads as a *known* empty set with no doubt at all (the card says nothing is uncertain), and `seasons: fall,` silently drops the empty part. Intent 01 invariant 5: a garbled field stays unknown with its doubt. Found by AUTO-20261203-3, reviewer, 2026-12-16 (pre-existing on main).
 
 In `seasons()`, split with `split(",", -1)` so empty parts are kept; an empty part makes `word(Season.class, "")` empty, so the whole seasons value is unknown with an UNREADABLE doubt, as for any other unread word. Add one new test file with the cases above; do not change existing tests.
+
+### AUTO-20261216-3 — Add committed tests for refusing a padded enum name in a request body
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StrictEnumNameWhitespaceApiTest' --tests 'wardrobe.app.StatusApiTest'`
+- expect: green, 10 tests; with `StrictJson.ExactEnumName` removed from `StrictJson.strictRequestBodies`, 8 of the 10 fail (all padded cases; the 2 exact-name controls pass)
+- source: docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md#1
+- added: 2026-12-16
+
+Why: `app/src/main/java/wardrobe/app/web/StrictJson.java` — AUTO-20261214-7 refuses `"IN_WASH "`, `" IN_WASH"` and other padded enum names, but its tests could not be committed: main's `StrictEnumBodyApiTest.java` is protected and a new file was outside the task's paths (decision on PR #329, as AUTO-20261201-8). Found by AUTO-20261214-7, executor, 2026-12-16
+
+Create `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java` from
+`app/src/test/java/wardrobe/app/StrictEnumBodyApiTest.java` at commit `5492cce` (branch `claude/auto-20261214-7`),
+renaming the class to `StrictEnumNameWhitespaceApiTest`. It covers: `PUT /items/white-shirt/status` with
+`"IN_WASH "`, `" IN_WASH"`, `"\tIN_WASH"`, `"IN_WASH\n"`, `" "` → 400 `BAD_REQUEST` and a following
+`GET /items/white-shirt` still `"status":"CLEAN"`; `POST /buy/check` with `"colour":"WHITE "` and with a padded
+season in `seasons` → 400; exact `IN_WASH` → 200 and exact candidate → 200. This exact content was run on
+2026-12-16 against the change: 10/10 green, and 8/10 failed with main's `StrictJson` before it. Do not change
+main's `StrictEnumBodyApiTest.java`.
+
+### AUTO-20261216-4 — Test that POST /outfits/fit refuses an empty body key within the contract
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/FitEmptyKeyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.FitEmptyKeyTest'`
+- expect: green; both cases fail against `FitController.java` as it was before AUTO-20261213-12 (checked by AUTO-20261213-12's run: 2 tests, 2 failed)
+- source: docs/backlog/tech-debt/2026-12-16-AUTO-20261213-12-1.md#1
+- added: 2026-12-16
+
+Why: `app/src/main/java/wardrobe/app/web/FitController.java` `UnknownKey.of` — AUTO-20261213-12 fixed the answer to an empty key, but its task's `paths` named only the existing, append-only `FitUnknownKeysTest.java`, so the PR carries no test (decision on issue #306); found by AUTO-20261213-12, executor, 2026-12-16
+
+Add a new file `FitEmptyKeyTest.java` with the same `@SpringBootTest(webEnvironment = RANDOM_PORT)` setup as
+`FitUnknownKeysTest` (a `@Primary` `InMemoryItemCatalog(FitApiTest.ITEMS)`), posting to `/outfits/fit` and checking
+every answer is 400 with `code` `BAD_REQUEST` and valid against `FitApiTest.ERROR`. Two cases:
+1. `{"items":["white-shirt"],"":1}` → message exactly `an empty key is not a field of this request; the fields are
+   items, occasion, weather`, and no `fields` member.
+2. `FitUnknownKeysTest.ITEMS` plus `"weather": {"celsius": -15, "rain": false, "snow": true, "": 3}` → message starts
+   with `weather: an empty key` and contains `celsius, rain, snow`; `fields` is `["weather"]`.

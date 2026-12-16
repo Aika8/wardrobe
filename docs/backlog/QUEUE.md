@@ -7270,3 +7270,22 @@ renaming the class to `StrictEnumNameWhitespaceApiTest`. It covers: `PUT /items/
 season in `seasons` → 400; exact `IN_WASH` → 200 and exact candidate → 200. This exact content was run on
 2026-12-16 against the change: 10/10 green, and 8/10 failed with main's `StrictJson` before it. Do not change
 main's `StrictEnumBodyApiTest.java`.
+
+### AUTO-20261216-4 — Test that POST /outfits/fit refuses an empty body key within the contract
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/FitEmptyKeyTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.FitEmptyKeyTest'`
+- expect: green; both cases fail against `FitController.java` as it was before AUTO-20261213-12 (checked by AUTO-20261213-12's run: 2 tests, 2 failed)
+- source: docs/backlog/tech-debt/2026-12-16-AUTO-20261213-12-1.md#1
+- added: 2026-12-16
+
+Why: `app/src/main/java/wardrobe/app/web/FitController.java` `UnknownKey.of` — AUTO-20261213-12 fixed the answer to an empty key, but its task's `paths` named only the existing, append-only `FitUnknownKeysTest.java`, so the PR carries no test (decision on issue #306); found by AUTO-20261213-12, executor, 2026-12-16
+
+Add a new file `FitEmptyKeyTest.java` with the same `@SpringBootTest(webEnvironment = RANDOM_PORT)` setup as
+`FitUnknownKeysTest` (a `@Primary` `InMemoryItemCatalog(FitApiTest.ITEMS)`), posting to `/outfits/fit` and checking
+every answer is 400 with `code` `BAD_REQUEST` and valid against `FitApiTest.ERROR`. Two cases:
+1. `{"items":["white-shirt"],"":1}` → message exactly `an empty key is not a field of this request; the fields are
+   items, occasion, weather`, and no `fields` member.
+2. `FitUnknownKeysTest.ITEMS` plus `"weather": {"celsius": -15, "rain": false, "snow": true, "": 3}` → message starts
+   with `weather: an empty key` and contains `celsius, rain, snow`; `fields` is `["weather"]`.

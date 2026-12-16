@@ -246,3 +246,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-1 ← issue#356#1 «Read a key or value wrapped in mirrored mixed emphasis (`**_x_**`, `_**x**_`)»
 - accepted: AUTO-20261216-2 ← issue#357#1 «Leave seasons unknown with a doubt when the seasons value has no season word»
 - accepted: AUTO-20261216-3 ← docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md#1 «Add committed tests for refusing a padded enum name in a request body»
+- accepted: AUTO-20261216-4 ← docs/backlog/tech-debt/2026-12-16-AUTO-20261213-12-1.md#1 «Test that POST /outfits/fit refuses an empty body key within the contract»

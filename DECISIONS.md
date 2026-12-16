@@ -1343,3 +1343,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java` in
   `docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md`. Not taken: a new test path in the task (`QUEUE.md` is
   protected); an exception to the append-only gate (`scripts/backlog/` is Aika's). Undo: revert the task's PR.
+- AUTO-20261203-5: `SuggestResult.missing` lists alternatives, not items all needed at once: TOP and/or BOTTOM
+  appearing together with DRESS means «верх и низ или платье» (`Suggest.missing`), so
+  `"missing":["TOP","DRESS","OUTERWEAR","SHOES"]` reads «верх (к брюкам) или платье, верхняя одежда, обувь». Kept the
+  domain's list; a client words TOP/BOTTOM and DRESS together as alternatives. Pinned by
+  `SuggestMissingAlternativesTest`. Not taken: changing the contract text of `SuggestResult.missing` now (intake does
+  not take `api/openapi.yaml`). Undo: delete the test and this bullet.

@@ -15,8 +15,8 @@ import wardrobe.domain.wear.WearLog;
 import wardrobe.domain.weather.Weather;
 
 /**
- * REST adapter: the outfit of the day (contract: {@code api/openapi.yaml}, {@code GET /outfits/today}). Asks
- * {@link Suggest#standard()} for at most {@link Suggest#TODAY_LIMIT} outfits for the occasion and weather, with a
+ * REST adapter: the outfit of the day (contract: {@code api/openapi.yaml}, {@code GET /outfits/today}). Asks the
+ * server's {@link Suggest} bean (built from the one combination rule bean, {@code MatchConfig}) for at most {@link Suggest#TODAY_LIMIT} outfits for the occasion and weather, with a
  * {@link RepeatContext} of the catalogue, the {@link WearLog}, today from the server's {@link Today} and
  * {@link Suggest#DEFAULT_REPEAT_DAYS}; {@link SuggestionViews} shapes the answer. It decides nothing itself: what is
  * suggested and what counts as a repeat are {@link Suggest}'s, the celsius range is {@link Weather}'s. Bad or missing
@@ -28,12 +28,13 @@ public class TodayController {
     private final ItemCatalog catalog;
     private final WearLog wearLog;
     private final Today today;
-    private final Suggest suggest = Suggest.standard();
+    private final Suggest suggest;
 
-    public TodayController(ItemCatalog catalog, WearLog wearLog, Today today) {
+    public TodayController(ItemCatalog catalog, WearLog wearLog, Today today, Suggest suggest) {
         this.catalog = catalog;
         this.wearLog = wearLog;
         this.today = today;
+        this.suggest = suggest;
     }
 
     @GetMapping("/outfits/today")

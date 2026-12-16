@@ -257,10 +257,13 @@ public final class CardParser {
         return false;
     }
 
-    /** Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. */
+    /**
+     * Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. An
+     * empty part ({@code winter,}, {@code ,}) is not a season either (AUTO-20261216-2), so empty parts are kept.
+     */
     private static Optional<Set<Season>> seasons(String value) {
         EnumSet<Season> seasons = EnumSet.noneOf(Season.class);
-        for (String part : value.split(",")) {
+        for (String part : value.split(",", -1)) {
             Optional<Season> season = word(Season.class, part);
             if (season.isEmpty()) {
                 return Optional.empty();

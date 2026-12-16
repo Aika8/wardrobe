@@ -9,7 +9,7 @@ import { dress } from '../avatar/api.ts';
 import { FitNote } from '../avatar/FitNote.tsx';
 import { FittedDoll } from '../avatar/FittedDoll.tsx';
 import { MeasureRow } from '../avatar/MeasureRow.tsx';
-import { fitRows, INVENTED_FIGURE, measureRows, outfitRequest } from '../avatar/outfit.ts';
+import { fitRows, INVENTED_FIGURE, measureRows, missingIds, outfitRequest } from '../avatar/outfit.ts';
 import { choose, itemsForTab, sizedFitRows, TRY_TABS, type TryTabKey } from '../avatar/tryOn.ts';
 import type { DressedAvatar, DressRequest } from '../avatar/types.ts';
 import { API_URL } from '../config.ts';
@@ -65,6 +65,9 @@ export function Avatar({ route, back }: ScreenProps) {
     [state],
   );
 
+  // Ids the link names that the wardrobe does not have: said once, not dropped in silence (AUTO-20261204-2).
+  const missing = useMemo(() => (state === null ? [] : missingIds(state.items, route.param)), [state, route.param]);
+
   const chosen = picked ?? state?.request.items.map((i) => i.id) ?? [];
 
   // Same figure, same call as the first drawing (WR-027): no sizes, the chosen items in tab order.
@@ -111,6 +114,7 @@ export function Avatar({ route, back }: ScreenProps) {
           </PaperCard>
           <SectionTitle title="Как сидит" />
           <PaperCard style={styles.fitCard}>
+            {missing.length > 0 && <Text style={styles.note}>Нет в гардеробе: {missing.join(', ')}</Text>}
             {state.answer.layers.length === 0 && <Text style={styles.note}>Вещей нет — фигура без одежды.</Text>}
             {sizedFitRows(
               fitRows(state.answer.layers, state.items),

@@ -7377,3 +7377,89 @@ last cell being the `ItemType` in backticks; the ambiguous words are the comma l
 first cell of the «The fixtures» and «Fixtures of garment words» tables. Keep the parsing in small package-private
 helpers that take the text, so the non-vacuity case can feed a changed copy. If a word or file differs on merged
 code, do not change the parser or the doc: write which in the PR and in a tech-debt note. No main code changes.
+
+### AUTO-20261216-9 — A sized garment that fits says «по меркам замечаний нет», not «размер не указан»
+- status: todo
+- size: S
+- paths: `client/src/avatar/outfit.ts`, `client/test/fit-rows-sized.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/avatar.test.mjs test/try-on.test.mjs test/fit-notes.test.mjs test/fit-rows-sized.test.mjs && npx tsc --noEmit`
+- expect: green; the new test: `sizedFitRows(fitRows([{itemId:'t1',type:'TOP',fit:[]}], items), ['t1'], {measurements: INVENTED_FIGURE, items:[{id:'t1', size:{chest:1000}}]})` gives text «по меркам замечаний нет», ok true; the same layer without a size still gives «размер не указан», ok false; an undrawn sized layer gives «по меркам замечаний нет; на кукле не нарисовано»; no row text contains «(размер не указан)» when a size was sent; the new test fails before the change; existing tests unchanged and green
+- source: docs/backlog/proposals/2026-12-16-user.md#1
+- added: 2026-12-16
+
+Why: `client/src/avatar/outfit.ts` `fitRows` words every layer without notes as «замечаний нет (размер не указан)», and `sizedFitRows` (`tryOn.ts`) only replaces rows of *unsized* items. So a shirt sent with a size that fits reads on the screen «Белая рубашка: замечаний нет (размер не указан).» — I gave the size, and the doll tells me I did not. The unsized case is already worded by `sizedFitRows`, so the parenthesis in `fitRows` is never right
+
+Decision (without Aika): «по меркам замечаний нет» for a layer with no fit notes; not taken: «сидит» (the server
+checks only the parts it has measurements for, so it claims too much), keeping the text; undo: restore the old string
+in `fitRows`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `fitRows` change only the `ok` text: `'замечаний нет (размер не указан)'` → `'по меркам замечаний нет'`. Leave
+`sizedFitRows`, `noteText` and the undrawn suffix as they are (`; на кукле не нарисовано` is appended as today).
+Check first that no existing test pins the old string: `grep -rn "замечаний нет" client/test client/src` (on
+16 December only `outfit.ts` had it; `try-on.test.mjs` compares `sizedFitRows` output with `fitRows` output, which
+still holds). If `client/src/screens/Sheet.tsx` shows the old string as an example, leave it — it is not in `paths`.
+New test file only.
+
+### AUTO-20261216-10 — A dress is not «в бёдрах свободно»: its hips are checked for too tight only
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Fit.java`, `domain/src/test/java/wardrobe/domain/avatar/FitDressHipsTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*'`
+- expect: green; the new test: with `M = TestFigures.MEDIUM` (as `FitTest` uses), `Fit.check(M, DRESS, empty().withHips(M.hips() + Fit.MAX_EASE + 300))` is empty; `withHips(M.hips() + Fit.MIN_EASE_HIPS - 1)` on a DRESS is `[TOO_TIGHT HIPS]`; BOTTOM with hips `M.hips() + Fit.MAX_EASE + 1` is still `[TOO_LOOSE HIPS]`; OUTERWEAR with hips past `MAX_EASE + OUTERWEAR_LAYER_EASE` is still `[TOO_LOOSE HIPS]`; a DRESS chest past `MAX_EASE` is still `[TOO_LOOSE CHEST]`; the new test fails before the change; every existing test in `domain/src/test/java/wardrobe/domain/avatar/` unchanged and green
+- source: docs/backlog/proposals/2026-12-16-user.md#2
+- added: 2026-12-16
+
+Why: `Fit.check` (`domain/.../avatar/Fit.java`, the `HIPS` girth call) passes `canBeLoose = true` for every type. My flared midi dress, measured flat at the hip line, is 1200 mm on my 960 mm hips: 240 mm over, past `MAX_EASE` 200, so the doll says «в бёдрах свободно» (`outfit.ts` `noteText`). A skirt part of a dress flares by its cut; that is not a dress that is too big. The same reasoning already keeps the waist of a top, a dress and outerwear from «too loose» (AUTO-20261202-9, `noUpperGarmentIsTooLooseAtTheWaist`)
+
+Decision (without Aika): on a DRESS the hips are checked for TOO_TIGHT only; trousers and skirts (BOTTOM) and
+outerwear keep both checks (outerwear's loose hips are pinned by `FitLayerTest`). Not taken: keeping the loose check
+for dresses (flags every A-line dress); a cut for dresses (a contract change, ADR-0005 covers tops only). Undo: let
+the hips' `canBeLoose` be true for DRESS again. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+In `Fit.check`, compute a second flag beside `waistCanBeLoose`, e.g. `boolean hipsCanBeLoose = type != ItemType.DRESS;`,
+and pass it to the `HIPS` `girth` call. Update the class Javadoc sentence about the waist to say the dress's hips too.
+Keep the constants and their values (`startingValuesAsWrittenInDecisions` pins them). New test file only.
+
+### AUTO-20261216-11 — A temperature chip keeps the «снег» toggle the person set, while it is at or below zero
+- status: todo
+- size: S
+- paths: `client/src/weather.ts`, `client/src/screens/Home.tsx`, `client/src/screens/Builder.tsx`, `client/test/weather-preset.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/weather-preset.test.mjs test/dates.test.mjs test/home.test.mjs test/builder.test.mjs && npx tsc --noEmit`
+- expect: green; the new test: `withPreset({celsius: 8, rain: false, snow: true}, холодно)` is `{celsius: 0, rain: false, snow: true}`; `withPreset({celsius: 0, rain: true, snow: false}, мороз)` is `{celsius: -10, rain: true, snow: true}`; `withPreset({celsius: -10, rain: false, snow: true}, жарко)` is `{celsius: 28, rain: false, snow: false}`; `withPreset({celsius: 0, rain: false, snow: true}, прохладно)` has snow false; rain is always kept; `grep -n "snow: p.snow" src/screens` finds nothing; the new test fails before the change (no `withPreset`); existing tests unchanged and green
+- source: docs/backlog/proposals/2026-12-16-user.md#3
+- added: 2026-12-16
+
+Why: on the home screen I tap the weather, turn on «снег», then tap «холодно» (0 °C): the snow chip switches itself off and the outfit is asked for dry weather. `client/src/screens/Home.tsx:110` sets `snow: p.snow` on every preset tap, and `client/src/screens/Builder.tsx:134` repeats the same line — a choice I made is silently thrown away, and the rule lives in two screens
+
+Decision (without Aika): a preset sets the temperature, keeps rain, and keeps the person's snow while the preset is at
+or below 0 °C; «мороз» (its `snow: true`) turns snow on; above 0 °C snow goes off. Not taken: always taking the
+preset's snow (today's behaviour, loses the toggle); always keeping it (snow at +28 °C after «мороз»). Undo: make
+`withPreset` return the preset's `snow`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Add to `client/src/weather.ts`, beside `presetWeather` (keep that function and its tests as they are):
+`export function withPreset(w: Weather, p: WeatherPreset): Weather` returning
+`{ celsius: p.celsius, rain: w.rain, snow: p.snow || (w.snow && p.celsius <= 0) }`, with a one-line comment that this
+is a display choice of the chips, not a wardrobe rule (what weather asks of clothes is the server's, WR-041). In
+`Home.tsx` and `Builder.tsx` replace the inline object of the preset chip's `onPress` with `withPreset(...)`; touch
+nothing else in the screens. Look is unchanged (same chips, same order), so no screenshot is needed. New test file
+only.
+
+### AUTO-20261216-12 — The item details say «не указаны» for an item with no seasons, not an empty value
+- status: todo
+- size: S
+- paths: `client/src/details.ts`, `client/test/details-no-seasons.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/details.test.mjs test/details-no-seasons.test.mjs && npx tsc --noEmit`
+- expect: green; the new test: `describeItem` of an item with `seasons: []` has the row `{ label: 'Сезоны', value: 'не указаны' }`; `['SUMMER']` still gives «лето»; `['WINTER', 'MONSOON']` still gives «зима, MONSOON»; the new test fails before the change; `details.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-16-user.md#4
+- added: 2026-12-16
+
+Why: `client/src/details.ts` `seasonsValue` joins an empty list into `''`, so the details screen shows «Сезоны» with nothing after it — I could not tell whether the item has no season, the screen failed, or something is still loading. Every other unknown value has words: «цвет не указан», «узор не указан», «ткань не указана» (`labels.ts`), and the reasons say «сезон не известен» (`why.ts`)
+
+Decision (without Aika): «не указаны» (plural, after the label «Сезоны»); not taken: hiding the row (every other row
+is always shown), «сезон не известен» (repeats the label). Undo: return `''` for an empty list in `seasonsValue`. Add
+this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+In `seasonsValue` return `'не указаны'` when the joined list is empty (no known and no unknown values). Do not change
+the item card's chips (`itemCard.ts` leaves the season chip out when there is none; that is pinned and fine). New test
+file only.

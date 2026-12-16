@@ -53,6 +53,18 @@ public final class CardParser {
     private static final java.util.regex.Pattern EMPHASIS_AROUND =
             java.util.regex.Pattern.compile("^([*_]+)([^*_](?:.*[^*_])?)\\1$");
 
+    /**
+     * Words that make a several-word {@code type} value hedged: a model that hesitates names two kinds ("top or
+     * dress", «не платье», "maybe a dress"), and reading the last word would silently pick one for it (intent 01,
+     * invariant 5). A hedged value is not read by its last word; the type stays unknown with a doubt.
+     */
+    private static final Set<String> HEDGE_WORDS = Set.of(
+            "or", "and", "not", "no", "maybe", "perhaps", "possibly", "probably", "unsure", "either", "with",
+            "или", "либо", "и", "не", "нет", "может", "возможно", "наверное", "похоже", "с");
+
+    /** Characters that make a several-word {@code type} value hedged, for the same reason as {@link #HEDGE_WORDS}. */
+    private static final String HEDGE_CHARACTERS = ",/;?(|&+";
+
     private CardParser() {
     }
 
@@ -194,7 +206,8 @@ public final class CardParser {
     /**
      * The item type named by the whole value (an enum word, a Russian word or a garment word of {@code docs/cards.md});
      * if no table has the whole value and it has several words, by its last word alone ("ankle boots" → boots →
-     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown.
+     * {@code SHOES}). The earlier words are never looked up; an ambiguous or unknown last word leaves the type unknown,
+     * and so does a hedged value ({@link #HEDGE_WORDS}, {@link #HEDGE_CHARACTERS}) — it is not read by its last word.
      */
     private static Optional<ItemType> type(String value) {
         Optional<ItemType> whole = word(ItemType.class, value);
@@ -202,7 +215,26 @@ public final class CardParser {
             return whole;
         }
         String[] words = value.strip().split("\\s+");
-        return words.length > 1 ? word(ItemType.class, words[words.length - 1]) : Optional.empty();
+        if (words.length < 2 || hedged(value)) {
+            return Optional.empty();
+        }
+        return word(ItemType.class, words[words.length - 1]);
+    }
+
+    /** Whether the value holds a hedge character or a hedge word, after lower-casing and «ё» → «е». */
+    private static boolean hedged(String value) {
+        String lower = value.toLowerCase(Locale.ROOT).replace('ё', 'е');
+        for (char c : HEDGE_CHARACTERS.toCharArray()) {
+            if (lower.indexOf(c) >= 0) {
+                return true;
+            }
+        }
+        for (String w : lower.strip().split("\\s+")) {
+            if (HEDGE_WORDS.contains(w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. */

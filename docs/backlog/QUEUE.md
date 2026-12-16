@@ -7221,3 +7221,18 @@ In the value, drop a run of `*`/`_` at the start only together with the same run
 value). The `**Type:** bottom` form leaves `** bottom` as the value: handle it by recognising the bold key as a whole
 (`**key:**` or `**key**:` at the start of the line) before splitting, not by stripping one-sided runs in the value.
 Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.
+
+### AUTO-20261216-1 — Read a key or value wrapped in mirrored mixed emphasis (`**_x_**`, `_**x**_`)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserMixedEmphasisTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `**_Type_**: bottom` and `_**Type**_: bottom` read type BOTTOM, `name: **_Navy_**` gives `Navy`; `**_Navy** jeans_`, `**Navy jeans*`, `**Navy** jeans` still stay as written; CardParserEmphasisPairTest and CardParserMarkdownTest unchanged and green; the new test failed before the fix
+- source: issue#356#1
+- added: 2026-12-16
+
+Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` (`EMPHASISED_KEY`, `EMPHASIS_AROUND`, from AUTO-20261215-13) need the *same* run of `*`/`_` at both ends, so bold-italic written with mixed markers is no longer unwrapped: `**_Type_**: bottom` was BOTTOM before AUTO-20261215-13 and is now a skipped line (type MISSING), and `name: **_Navy_**` is shown as the known name `**_Navy_**`. Nothing is guessed (the field is unknown or literal), but a valid Markdown card shape is lost; found by AUTO-20261215-13, reviewer (dim=deep), 2026-12-16
+
+Treat a closing run that is the mirror (reverse) of the opening run as wrapping too: `**_` … `_**` and `_**` … `**_`,
+in both the emphasised key and the value. Keep the rule that the run must wrap the whole value and must not occur
+inside it. Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.

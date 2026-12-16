@@ -7221,3 +7221,52 @@ In the value, drop a run of `*`/`_` at the start only together with the same run
 value). The `**Type:** bottom` form leaves `** bottom` as the value: handle it by recognising the bold key as a whole
 (`**key:**` or `**key**:` at the start of the line) before splitting, not by stripping one-sided runs in the value.
 Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.
+
+### AUTO-20261216-1 — Read a key or value wrapped in mirrored mixed emphasis (`**_x_**`, `_**x**_`)
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserMixedEmphasisTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `**_Type_**: bottom` and `_**Type**_: bottom` read type BOTTOM, `name: **_Navy_**` gives `Navy`; `**_Navy** jeans_`, `**Navy jeans*`, `**Navy** jeans` still stay as written; CardParserEmphasisPairTest and CardParserMarkdownTest unchanged and green; the new test failed before the fix
+- source: issue#356#1
+- added: 2026-12-16
+
+Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` (`EMPHASISED_KEY`, `EMPHASIS_AROUND`, from AUTO-20261215-13) need the *same* run of `*`/`_` at both ends, so bold-italic written with mixed markers is no longer unwrapped: `**_Type_**: bottom` was BOTTOM before AUTO-20261215-13 and is now a skipped line (type MISSING), and `name: **_Navy_**` is shown as the known name `**_Navy_**`. Nothing is guessed (the field is unknown or literal), but a valid Markdown card shape is lost; found by AUTO-20261215-13, reviewer (dim=deep), 2026-12-16
+
+Treat a closing run that is the mirror (reverse) of the opening run as wrapping too: `**_` … `_**` and `_**` … `**_`,
+in both the emphasised key and the value. Keep the rule that the run must wrap the whole value and must not occur
+inside it. Add a DECISIONS.md bullet under `## Backlog run (December 2026)`.
+
+### AUTO-20261216-2 — Leave seasons unknown with a doubt when the seasons value has no season word
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSeasonsEmptyPartTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `seasons: ,` → seasons empty with `Doubt[key=seasons, raw=",", why=UNREADABLE]`; `seasons: winter,,summer` and `seasons: winter,` → UNREADABLE (an empty part is not a season); `seasons: winter, summer` unchanged; the new test failed before the fix
+- source: issue#357#1
+- added: 2026-12-16
+- priority: bug
+
+Why: `domain/src/main/java/wardrobe/domain/card/CardParser.java` `seasons()` — `value.split(",")` drops trailing empty parts, so `seasons: ,` reads as a *known* empty set with no doubt at all (the card says nothing is uncertain), and `seasons: fall,` silently drops the empty part. Intent 01 invariant 5: a garbled field stays unknown with its doubt. Found by AUTO-20261203-3, reviewer, 2026-12-16 (pre-existing on main).
+
+In `seasons()`, split with `split(",", -1)` so empty parts are kept; an empty part makes `word(Season.class, "")` empty, so the whole seasons value is unknown with an UNREADABLE doubt, as for any other unread word. Add one new test file with the cases above; do not change existing tests.
+
+### AUTO-20261216-3 — Add committed tests for refusing a padded enum name in a request body
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StrictEnumNameWhitespaceApiTest' --tests 'wardrobe.app.StatusApiTest'`
+- expect: green, 10 tests; with `StrictJson.ExactEnumName` removed from `StrictJson.strictRequestBodies`, 8 of the 10 fail (all padded cases; the 2 exact-name controls pass)
+- source: docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md#1
+- added: 2026-12-16
+
+Why: `app/src/main/java/wardrobe/app/web/StrictJson.java` — AUTO-20261214-7 refuses `"IN_WASH "`, `" IN_WASH"` and other padded enum names, but its tests could not be committed: main's `StrictEnumBodyApiTest.java` is protected and a new file was outside the task's paths (decision on PR #329, as AUTO-20261201-8). Found by AUTO-20261214-7, executor, 2026-12-16
+
+Create `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java` from
+`app/src/test/java/wardrobe/app/StrictEnumBodyApiTest.java` at commit `5492cce` (branch `claude/auto-20261214-7`),
+renaming the class to `StrictEnumNameWhitespaceApiTest`. It covers: `PUT /items/white-shirt/status` with
+`"IN_WASH "`, `" IN_WASH"`, `"\tIN_WASH"`, `"IN_WASH\n"`, `" "` → 400 `BAD_REQUEST` and a following
+`GET /items/white-shirt` still `"status":"CLEAN"`; `POST /buy/check` with `"colour":"WHITE "` and with a padded
+season in `seasons` → 400; exact `IN_WASH` → 200 and exact candidate → 200. This exact content was run on
+2026-12-16 against the change: 10/10 green, and 8/10 failed with main's `StrictJson` before it. Do not change
+main's `StrictEnumBodyApiTest.java`.

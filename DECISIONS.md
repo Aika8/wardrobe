@@ -1313,3 +1313,33 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `["weather"]` (the object holding the key), instead of the odd path `weather.`. Not taken: leaving `fields` out for
   the weather case too (less precise for the client); a new error code (the contract would change). Undo:
   `FitController.UnknownKey.of`.
+- AUTO-20261203-3: `color: gray`, `formality: smart casual` and `seasons: autumn, winter, fall` lost the field (MISSING
+  or UNREADABLE) over a spelling. Choice: in `CardParser`, a key alias `color` → `colour` (the lines are collected
+  under `colour`, so `colour: grey` + `color: gray` is CONFLICTING, as `blue`/`синий` are, WR-014; doubts keep the
+  key `colour`), word aliases `gray` → GREY and `fall` → AUTUMN, and in a formality a space or hyphen reads as `_`.
+  Not taken: closest match (`greyish`), `/` or `and` as season separators (ambiguous; left unknown). Undo: remove
+  `KEY_ALIASES`, `WORD_ALIASES` and `WORD_GAP`.
+- AUTO-20261215-13 — Markdown emphasis in a card value is dropped only when one run of `*`/`_` wraps the whole value
+  (`name: **Navy jeans**` → `Navy jeans`), the same run at both ends and not inside; otherwise the value stays as
+  written (`**Navy** jeans`, `Top *new*`, `snake_`, `**a** and **b**`), so a name is never shown half-stripped. A key
+  in emphasis is recognised as a whole at the start of the line (`**key:**`, `**key**:`, `__key__:`), the same run
+  on both sides; a key with emphasis on one side only is no longer a key and the line is skipped. Not taken:
+  stripping each end independently (garbled names). Undo: restore `EMPHASIS_AT_ENDS` in `CardParser`.
+  An intraword `_` (a letter or digit on both sides, never emphasis in CommonMark) does not count as the run
+  inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).
+  A value made only of `*`/`_` (`name: **`) is empty, so the field stays unknown with a MISSING doubt as before, and
+  spaces may sit between an emphasised key and its colon (`**Type** : bottom`) (review round 3).
+- AUTO-20261214-7: an enum name in a request body is read only when exact. Jackson 3.1 trims a name it cannot find
+  and looks it up again (`EnumDeserializer._fromString`), with no feature or coercion to turn that off, so
+  `StrictJson` wraps every enum reader (`ExactEnumName`, via `modifyEnumDeserializer`) and refuses a string whose
+  `trim()` differs from it — `"IN_WASH "`, `" IN_WASH"`, a tab or newline, and a blank `" "` — as an unreadable body
+  (400 `BAD_REQUEST`), before anything is applied. It sits next to `FAIL_ON_NUMBERS_FOR_ENUMS` and the Enum coercion
+  of AUTO-20261214-2. Not taken: `@JsonCreator` or per-record annotations (domain enums carry no Jackson; one rule in
+  one place); a custom deserializer per enum. Enum map keys and query parameters are not touched (query parameters
+  are already exact). Undo: remove the module from `StrictJson.strictRequestBodies`.
+- AUTO-20261214-7 (PR #329, decision of 2026-12-16): the padded-name tests are not committed in this task, because
+  main's `StrictEnumBodyApiTest.java` (AUTO-20261214-2) is protected and a new test file is outside the task's paths
+  (as AUTO-20261201-8). They were run locally against this change and are proposed as a new file
+  `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java` in
+  `docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md`. Not taken: a new test path in the task (`QUEUE.md` is
+  protected); an exception to the append-only gate (`scripts/backlog/` is Aika's). Undo: revert the task's PR.

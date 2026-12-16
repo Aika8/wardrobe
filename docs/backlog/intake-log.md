@@ -241,3 +241,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261215-11 ← docs/backlog/proposals/2026-12-15-user.md#3 «Logging the same outfit twice on one day keeps one event»
 - accepted: AUTO-20261215-12 ← docs/backlog/proposals/2026-12-15-user.md#4 «Read a singular `season:` key as `seasons`»
 - accepted: AUTO-20261215-13 ← issue#351#1 «Strip a value's Markdown emphasis only when it wraps the whole value»
+
+## 2026-12-16
+- accepted: AUTO-20261216-1 ← issue#356#1 «Read a key or value wrapped in mirrored mixed emphasis (`**_x_**`, `_**x**_`)»
+- accepted: AUTO-20261216-2 ← issue#357#1 «Leave seasons unknown with a doubt when the seasons value has no season word»
+- accepted: AUTO-20261216-3 ← docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md#1 «Add committed tests for refusing a padded enum name in a request body»

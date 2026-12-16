@@ -1343,6 +1343,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `app/src/test/java/wardrobe/app/StrictEnumNameWhitespaceApiTest.java` in
   `docs/backlog/tech-debt/2026-12-16-AUTO-20261214-7-1.md`. Not taken: a new test path in the task (`QUEUE.md` is
   protected); an exception to the append-only gate (`scripts/backlog/` is Aika's). Undo: revert the task's PR.
+- AUTO-20261203-4: every `WeatherCheck` reason that lists items names each as `<name> (<id>)` ("White sneakers
+  (white-sneakers) is not winter shoes, …"), like `OccasionCheck`; the verdict's `items` stay ids. Also applied to
+  OUTERWEAR_NOT_WANTED, which lists items too. Not taken: name only, ids only. Undo: `names` back to ids.
 - AUTO-20261202-11: superseded, no code changed (decision on issue #343, option 3). The client's "was the fit
   checked" rule already lives in one place, `sizedFitRows` (`client/src/avatar/tryOn.ts`, WR-156), which keeps
   «размер не указан» for an unsized row; the wording of a sized row with no notes («по указанным меркам замечаний

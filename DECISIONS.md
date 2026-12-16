@@ -1306,3 +1306,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `_` at both ends, then trims. Nothing inside a value is stripped; the key must still be exactly one of `KEYS`.
   A marker glued to the key (`-type:`) is not taken as a list marker, as in Markdown. Not taken: leaving it (empty
   cards for a common answer shape). Undo: remove the `LIST_MARKER`/`unemphasised` helper.
+- AUTO-20261215-13 — Markdown emphasis in a card value is dropped only when one run of `*`/`_` wraps the whole value
+  (`name: **Navy jeans**` → `Navy jeans`), the same run at both ends and not inside; otherwise the value stays as
+  written (`**Navy** jeans`, `Top *new*`, `snake_`, `**a** and **b**`), so a name is never shown half-stripped. A key
+  in emphasis is recognised as a whole at the start of the line (`**key:**`, `**key**:`, `__key__:`), the same run
+  on both sides; a key with emphasis on one side only is no longer a key and the line is skipped. Not taken:
+  stripping each end independently (garbled names). Undo: restore `EMPHASIS_AT_ENDS` in `CardParser`.
+  An intraword `_` (a letter or digit on both sides, never emphasis in CommonMark) does not count as the run
+  inside, so `formality: _smart_casual_` still reads SMART_CASUAL (review round 2).
+  A value made only of `*`/`_` (`name: **`) is empty, so the field stays unknown with a MISSING doubt as before, and
+  spaces may sit between an emphasised key and its colon (`**Type** : bottom`) (review round 3).

@@ -1306,6 +1306,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `_` at both ends, then trims. Nothing inside a value is stripped; the key must still be exactly one of `KEYS`.
   A marker glued to the key (`-type:`) is not taken as a list marker, as in Markdown. Not taken: leaving it (empty
   cards for a common answer shape). Undo: remove the `LIST_MARKER`/`unemphasised` helper.
+- AUTO-20261213-12: an empty key name in a `POST /outfits/fit` body is refused like any unknown key (400
+  `BAD_REQUEST`), but worded to keep to the contract (`Error.fields` items have `minLength: 1`): at the top level the
+  message is `an empty key is not a field of this request; the fields are items, occasion, weather` and `fields` is
+  left out; inside `weather` the message starts `weather: an empty key is not a field of weather; …` and `fields` is
+  `["weather"]` (the object holding the key), instead of the odd path `weather.`. Not taken: leaving `fields` out for
+  the weather case too (less precise for the client); a new error code (the contract would change). Undo:
+  `FitController.UnknownKey.of`.
 - AUTO-20261203-3: `color: gray`, `formality: smart casual` and `seasons: autumn, winter, fall` lost the field (MISSING
   or UNREADABLE) over a spelling. Choice: in `CardParser`, a key alias `color` → `colour` (the lines are collected
   under `colour`, so `colour: grey` + `color: gray` is CONFLICTING, as `blue`/`синий` are, WR-014; doubts keep the

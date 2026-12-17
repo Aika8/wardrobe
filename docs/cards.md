@@ -20,6 +20,8 @@ One `key: value` per line, these seven keys, in this order:
 
 Values are the English enum words; keys and values are case-insensitive and whitespace around them is trimmed.
 The name is free text and is kept as written (trimmed), in any language.
+The fibres `polyester`, `acrylic`, `nylon` (`полиэстер`, `акрил`, `нейлон`) read as fabric `synthetic`; viscose and
+blends (`cotton, polyester`, `polyester blend`) stay unknown (AUTO-20261206-11).
 
 ## What real answers look like around it
 

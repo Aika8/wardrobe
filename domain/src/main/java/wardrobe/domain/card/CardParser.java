@@ -43,10 +43,14 @@ public final class CardParser {
     /**
      * English spellings that name the same key or word as the card format (AUTO-20261203-3, DECISIONS.md): American
      * {@code color} is the key {@code colour}, {@code gray} is {@code GREY}, {@code fall} is {@code AUTUMN}. Not a
-     * closest match: only these exact words. The only Russian table stays {@link RussianWords}.
+     * closest match: only these exact words. The only Russian table stays {@link RussianWords}. The fibres
+     * {@code polyester}, {@code acrylic} and {@code nylon} are synthetic by definition, so they are {@code SYNTHETIC}
+     * (AUTO-20261206-11); viscose and blends are not taken.
      */
     private static final Map<String, String> KEY_ALIASES = Map.of("color", COLOUR);
-    private static final Map<String, Enum<?>> WORD_ALIASES = Map.of("GRAY", Colour.GREY, "FALL", Season.AUTUMN);
+    private static final Map<String, Enum<?>> WORD_ALIASES = Map.of(
+            "GRAY", Colour.GREY, "FALL", Season.AUTUMN,
+            "POLYESTER", Fabric.SYNTHETIC, "ACRYLIC", Fabric.SYNTHETIC, "NYLON", Fabric.SYNTHETIC);
     /** Spaces and hyphens between the words of a formality ({@code smart casual}, {@code Smart-casual}). */
     private static final java.util.regex.Pattern WORD_GAP = java.util.regex.Pattern.compile("[\\s-]+");
     /**

@@ -1284,6 +1284,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- **AUTO-20261204-5, a coat sleeve may be a little longer** (`wardrobe.domain.avatar.Fit`). A 600 mm coat sleeve
+  on a 560 mm arm was «рукав длиннее», though a coat sleeve covering the shirt cuff by 2–3 cm is normal. Choice:
+  `Fit.OUTERWEAR_SLEEVE_ALLOWANCE = 30` mm added to the long side of the sleeve only, for OUTERWEAR only (a starting
+  value for Aika to tune, beside the WR-018 eases). Not taken: leaving it (normal coats get a false note); a wider
+  sleeve tolerance for all types (shirt sleeves that really are too long would pass). Undo: set the constant to 0.
 - AUTO-20261215-9: a hedged several-word card type (a comma, slash, semicolon, question mark, bracket, `|`, `&`, `+`,
   or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
   by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier
@@ -1374,9 +1379,19 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `Explain` (the why lines of `POST /outfits/check`) stays bound to `Combination.standard()`, and a test pins the
   `CombinationRule` bean to the same rule classes in the same order. Not taken: passing the bean into `Explain`
   (needs a `WhyLine.Rule` for a rule it does not know — a contract change). Undo: delete the test and this bullet.
+- AUTO-20261204-2: the avatar link (`#/me/<ids>`) names ids the wardrobe lacks — what does the screen say? A pure
+  `missingIds(items, param)` in `client/src/avatar/outfit.ts` (ids of the link not among the items, in order, each
+  once, empty parts skipped) and one line «Нет в гардеробе: <ids>» in the fit card above the rows (existing
+  `styles.note`; draft — вид проверяет Aika). The request to the server is unchanged. Not taken: refusing the whole
+  link (one typo would hide the items that exist). Undo: remove the function and the line.
 - AUTO-20261204-1: `dress` (`client/src/avatar/api.ts`) calls `request(baseUrl, 'POST', '/avatar/dress', request,
   fetchFn)` of `client/src/api/http.ts` and passes the result to `parseDressed`, so a refusal is the client's one
   `ApiError` with the server's `code`. Not taken: a Russian table inside the avatar. Undo: restore the inline `fetch`.
+- AUTO-20261204-3: the card word table (`RussianWords`) also reads the client's own words: «торжественный,
+  торжественная, торжественное, торжественные» → `FORMAL` and «джинса» → `DENIM`, so a word copied from the card is
+  understood; listed in `docs/cards.md` (it had no Russian table for formality and fabric, so a small one was added
+  there). Not taken: changing the client's words (chosen in WR-024); «в цветочек» (AUTO-20261203-1 keeps it unknown).
+  Undo: remove the entries, the table rows and this bullet.
 - AUTO-20261204-4: a why line `UNKNOWN_COLOUR` (`client/src/why.ts`) names the item(s) whose colour the client holds
   as `UNKNOWN` («у вещи «Рубашка»», both → «у обеих вещей»); when it knows none, the text stays «у одной из вещей».
   The mark stays the server's `goes`. Not taken: today's text (the person had to open both cards). Undo: the old

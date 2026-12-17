@@ -260,3 +260,5 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 
 ## 2026-12-17
 - accepted: AUTO-20261217-1 ← docs/backlog/proposals/2026-12-16-summary.md#1 «Record that app:test does not track the client fixture file and how to re-run it»
+- accepted: AUTO-20261217-2 ← docs/backlog/proposals/2026-12-17-analyst.md#1 «Blue denim is not an accent colour, as it is neutral for the pair rule»
+- accepted: AUTO-20261217-3 ← docs/backlog/proposals/2026-12-17-analyst.md#2 «The why line does not call blue jeans «нейтральный цвет»»

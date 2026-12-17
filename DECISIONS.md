@@ -1419,3 +1419,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `UNKNOWN` and «в цветочек», AUTO-20261203-1) must read back on a card as its constant with no doubt, so the two
   vocabularies cannot drift apart again. Not taken: a second copy of the entries; changing the client's labels.
   Undo: delete the test and this bullet.
+- AUTO-20261205-6: a request the container refuses before Spring sees it (`/items/%2F`, `%5C`, `%00`, `%FF`) now
+  answers 400 `Error {BAD_REQUEST}` as JSON, written by a host error-report valve that replaces Tomcat's
+  (`ApiErrors.ContainerErrorValve`, installed by `ApiErrors.ContainerErrors`). Only a bodiless 400 is rewritten;
+  any other container status keeps Tomcat's own (body-less HTML) report, since the task named 400 only and a 500
+  is not a `BAD_REQUEST`. The message is fixed text and does not echo the raw path (no escaping to get wrong).
+  Encoded slashes stay refused (ids have no `/`). Not taken: a `/error` page routed to a controller (the refused
+  request never reaches the context, so it would not run); allowing encoded slashes and validating ids in Spring.
+  Undo: delete the two nested classes and this bullet.

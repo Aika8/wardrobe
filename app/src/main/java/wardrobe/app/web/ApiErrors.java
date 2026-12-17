@@ -2,8 +2,21 @@ package wardrobe.app.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.apache.catalina.Host;
+import org.apache.catalina.Valve;
+import org.apache.catalina.connector.Request;
+import org.apache.catalina.connector.Response;
+import org.apache.catalina.core.StandardHost;
+import org.apache.catalina.valves.ErrorReportValve;
+import org.apache.coyote.ActionCode;
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -47,6 +60,10 @@ import wardrobe.domain.UnknownItem;
  * <p>Every error body — this advice's and the other {@code *Errors} advices' — is written as
  * {@code application/json} whatever the request's {@code Accept} says ({@link JsonErrors}), so an error keeps its
  * status instead of turning into a 500 when the client does not accept JSON.
+ *
+ * <p>A path the container itself refuses before Spring sees the request (an id with an encoded {@code /},
+ * {@code \}, NUL or bytes that are not UTF-8) → 400 {@code BAD_REQUEST} as JSON too ({@link ContainerErrors}),
+ * instead of the container's HTML page.
  */
 @RestControllerAdvice
 public class ApiErrors {
@@ -196,6 +213,76 @@ public class ApiErrors {
                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             }
             return null;
+        }
+    }
+
+    /**
+     * Puts {@link ContainerErrorValve} in place of the container's own error report on the host, after Spring
+     * Boot's customizer has added its {@link ErrorReportValve} (this one runs last).
+     */
+    @Component
+    @Order(Ordered.LOWEST_PRECEDENCE)
+    static class ContainerErrors implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
+
+        @Override
+        public void customize(TomcatServletWebServerFactory factory) {
+            factory.addContextCustomizers(context -> {
+                Host host = (Host) context.getParent();
+                for (Valve valve : host.getPipeline().getValves()) {
+                    if (valve instanceof ErrorReportValve && !(valve instanceof ContainerErrorValve)) {
+                        host.getPipeline().removeValve(valve);
+                    }
+                }
+                host.getPipeline().addValve(new ContainerErrorValve());
+                if (host instanceof StandardHost standard) {
+                    // the host adds a valve of this class on start only when its pipeline has none
+                    standard.setErrorReportValveClass(ContainerErrorValve.class.getName());
+                }
+            });
+        }
+    }
+
+    /**
+     * The container's error report: a bodiless 400 (a request refused before Spring sees it, such as
+     * {@code /items/%2F}) is written as the contract's {@code Error} with code {@code BAD_REQUEST}; any other
+     * status is left to the container's own report.
+     */
+    public static class ContainerErrorValve extends ErrorReportValve {
+
+        static final String BODY = "{\"code\":\"" + ErrorView.BAD_REQUEST + "\",\"message\":"
+                + "\"the server could not read the request path (an encoded slash, backslash or NUL,"
+                + " or bytes that are not UTF-8, cannot be part of an id)\"}";
+
+        public ContainerErrorValve() {
+            setShowReport(false);
+            setShowServerInfo(false);
+        }
+
+        @Override
+        protected void report(Request request, Response response, Throwable throwable) {
+            if (response.getStatus() != HttpStatus.BAD_REQUEST.value() || response.getContentWritten() > 0) {
+                super.report(request, response, throwable);
+                return;
+            }
+            if (!response.setErrorReported()) {
+                return;
+            }
+            AtomicBoolean ioAllowed = new AtomicBoolean(true);
+            response.getCoyoteResponse().action(ActionCode.IS_IO_ALLOWED, ioAllowed);
+            if (!ioAllowed.get()) {
+                return;
+            }
+            try {
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                PrintWriter writer = response.getReporter();
+                if (writer != null) {
+                    writer.write(BODY);
+                    response.finishResponse();
+                }
+            } catch (IOException | IllegalStateException e) {
+                // the connection is gone or the response cannot take a body; nothing more to say
+            }
         }
     }
 }

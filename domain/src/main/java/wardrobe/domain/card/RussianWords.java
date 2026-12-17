@@ -155,12 +155,34 @@ final class RussianWords {
     static final Set<String> AMBIGUOUS = Set.of(
             "jumpsuit", "jumpsuits", "overalls", "set", "sets", "комбинезон", "комбинезоны", "костюм", "костюмы");
 
+    /**
+     * Russian keys of the card format (AUTO-20261206-10, DECISIONS.md): each to the English key it is collected under,
+     * so {@code цвет: белый} and {@code colour: black} conflict. Not taken: «стиль» (style or formality?), «имя».
+     */
+    private static final Map<String, String> KEYS = Map.ofEntries(
+            Map.entry("тип", "type"),
+            Map.entry("цвет", "colour"),
+            Map.entry("узор", "pattern"), Map.entry("рисунок", "pattern"),
+            Map.entry("ткань", "fabric"), Map.entry("материал", "fabric"),
+            Map.entry("сезон", "seasons"), Map.entry("сезоны", "seasons"),
+            Map.entry("формальность", "formality"),
+            Map.entry("название", "name"));
+
     private RussianWords() {
+    }
+
+    /** The English card key the Russian key names, if the table has exactly this word (normalised like a value). */
+    static Optional<String> key(String word) {
+        return Optional.ofNullable(KEYS.get(normalised(word)));
+    }
+
+    private static String normalised(String word) {
+        return word.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
     }
 
     /** The constant of {@code type} the word names, if the table has exactly this word for that enum. */
     static <E extends Enum<E>> Optional<E> lookup(Class<E> type, String word) {
-        String key = word.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
+        String key = normalised(word);
         if (AMBIGUOUS.contains(key)) {
             return Optional.empty();
         }

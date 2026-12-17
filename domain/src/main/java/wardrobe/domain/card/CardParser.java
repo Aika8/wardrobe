@@ -107,7 +107,9 @@ public final class CardParser {
      * {@code **type**: bottom}, {@code __type__: bottom}); and emphasis wrapping the whole value is dropped
      * ({@code name: **Navy jeans**}). Emphasis on part of a value ({@code **Navy** jeans}, {@code Top *new*}) or a
      * lone {@code *}/{@code _} at one end ({@code snake_}) is kept as written (AUTO-20261215-13). The key must still
-     * be exactly one of {@link #KEYS} or of {@link #KEY_ALIASES}, so prose stays skipped;
+     * be exactly one of {@link #KEYS}, of {@link #KEY_ALIASES} or of the Russian keys of {@link RussianWords#key}
+     * (AUTO-20261206-10), so prose stays skipped; a Russian key is collected under its English key ({@code цвет:} under
+     * {@code colour}), and
      * a {@code color:} line is collected under {@code colour}, so {@code colour: grey} and {@code color: gray} conflict.
      */
     private static Map<String, List<String>> valuesByKey(String answer) {
@@ -130,6 +132,9 @@ public final class CardParser {
             }
             String written = key.strip().toLowerCase(Locale.ROOT);
             key = KEY_ALIASES.getOrDefault(written, written);
+            if (!KEYS.contains(key)) {
+                key = RussianWords.key(written).orElse(key);
+            }
             if (KEYS.contains(key)) {
                 values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(value));
             }

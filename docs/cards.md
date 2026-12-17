@@ -28,6 +28,7 @@ A model does not always answer in the format. The fixtures cover what we expect 
 - the clean format, with any letter case and extra spaces;
 - the card wrapped in a Markdown code fence, with a sentence before and after it;
 - values in Russian («синий», «хлопок», «зима, весна») instead of the English words;
+- keys in Russian (`тип`, `цвет`, `узор`/`рисунок`, `ткань`/`материал`, `сезон`/`сезоны`, `формальность`, `название`), read as the English key (`цвет` and `colour` in one answer conflict); `стиль` and `имя` are not keys (AUTO-20261206-10);
 - a key left out (no `fabric` line);
 - a garbled value (`colour: blueish ?`) — not a word of the list in either language;
 - one key given twice with different values;

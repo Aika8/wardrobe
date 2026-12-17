@@ -262,3 +262,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261217-1 ← docs/backlog/proposals/2026-12-16-summary.md#1 «Record that app:test does not track the client fixture file and how to re-run it»
 - accepted: AUTO-20261217-2 ← docs/backlog/proposals/2026-12-17-analyst.md#1 «Blue denim is not an accent colour, as it is neutral for the pair rule»
 - accepted: AUTO-20261217-3 ← docs/backlog/proposals/2026-12-17-analyst.md#2 «The why line does not call blue jeans «нейтральный цвет»»
+- accepted: AUTO-20261217-4 ← docs/backlog/proposals/2026-12-17-user.md#1 «Read `navy blue` as the colour NAVY»
+- accepted: AUTO-20261217-5 ← docs/backlog/proposals/2026-12-17-user.md#2 «Read a fabric value marked `100%` as that fabric»
+- accepted: AUTO-20261217-6 ← docs/backlog/proposals/2026-12-17-user.md#3 «Read the key `material` as `fabric`»

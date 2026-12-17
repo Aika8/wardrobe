@@ -7551,3 +7551,73 @@ words from the items the client holds in the same way) and `client/test/why-unkn
 `c.items[0]` or `c.items[1]` is `colour === 'BLUE' && fabric === 'DENIM'`, with a comment that only words are picked
 here and the verdict is the server's (`ColourRule`, DECISIONS.md AUTO-20261205-1). Use it in the `NEUTRAL` template;
 keep `pairSentence` around both sentences. No other template, no screen, no server change. New test file only.
+
+### AUTO-20261217-4 — Read `navy blue` as the colour NAVY
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserNavyBlueTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("colour: navy blue")`, `Navy Blue`, `navy-blue` and `color: navy blue` each give colour NAVY with no doubt for `colour`; `colour: dark blue`, `light navy`, `navy blue-ish`, `navy blue and white` stay UNKNOWN with one UNREADABLE doubt; `colour: navy` and `colour: navy blue` on two lines are CONFLICTING (`field` compares the values as written, as with `grey`/`gray`; pin it); every existing card test, including `CardParserLastWordScopeTest`, unchanged and green
+- source: docs/backlog/proposals/2026-12-17-user.md#1
+- added: 2026-12-17
+
+Why: `POST /cards/parse` with `type: top / colour: navy blue / pattern: plain / fabric: cotton / seasons: spring, summer / formality: casual / name: Navy tee` answered `"colour": "UNKNOWN"` and the doubt `{"key":"colour","raw":"navy blue","why":"UNREADABLE"}`, while `colour: тёмно-синий` (`RussianWords.java:93`) gives NAVY — and «тёмно-синий» is the app's own label for NAVY (DECISIONS.md, line 250). "Navy blue" is the full English name of the palette colour NAVY, not a shade of BLUE, so reading it is not a guess
+
+Decision (without Aika): `navy blue` (a space or a hyphen between the words, any case) is an English spelling of
+NAVY, like `gray` of GREY; not taken: a last-word or first-word rule for colours (AUTO-20261204-6 keeps «dark blue»
+unknown, and this does not touch it), leaving it unknown; undo: remove the alias entries. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `CardParser.java` first: `WORD_ALIASES` (around line 49) and `word(...)`. Add `"NAVY BLUE"` and `"NAVY-BLUE"` →
+`Colour.NAVY` to `WORD_ALIASES` (the value is stripped and upper-cased before the lookup, inner spaces kept as written,
+so `navy  blue` with two spaces stays unknown; pin that too). If the map grows past
+`Map.of`'s pairs, use `Map.ofEntries`. Update the Javadoc above `KEY_ALIASES` to name the new spelling. In
+`docs/cards.md`, in the paragraph on American spellings, add «`navy blue` is `NAVY`». New test file only; do not edit
+existing tests. Run `make test`.
+
+### AUTO-20261217-5 — Read a fabric value marked `100%` as that fabric
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserWholeFabricTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `fabric: 100% cotton`, `100 % cotton`, `cotton 100%`, `100% Wool`, «100% хлопок», «шерсть 100%», «100% шерсть» each give the fabric of the word (COTTON, WOOL) with no doubt for `fabric`; `fabric: 95% cotton, 5% elastane`, `50% wool`, `100% cotton blend`, `100%`, `100% unknown`, `100% stretch denim` stay UNKNOWN with one UNREADABLE doubt whose `raw` is the value as written; `fabric: cotton` and `fabric: 100% cotton` on two lines are CONFLICTING (the existing rule compares the values as written; pin it); every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-17-user.md#2
+- added: 2026-12-17
+
+Why: `POST /cards/parse` with `fabric: 100% cotton` answered `"fabric": "UNKNOWN"` and `{"key":"fabric","raw":"100% cotton","why":"UNREADABLE"}`; the same for `cotton 100%`, `100 % wool`, «100% хлопок», «шерсть 100%». A care label and a model write the fabric exactly this way; «100% cotton» names one fabric of the list and nothing else, so reading it is not a guess (intent 01, invariant 5), while any other percentage is a blend and stays unknown
+
+Decision (without Aika): a fabric value that is one fabric word with `100%` (or `100 %`) before or after it reads as
+that word; not taken: reading the biggest share of a blend (a guess), a general «strip numbers» rule, leaving it
+unknown; undo: remove the branch and its test. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `CardParser.java` first (`read`, `field`, `word`). Change only the fabric reader in `read`: instead of
+`word -> word(Fabric.class, word)`, a small private `fabric(String value)` that, when the stripped value matches
+`^100\s*%\s+(\S+)$` or `^(\S+)\s+100\s*%$`, reads group 1 with `word(Fabric.class, …)`; otherwise reads the whole
+value as today. The doubt's `raw` stays the value as written (`field` already does that). No other key changes. One
+sentence in `docs/cards.md` under «What real answers look like around it». New test file only; run `make test`.
+
+### AUTO-20261217-6 — Read the key `material` as `fabric`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserMaterialKeyTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `material: cotton`, `Material: Cotton`, `MATERIAL: wool` give fabric COTTON / WOOL with no `fabric` doubt; `fabric: cotton` with `material: cotton` gives COTTON; `fabric: cotton` with `material: polyester` gives fabric UNKNOWN with one CONFLICTING doubt whose `raw` holds both values; `material: blueish ?` gives UNKNOWN with an UNREADABLE doubt under the key `fabric`; an answer without either key still gives a MISSING doubt for `fabric`; every existing card test, including `CardParserTolerantTest` and the fixture tests, unchanged and green
+- source: docs/backlog/proposals/2026-12-17-user.md#3
+- added: 2026-12-17
+
+Why: `POST /cards/parse` with `type: top / color: navy / pattern: plain / material: cotton / seasons: spring, summer / formality: casual / name: Navy tee` answered `"fabric": "UNKNOWN"` and `{"key":"fabric","raw":"","why":"MISSING"}` — the fabric was right there, under «material», the word a model (and a care label) uses for it most. And when an answer has both `fabric: cotton` and `material: polyester`, today the second line is silently dropped as an unasked key, so a contradiction is hidden instead of becoming a doubt. AUTO-20261215-12 left `material` out only because nobody had met it yet
+
+Decision (without Aika): `material` is an alias of the key `fabric`, beside `color` → `colour`; not taken: `category`
+→ `type` and `style` → `formality` (each can mean something else in an answer: a shop category, a look), leaving the
+line unread; undo: remove the alias entry. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `CardParser.java` first: `KEY_ALIASES` (around line 48) and `valuesByKey`. Add `"material"` → `FABRIC` to
+`KEY_ALIASES` (if a queued task has already added `season` → `seasons` or Russian keys, add the entry to the same
+map). Values under the alias are collected under `fabric`, so the existing CONFLICTING rule applies. Check first that
+no existing fixture under `domain/src/test/resources/cards/` has a `material:` line beside a `fabric:` line that would
+now conflict (`grep -ril '^material' domain/src/test/resources/cards/` — empty on 17 December); if one does, do not
+make the change and say so in the PR. Update the Javadoc above `KEY_ALIASES` and `valuesByKey`; one bullet in
+`docs/cards.md` under «What real answers look like around it»: «the key `material` — read as `fabric`». New test file
+only; run `make test`.

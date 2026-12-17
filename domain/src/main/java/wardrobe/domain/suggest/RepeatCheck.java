@@ -27,12 +27,7 @@ public final class RepeatCheck {
     public static RepeatVerdict judge(Outfit candidate, RepeatContext ctx) {
         Objects.requireNonNull(candidate, "candidate");
         Objects.requireNonNull(ctx, "ctx");
-        Set<ItemId> wanted = new LinkedHashSet<>();
-        for (Item item : candidate.items()) {
-            if (item.type() != ItemType.ACCESSORY) {
-                wanted.add(item.id());
-            }
-        }
+        Set<ItemId> wanted = clothes(candidate.items());
         if (wanted.isEmpty()) {
             return fresh("only accessories, nothing to repeat");
         }
@@ -63,6 +58,20 @@ public final class RepeatCheck {
         long ago = newest.on().daysUntil(ctx.today());
         return new RepeatVerdict(false, Code.REPEATS_OUTFIT, List.copyOf(wanted),
                 "worn together on " + newest.on() + ", " + (ago == 0 ? "today" : days(ago) + " ago"));
+    }
+
+    /**
+     * The non-accessory item ids, in order: the one definition of «the same clothes» (repeats here, accessory-only
+     * twins in {@link Suggest}).
+     */
+    static Set<ItemId> clothes(List<Item> items) {
+        Set<ItemId> ids = new LinkedHashSet<>();
+        for (Item item : items) {
+            if (item.type() != ItemType.ACCESSORY) {
+                ids.add(item.id());
+            }
+        }
+        return ids;
     }
 
     /** The wear's non-accessory ids found in the catalogue; unknown ids are ignored. */

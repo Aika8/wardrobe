@@ -1407,3 +1407,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   "late autumn") stays unknown with one `UNREADABLE` doubt; pinned by `CardParserLastWordScopeTest`. Not taken: a
   last-word lookup for every key («темно синий» → BLUE would guess a colour, intent 01 invariant 5). Undo: delete
   the test and this bullet.
+- AUTO-20261205-2 — two suggestions with the same clothes that differ only in accessories (the same outfit, with a
+  belt) spent two of today's three slots. Choice: before `Diversify`, `Suggest.withoutAccessoryTwins` drops a ranked
+  candidate whose clothes (`RepeatCheck.clothes`, the one definition of «the same clothes») an earlier one already
+  has; the higher-ranked twin is kept, an accessory-only outfit is always kept, dropped twins are not a `Rejection`
+  and `candidatesTried` is unchanged. Not taken: folding outfits that differ only in shoes (they are different
+  outfits); doing it inside `Diversify` (that limits main pieces, a different rule). Undo: remove the filter call.

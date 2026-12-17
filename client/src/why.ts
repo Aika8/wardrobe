@@ -63,6 +63,19 @@ function pairSentence(c: Ctx, sentence: string): string {
   return c.line.goes && c.names.length > 2 ? `${sentence}. Остальные пары тоже подходят` : sentence;
 }
 
+/**
+ * Whose colour `UNKNOWN_COLOUR` is about: the items the client holds with colour `UNKNOWN` (the colour it shows on the
+ * details screen), named so the person knows which card to fix. Only words are picked here; the verdict is the
+ * server's. When the client knows no such item, the words stay «у одной из вещей».
+ */
+function whoseColourIsUnknown(c: Ctx): string {
+  const unknown = c.names.filter((_, i) => c.items[i]?.colour === 'UNKNOWN');
+  if (unknown.length === 0) return 'у одной из вещей';
+  if (unknown.length === 1) return `у вещи «${unknown[0]}»`;
+  if (unknown.length === 2 && c.names.length === 2) return 'у обеих вещей';
+  return `у вещей ${unknown.map((n) => `«${n}»`).join(', ')}`;
+}
+
 /** One template per `WhyLine.code` of the contract. */
 export const WHY_TEMPLATE: Record<WhyCode, (c: Ctx) => string> = {
   SAME_ITEM: () => 'Одна и та же вещь — с собой она сочетается',
@@ -73,7 +86,7 @@ export const WHY_TEMPLATE: Record<WhyCode, (c: Ctx) => string> = {
   SAME_COLOUR: (c) => pairSentence(c, `${a(c)} и ${b(c)} одного цвета — ${colour(c, 0)}`),
   FRIENDS: (c) => pairSentence(c, `${a(c)} (${colour(c, 0)}) и ${b(c)} (${colour(c, 1)}) — цвета дружат`),
   NOT_FRIENDS: (c) => `${a(c)} (${colour(c, 0)}) и ${b(c)} (${colour(c, 1)}) — цвета не дружат`,
-  UNKNOWN_COLOUR: (c) => `${a(c)} и ${b(c)}: у одной из вещей не указан цвет, поручиться нельзя`,
+  UNKNOWN_COLOUR: (c) => `${a(c)} и ${b(c)}: ${whoseColourIsUnknown(c)} не указан цвет, поручиться нельзя`,
   ONE_PATTERN: (c) => pairSentence(c, `${a(c)} и ${b(c)}: узор не больше чем у одной вещи`),
   TWO_PATTERNS: (c) => `${a(c)} (${pattern(c, 0)}) и ${b(c)} (${pattern(c, 1)}) — два узора спорят`,
   SHARED_SEASON: (c) => pairSentence(c, `${a(c)} и ${b(c)} носят в одно время года`),

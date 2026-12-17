@@ -1377,3 +1377,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261204-1: `dress` (`client/src/avatar/api.ts`) calls `request(baseUrl, 'POST', '/avatar/dress', request,
   fetchFn)` of `client/src/api/http.ts` and passes the result to `parseDressed`, so a refusal is the client's one
   `ApiError` with the server's `code`. Not taken: a Russian table inside the avatar. Undo: restore the inline `fetch`.
+- AUTO-20261204-4: a why line `UNKNOWN_COLOUR` (`client/src/why.ts`) names the item(s) whose colour the client holds
+  as `UNKNOWN` («у вещи «Рубашка»», both → «у обеих вещей»); when it knows none, the text stays «у одной из вещей».
+  The mark stays the server's `goes`. Not taken: today's text (the person had to open both cards). Undo: the old
+  template.

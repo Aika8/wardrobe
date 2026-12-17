@@ -1284,6 +1284,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- **AUTO-20261204-5, a coat sleeve may be a little longer** (`wardrobe.domain.avatar.Fit`). A 600 mm coat sleeve
+  on a 560 mm arm was «рукав длиннее», though a coat sleeve covering the shirt cuff by 2–3 cm is normal. Choice:
+  `Fit.OUTERWEAR_SLEEVE_ALLOWANCE = 30` mm added to the long side of the sleeve only, for OUTERWEAR only (a starting
+  value for Aika to tune, beside the WR-018 eases). Not taken: leaving it (normal coats get a false note); a wider
+  sleeve tolerance for all types (shirt sleeves that really are too long would pass). Undo: set the constant to 0.
 - AUTO-20261215-9: a hedged several-word card type (a comma, slash, semicolon, question mark, bracket, `|`, `&`, `+`,
   or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
   by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier
@@ -1393,3 +1398,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   taken: GREEN/BLUE and RED/BLUE in `FRIENDS` (would also pass a blue cotton shirt with green), denim of any colour,
   changing `AccentRule`. Note: `AccentRule` still counts blue jeans as an accent, so the ranking's
   `AT_MOST_ONE_ACCENT` can disagree with the pair verdict. Undo: remove the denim branch, its test and this bullet.
+- AUTO-20261204-4: a why line `UNKNOWN_COLOUR` (`client/src/why.ts`) names the item(s) whose colour the client holds
+  as `UNKNOWN` («у вещи «Рубашка»», both → «у обеих вещей»); when it knows none, the text stays «у одной из вещей».
+  The mark stays the server's `goes`. Not taken: today's text (the person had to open both cards). Undo: the old
+  template.
+- AUTO-20261204-6: the last-word rule of garment words (the WR-106 bullet above) is for `type` only. A multi-word
+  value of colour, fabric, pattern, formality or seasons ("dark blue", «темно синий», "stretch denim",
+  "late autumn") stays unknown with one `UNREADABLE` doubt; pinned by `CardParserLastWordScopeTest`. Not taken: a
+  last-word lookup for every key («темно синий» → BLUE would guess a colour, intent 01 invariant 5). Undo: delete
+  the test and this bullet.

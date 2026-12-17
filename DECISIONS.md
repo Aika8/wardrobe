@@ -1392,6 +1392,15 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   understood; listed in `docs/cards.md` (it had no Russian table for formality and fabric, so a small one was added
   there). Not taken: changing the client's words (chosen in WR-024); «в цветочек» (AUTO-20261203-1 keeps it unknown).
   Undo: remove the entries, the table rows and this bullet.
+- AUTO-20261204-4: a why line `UNKNOWN_COLOUR` (`client/src/why.ts`) names the item(s) whose colour the client holds
+  as `UNKNOWN` («у вещи «Рубашка»», both → «у обеих вещей»); when it knows none, the text stays «у одной из вещей».
+  The mark stays the server's `goes`. Not taken: today's text (the person had to open both cards). Undo: the old
+  template.
+- AUTO-20261204-6: the last-word rule of garment words (the WR-106 bullet above) is for `type` only. A multi-word
+  value of colour, fabric, pattern, formality or seasons ("dark blue", «темно синий», "stretch denim",
+  "late autumn") stays unknown with one `UNREADABLE` doubt; pinned by `CardParserLastWordScopeTest`. Not taken: a
+  last-word lookup for every key («темно синий» → BLUE would guess a colour, intent 01 invariant 5). Undo: delete
+  the test and this bullet.
 - AUTO-20261205-2 — two suggestions with the same clothes that differ only in accessories (the same outfit, with a
   belt) spent two of today's three slots. Choice: before `Diversify`, `Suggest.withoutAccessoryTwins` drops a ranked
   candidate whose clothes (`RepeatCheck.clothes`, the one definition of «the same clothes») an earlier one already

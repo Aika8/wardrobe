@@ -1396,3 +1396,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   as `UNKNOWN` («у вещи «Рубашка»», both → «у обеих вещей»); when it knows none, the text stays «у одной из вещей».
   The mark stays the server's `goes`. Not taken: today's text (the person had to open both cards). Undo: the old
   template.
+- AUTO-20261204-6: the last-word rule of garment words (the WR-106 bullet above) is for `type` only. A multi-word
+  value of colour, fabric, pattern, formality or seasons ("dark blue", «темно синий», "stretch denim",
+  "late autumn") stays unknown with one `UNREADABLE` doubt; pinned by `CardParserLastWordScopeTest`. Not taken: a
+  last-word lookup for every key («темно синий» → BLUE would guess a colour, intent 01 invariant 5). Undo: delete
+  the test and this bullet.

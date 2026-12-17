@@ -1387,3 +1387,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   understood; listed in `docs/cards.md` (it had no Russian table for formality and fabric, so a small one was added
   there). Not taken: changing the client's words (chosen in WR-024); «в цветочек» (AUTO-20261203-1 keeps it unknown).
   Undo: remove the entries, the table rows and this bullet.
+- AUTO-20261205-1 — should blue jeans go with a green or red top? Chosen: in `ColourRule` only, a BLUE item of
+  fabric DENIM goes with any known colour (code `NEUTRAL`, reason «blue denim goes with any colour»); the branch comes
+  after the friends check, so unknown colour, a real neutral, the same colour and friends still answer first. Not
+  taken: GREEN/BLUE and RED/BLUE in `FRIENDS` (would also pass a blue cotton shirt with green), denim of any colour,
+  changing `AccentRule`. Note: `AccentRule` still counts blue jeans as an accent, so the ranking's
+  `AT_MOST_ONE_ACCENT` can disagree with the pair verdict. Undo: remove the denim branch, its test and this bullet.

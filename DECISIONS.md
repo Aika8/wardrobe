@@ -1419,3 +1419,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `UNKNOWN` and «в цветочек», AUTO-20261203-1) must read back on a card as its constant with no doubt, so the two
   vocabularies cannot drift apart again. Not taken: a second copy of the entries; changing the client's labels.
   Undo: delete the test and this bullet.
+- **Analyst 2026-12-05: intake reads only yesterday's and today's proposal files** (`.github/workflows/intake.yml`,
+  `.github/workflows/automerge.yml`), so a proposals or summary PR merged two UTC days after its date is lost
+  (2026-12-02 summary, issue #155's test); the analyst run re-proposes any title missing from
+  `docs/backlog/intake-log.md`. For Aika: read every date not yet taken, or the dates of proposal files added since
+  the last intake. Undo: delete this bullet.
+- **Analyst 2026-12-05: proposals and summary PRs count toward the executor's limit of 3 open agent PRs**
+  (`decide_executor`, `next` in `scripts/backlog/backlog.py`), so while the day's proposal PRs wait for a sweep no
+  task starts. For Aika: count only task branches. Undo: delete this bullet.

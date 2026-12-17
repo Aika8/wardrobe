@@ -1434,3 +1434,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `RussianWords` (the one Russian file; a separate `SEASON_PHRASES` map, not in `WORDS`). All-season phrases give all
   four seasons, «демисезонный» (every form) spring and autumn; a phrase never mixes with other words (`winter, all`
   stays unknown). Not taken: leaving them unknown; new separators. Undo: remove the two phrase tables and this bullet.
+- **A card value wrapped in one pair of quotes is read without them (AUTO-20261206-8).** After trimming (and after
+  dropping emphasis that wraps the value), `CardParser` drops one pair of quotes that wraps the whole value —
+  `"…"`, `'…'`, `«…»`, `“…”`, `„…“` — only when the opening and closing marks are a pair and the inside has no
+  further mark of that pair; then trims again. So `name: "White tee"` is `White tee` and `colour: "white"` is WHITE;
+  `Пальто "Осень"`, `"Осень" и "Зима"` and a lone `"` stay as written, `""` is a missing value. Not taken: removing
+  quotes inside a value; leaving them. Undo: remove the `unquote` helper.

@@ -1413,3 +1413,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   has; the higher-ranked twin is kept, an accessory-only outfit is always kept, dropped twins are not a `Rejection`
   and `candidatesTried` is unchanged. Not taken: folding outfits that differ only in shoes (they are different
   outfits); doing it inside `Diversify` (that limits main pieces, a different rule). Undo: remove the filter call.
+- AUTO-20261204-9 (extends the WR-013 bullet): the entries it asked for («джинса» → `DENIM`, «торжественный,
+  торжественная, торжественное, торжественные» → `FORMAL`) were already in `RussianWords` from AUTO-20261204-3, so
+  the task adds only `ClientLabelsReadBackTest`: every word of the six value tables of `client/src/labels.ts` (except
+  `UNKNOWN` and «в цветочек», AUTO-20261203-1) must read back on a card as its constant with no doubt, so the two
+  vocabularies cannot drift apart again. Not taken: a second copy of the entries; changing the client's labels.
+  Undo: delete the test and this bullet.

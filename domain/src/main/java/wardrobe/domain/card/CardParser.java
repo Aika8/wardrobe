@@ -47,6 +47,15 @@ public final class CardParser {
      */
     private static final Map<String, String> KEY_ALIASES = Map.of("color", COLOUR);
     private static final Map<String, Enum<?>> WORD_ALIASES = Map.of("GRAY", Colour.GREY, "FALL", Season.AUTUMN);
+    /**
+     * English phrases that name a set of seasons as the whole value (AUTO-20261206-9, DECISIONS.md), looked up
+     * lower-cased before the comma split. The Russian ones are in {@link RussianWords#seasonPhrase}.
+     */
+    private static final Map<String, Set<Season>> SEASON_PHRASES = Map.of(
+            "all", EnumSet.allOf(Season.class),
+            "all seasons", EnumSet.allOf(Season.class),
+            "all-season", EnumSet.allOf(Season.class),
+            "year-round", EnumSet.allOf(Season.class));
     /** Spaces and hyphens between the words of a formality ({@code smart casual}, {@code Smart-casual}). */
     private static final java.util.regex.Pattern WORD_GAP = java.util.regex.Pattern.compile("[\\s-]+");
     /**
@@ -260,8 +269,18 @@ public final class CardParser {
     /**
      * Comma-separated seasons; if any word is not a season, the seasons are unknown (empty), not partly guessed. An
      * empty part ({@code winter,}, {@code ,}) is not a season either (AUTO-20261216-2), so empty parts are kept.
+     * A whole value that is a season phrase ({@code all seasons}, «демисезонный») is read as the seasons it names
+     * (AUTO-20261206-9); a phrase never mixes with other words ({@code winter, all} stays unknown).
      */
     private static Optional<Set<Season>> seasons(String value) {
+        Set<Season> phrase = SEASON_PHRASES.get(value.strip().toLowerCase(Locale.ROOT));
+        if (phrase != null) {
+            return Optional.of(EnumSet.copyOf(phrase));
+        }
+        Optional<Set<Season>> russian = RussianWords.seasonPhrase(value);
+        if (russian.isPresent()) {
+            return russian;
+        }
         EnumSet<Season> seasons = EnumSet.noneOf(Season.class);
         for (String part : value.split(",", -1)) {
             Optional<Season> season = word(Season.class, part);

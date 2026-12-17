@@ -1429,3 +1429,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   Encoded slashes stay refused (ids have no `/`). Not taken: a `/error` page routed to a controller (the refused
   request never reaches the context, so it would not run); allowing encoded slashes and validating ids in Spring.
   Undo: delete the two nested classes and this bullet.
+- **AUTO-20261206-9, season phrases**: how to read `seasons: all`, «круглый год», «демисезонный»? A whole-value
+  phrase table for seasons, looked up before the comma split — English phrases in `CardParser`, Russian in
+  `RussianWords` (the one Russian file; a separate `SEASON_PHRASES` map, not in `WORDS`). All-season phrases give all
+  four seasons, «демисезонный» (every form) spring and autumn; a phrase never mixes with other words (`winter, all`
+  stays unknown). Not taken: leaving them unknown; new separators. Undo: remove the two phrase tables and this bullet.

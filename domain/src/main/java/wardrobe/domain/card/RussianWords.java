@@ -1,5 +1,6 @@
 package wardrobe.domain.card;
 
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -155,6 +156,22 @@ final class RussianWords {
     static final Set<String> AMBIGUOUS = Set.of(
             "jumpsuit", "jumpsuits", "overalls", "set", "sets", "комбинезон", "комбинезоны", "костюм", "костюмы");
 
+    /**
+     * Russian phrases that name a set of seasons as the whole {@code seasons} value (AUTO-20261206-9, DECISIONS.md):
+     * a separate table, since one word of {@link #WORDS} names one constant and these name several.
+     */
+    private static final Map<String, Set<Season>> SEASON_PHRASES = Map.ofEntries(
+            Map.entry("круглый год", EnumSet.allOf(Season.class)),
+            Map.entry("все сезоны", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонный", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонная", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонное", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонные", EnumSet.allOf(Season.class)),
+            Map.entry("демисезонный", EnumSet.of(Season.SPRING, Season.AUTUMN)),
+            Map.entry("демисезонная", EnumSet.of(Season.SPRING, Season.AUTUMN)),
+            Map.entry("демисезонное", EnumSet.of(Season.SPRING, Season.AUTUMN)),
+            Map.entry("демисезонные", EnumSet.of(Season.SPRING, Season.AUTUMN)));
+
     private RussianWords() {
     }
 
@@ -166,5 +183,11 @@ final class RussianWords {
         }
         Enum<?> found = WORDS.get(key);
         return type.isInstance(found) ? Optional.of(type.cast(found)) : Optional.empty();
+    }
+
+    /** The seasons the whole value names, if the phrase table has exactly this value (normalised as in {@link #lookup}). */
+    static Optional<Set<Season>> seasonPhrase(String value) {
+        Set<Season> found = SEASON_PHRASES.get(value.strip().toLowerCase(Locale.ROOT).replace('ё', 'е'));
+        return found == null ? Optional.empty() : Optional.of(EnumSet.copyOf(found));
     }
 }

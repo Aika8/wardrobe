@@ -257,3 +257,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261216-11 ← docs/backlog/proposals/2026-12-16-user.md#3 «A temperature chip keeps the «снег» toggle the person set, while it is at or below zero»
 - accepted: AUTO-20261216-12 ← docs/backlog/proposals/2026-12-16-user.md#4 «The item details say «не указаны» for an item with no seasons, not an empty value»
 - accepted: AUTO-20261216-13 ← docs/backlog/tech-debt/2026-12-16-AUTO-20261203-11-1.md#1 «Make the oversized form body test independent of when the server closes the socket»
+
+## 2026-12-17
+- accepted: AUTO-20261217-1 ← docs/backlog/proposals/2026-12-16-summary.md#1 «Record that app:test does not track the client fixture file and how to re-run it»

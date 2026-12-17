@@ -1284,6 +1284,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   clothes worn under it; on TOP, DRESS and OUTERWEAR the waist is checked for TOO_TIGHT only (BOTTOM keeps both).
   Not taken: per-type ease tables (more to tune, no data yet); leaving it (ordinary garments get false notes).
   Undo: set the constant to 0 and remove the waist exemption.
+- **AUTO-20261204-5, a coat sleeve may be a little longer** (`wardrobe.domain.avatar.Fit`). A 600 mm coat sleeve
+  on a 560 mm arm was «рукав длиннее», though a coat sleeve covering the shirt cuff by 2–3 cm is normal. Choice:
+  `Fit.OUTERWEAR_SLEEVE_ALLOWANCE = 30` mm added to the long side of the sleeve only, for OUTERWEAR only (a starting
+  value for Aika to tune, beside the WR-018 eases). Not taken: leaving it (normal coats get a false note); a wider
+  sleeve tolerance for all types (shirt sleeves that really are too long would pass). Undo: set the constant to 0.
 - AUTO-20261215-9: a hedged several-word card type (a comma, slash, semicolon, question mark, bracket, `|`, `&`, `+`,
   or a word such as or, and, not, maybe, или, и, не, может) is unknown with an UNREADABLE doubt instead of being read
   by its last word. Not taken: reading the first type word, refusing every several-word value, looking up earlier

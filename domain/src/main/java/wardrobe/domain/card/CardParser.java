@@ -62,6 +62,10 @@ public final class CardParser {
     private static final java.util.regex.Pattern EMPHASIS_AROUND =
             java.util.regex.Pattern.compile("^([*_]+)([^*_](?:.*[^*_])?)\\1$");
 
+    /** Opening quote marks; the closing mark of each is the character at the same place in {@link #QUOTE_CLOSINGS}. */
+    private static final String QUOTE_OPENINGS = "\"'«“„";
+    private static final String QUOTE_CLOSINGS = "\"'»”“";
+
     /**
      * Words that make a several-word {@code type} value hedged: a model that hesitates names two kinds ("top or
      * dress", «не платье», "maybe a dress"), and reading the last word would silently pick one for it (intent 01,
@@ -109,6 +113,7 @@ public final class CardParser {
      * lone {@code *}/{@code _} at one end ({@code snake_}) is kept as written (AUTO-20261215-13). The key must still
      * be exactly one of {@link #KEYS} or of {@link #KEY_ALIASES}, so prose stays skipped;
      * a {@code color:} line is collected under {@code colour}, so {@code colour: grey} and {@code color: gray} conflict.
+     * One pair of quotes wrapping the whole value is dropped after the emphasis ({@link #unquote}, AUTO-20261206-8).
      */
     private static Map<String, List<String>> valuesByKey(String answer) {
         Map<String, List<String>> values = new LinkedHashMap<>();
@@ -131,7 +136,7 @@ public final class CardParser {
             String written = key.strip().toLowerCase(Locale.ROOT);
             key = KEY_ALIASES.getOrDefault(written, written);
             if (KEYS.contains(key)) {
-                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unemphasised(value));
+                values.computeIfAbsent(key, k -> new ArrayList<>()).add(unquote(unemphasised(value)));
             }
         }
         return values;
@@ -153,6 +158,29 @@ public final class CardParser {
             return around.group(2).strip();
         }
         return text;
+    }
+
+    /**
+     * The value without one pair of quotes that wraps all of it ({@code "…"}, {@code '…'}, {@code «…»}, {@code “…”},
+     * {@code „…“}), trimmed again; only when the first and last marks are a pair and no mark of that pair is inside
+     * (AUTO-20261206-8, DECISIONS.md). Otherwise the value as given: {@code Пальто "Осень"}, {@code "Осень" и "Зима"}
+     * and a lone {@code "} are kept as written.
+     */
+    private static String unquote(String value) {
+        if (value.length() < 2) {
+            return value;
+        }
+        char open = value.charAt(0);
+        char close = value.charAt(value.length() - 1);
+        int pair = QUOTE_OPENINGS.indexOf(open);
+        if (pair < 0 || QUOTE_CLOSINGS.charAt(pair) != close) {
+            return value;
+        }
+        String inner = value.substring(1, value.length() - 1);
+        if (inner.indexOf(open) >= 0 || inner.indexOf(close) >= 0) {
+            return value;
+        }
+        return inner.strip();
     }
 
     /** Whether {@code run} occurs in {@code inner} other than as an intraword {@code _} run. */

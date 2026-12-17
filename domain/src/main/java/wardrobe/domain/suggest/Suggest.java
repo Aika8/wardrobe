@@ -3,12 +3,15 @@ package wardrobe.domain.suggest;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import wardrobe.domain.Item;
+import wardrobe.domain.ItemId;
 import wardrobe.domain.ItemType;
 import wardrobe.domain.match.Combination;
 import wardrobe.domain.match.CombinationRule;
@@ -144,13 +147,30 @@ public final class Suggest {
             }
         }
 
-        List<Ranked> picked = Diversify.pick(Ranking.rank(passed), ranked -> ranked.outfit().items(), r.limit(),
+        List<Ranked> picked = Diversify.pick(withoutAccessoryTwins(Ranking.rank(passed)), ranked -> ranked.outfit().items(), r.limit(),
                 MAX_PER_MAIN);
         List<Suggestion> suggestions = picked.stream()
                 .map(ranked -> new Suggestion(ranked.outfit(), ranked.score(), ranked.lines(),
                         checksOf.get(ranked.outfit())))
                 .toList();
         return new SuggestResult(suggestions, candidates.size(), sorted(rejected), missing);
+    }
+
+    /**
+     * The ranked list without accessory-only twins: a candidate is dropped when an earlier (higher-ranked) one has
+     * the same clothes ({@link RepeatCheck#clothes}) and differs only in accessories. An outfit of accessories only
+     * is always kept. Order is kept. DECISIONS.md, AUTO-20261205-2.
+     */
+    static List<Ranked> withoutAccessoryTwins(List<Ranked> ranked) {
+        Set<Set<ItemId>> seen = new HashSet<>();
+        List<Ranked> kept = new ArrayList<>();
+        for (Ranked candidate : ranked) {
+            Set<ItemId> clothes = RepeatCheck.clothes(candidate.outfit().items());
+            if (clothes.isEmpty() || seen.add(clothes)) {
+                kept.add(candidate);
+            }
+        }
+        return kept;
     }
 
     /** Why an item is left out of the pool, the first reason winning; empty when it stays. */

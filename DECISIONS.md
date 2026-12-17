@@ -1392,3 +1392,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   understood; listed in `docs/cards.md` (it had no Russian table for formality and fabric, so a small one was added
   there). Not taken: changing the client's words (chosen in WR-024); «в цветочек» (AUTO-20261203-1 keeps it unknown).
   Undo: remove the entries, the table rows and this bullet.
+- AUTO-20261205-2 — two suggestions with the same clothes that differ only in accessories (the same outfit, with a
+  belt) spent two of today's three slots. Choice: before `Diversify`, `Suggest.withoutAccessoryTwins` drops a ranked
+  candidate whose clothes (`RepeatCheck.clothes`, the one definition of «the same clothes») an earlier one already
+  has; the higher-ranked twin is kept, an accessory-only outfit is always kept, dropped twins are not a `Rejection`
+  and `candidatesTried` is unchanged. Not taken: folding outfits that differ only in shoes (they are different
+  outfits); doing it inside `Diversify` (that limits main pieces, a different rule). Undo: remove the filter call.

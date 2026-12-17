@@ -48,6 +48,20 @@ export function outfitRequest(items: Item[], param?: string): DressRequest {
   return { measurements: INVENTED_FIGURE, items: picked.map((i) => ({ id: i.id })) };
 }
 
+/**
+ * The ids the route names that are not in the wardrobe: in the route's order, each once, empty parts skipped
+ * (AUTO-20261204-2). `outfitRequest` drops them; the screen says which they are instead of staying silent.
+ */
+export function missingIds(items: Item[], param?: string): string[] {
+  if (param === undefined || param.length === 0) return [];
+  const known = new Set(items.map((i) => i.id));
+  const missing: string[] = [];
+  for (const id of param.split(',')) {
+    if (id.length > 0 && !known.has(id) && !missing.includes(id)) missing.push(id);
+  }
+  return missing;
+}
+
 const GIRTH: Record<string, string> = { CHEST: 'в груди', WAIST: 'в талии', HIPS: 'в бёдрах' };
 
 /** One fit note in plain Russian; a value the contract does not know is shown as it came, never guessed. */

@@ -1379,6 +1379,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `Explain` (the why lines of `POST /outfits/check`) stays bound to `Combination.standard()`, and a test pins the
   `CombinationRule` bean to the same rule classes in the same order. Not taken: passing the bean into `Explain`
   (needs a `WhyLine.Rule` for a rule it does not know — a contract change). Undo: delete the test and this bullet.
+- AUTO-20261204-2: the avatar link (`#/me/<ids>`) names ids the wardrobe lacks — what does the screen say? A pure
+  `missingIds(items, param)` in `client/src/avatar/outfit.ts` (ids of the link not among the items, in order, each
+  once, empty parts skipped) and one line «Нет в гардеробе: <ids>» in the fit card above the rows (existing
+  `styles.note`; draft — вид проверяет Aika). The request to the server is unchanged. Not taken: refusing the whole
+  link (one typo would hide the items that exist). Undo: remove the function and the line.
 - AUTO-20261204-1: `dress` (`client/src/avatar/api.ts`) calls `request(baseUrl, 'POST', '/avatar/dress', request,
   fetchFn)` of `client/src/api/http.ts` and passes the result to `parseDressed`, so a refusal is the client's one
   `ApiError` with the server's `code`. Not taken: a Russian table inside the avatar. Undo: restore the inline `fetch`.

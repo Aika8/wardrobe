@@ -33,6 +33,7 @@ A model does not always answer in the format. The fixtures cover what we expect 
 - a garbled value (`colour: blueish ?`) — not a word of the list in either language;
 - one key given twice with different values;
 - keys we did not ask for (`brand: …`, `size: …`, `confidence: …`) — ignored;
+- a value in quotes, `name: "White tee"` — the quotes are dropped;
 - an empty answer.
 
 The Russian words the app itself shows on a card (`client/src/labels.ts`) are read too, so a word copied from a

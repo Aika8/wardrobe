@@ -125,6 +125,7 @@ final class RussianWords {
             Map.entry("шерсть", Fabric.WOOL),
             Map.entry("шелк", Fabric.SILK),
             Map.entry("деним", Fabric.DENIM),
+            Map.entry("джинса", Fabric.DENIM), // the client's own word for DENIM (client/src/labels.ts)
             Map.entry("кожа", Fabric.LEATHER),
             Map.entry("трикотаж", Fabric.KNIT),
             Map.entry("синтетика", Fabric.SYNTHETIC),
@@ -142,7 +143,10 @@ final class RussianWords {
             Map.entry("деловой", Formality.BUSINESS), Map.entry("деловая", Formality.BUSINESS),
             Map.entry("деловое", Formality.BUSINESS), Map.entry("деловые", Formality.BUSINESS),
             Map.entry("официальный", Formality.FORMAL), Map.entry("официальная", Formality.FORMAL),
-            Map.entry("официальное", Formality.FORMAL), Map.entry("официальные", Formality.FORMAL));
+            Map.entry("официальное", Formality.FORMAL), Map.entry("официальные", Formality.FORMAL),
+            // the client's own word for FORMAL (client/src/labels.ts), in every form
+            Map.entry("торжественный", Formality.FORMAL), Map.entry("торжественная", Formality.FORMAL),
+            Map.entry("торжественное", Formality.FORMAL), Map.entry("торжественные", Formality.FORMAL));
 
     /**
      * Garment words that may name one item or two (a top and a bottom): never read, so {@code type} stays unknown

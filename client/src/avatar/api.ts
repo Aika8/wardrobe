@@ -1,9 +1,7 @@
 // `POST /avatar/dress` (ADR-0002: no React here; tested with `node --test` and a fake `fetch`). The server places
 // and fits the clothes; this file only asks and checks that the answer has the contract's shape.
-import { errorMessage } from '../api.ts';
+import { request as call, type FetchFn } from '../api/http.ts';
 import type { DressedAvatar, DressRequest, Layer } from './types.ts';
-
-type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 const LANDMARKS = ['head', 'neck', 'shoulders', 'chest', 'waist', 'hips', 'crotch', 'knee', 'ankle', 'floor'] as const;
 const WIDTHS = ['shoulders', 'chest', 'waist', 'hips'] as const;
@@ -59,13 +57,10 @@ export function parseDressed(body: unknown): DressedAvatar {
   return { figure: { landmarks, halfWidths } as DressedAvatar['figure'], layers };
 }
 
-/** `POST /avatar/dress`. Throws an `Error` with the server's `Error.message` when it refuses (400, 404, 409). */
+/**
+ * `POST /avatar/dress` through the one server caller (`api/http.ts`). Throws its `ApiError` when the server refuses
+ * (400, 404, 409: the server's `code` and `message`) or cannot be reached (`NETWORK`).
+ */
 export async function dress(baseUrl: string, request: DressRequest, fetchFn: FetchFn = fetch): Promise<DressedAvatar> {
-  const r = await fetchFn(`${baseUrl}/avatar/dress`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
-  });
-  if (!r.ok) throw new Error(await errorMessage(r));
-  return parseDressed(await r.json());
+  return parseDressed(await call(baseUrl, 'POST', '/avatar/dress', request, fetchFn));
 }

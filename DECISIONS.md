@@ -1363,6 +1363,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `/outfits/check` and `/outfits/suggestions` judge a pair with the same rule. Not taken: leaving
   `Suggest.standard()` in the controllers (a second copy of the rule that misses any change to the bean). Undo:
   restore the two `Suggest.standard()` fields and drop the `suggest` bean.
+- **AUTO-20261203-11, `pull_request_target` runs fail at startup.** Decision (without Aika): the
+  `pull_request_target` workflows (`automerge`, `scrub-attribution`) fail at startup (`startup_failure`) since
+  2026-12-02 22:59 UTC while `automerge.yml` is unchanged; nothing in the repository changes for it — agent PRs merge
+  in the sweeps started by CI on `main` and by the cron, so a passed review can wait hours (PRs #157, #158, #159 on
+  2026-12-03); the cause is in repository or account Actions settings and is Aika's to check after the trip. Not
+  taken: editing `.github/workflows/automerge.yml` (protected); a new scheduled sweep workflow (protected, Actions
+  minutes). Undo: delete this bullet when `pull_request_target` runs start again.
 - **AUTO-20261203-9, the combination bean is pinned to the standard set** (`CombinationBeanIsStandardTest`):
   `Explain` (the why lines of `POST /outfits/check`) stays bound to `Combination.standard()`, and a test pins the
   `CombinationRule` bean to the same rule classes in the same order. Not taken: passing the bean into `Explain`
@@ -1372,3 +1379,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   once, empty parts skipped) and one line «Нет в гардеробе: <ids>» in the fit card above the rows (existing
   `styles.note`; draft — вид проверяет Aika). The request to the server is unchanged. Not taken: refusing the whole
   link (one typo would hide the items that exist). Undo: remove the function and the line.
+- AUTO-20261204-1: `dress` (`client/src/avatar/api.ts`) calls `request(baseUrl, 'POST', '/avatar/dress', request,
+  fetchFn)` of `client/src/api/http.ts` and passes the result to `parseDressed`, so a refusal is the client's one
+  `ApiError` with the server's `code`. Not taken: a Russian table inside the avatar. Undo: restore the inline `fetch`.
+- AUTO-20261204-3: the card word table (`RussianWords`) also reads the client's own words: «торжественный,
+  торжественная, торжественное, торжественные» → `FORMAL` and «джинса» → `DENIM`, so a word copied from the card is
+  understood; listed in `docs/cards.md` (it had no Russian table for formality and fabric, so a small one was added
+  there). Not taken: changing the client's words (chosen in WR-024); «в цветочек» (AUTO-20261203-1 keeps it unknown).
+  Undo: remove the entries, the table rows and this bullet.

@@ -7463,3 +7463,38 @@ this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
 In `seasonsValue` return `'не указаны'` when the joined list is empty (no known and no unknown values). Do not change
 the item card's chips (`itemCard.ts` leaves the season chip out when there is none; that is pinned and fine). New test
 file only.
+
+### AUTO-20261216-13 — Make the oversized form body test independent of when the server closes the socket
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/RejectedQueryApiTest.java`, `app/src/test/java/wardrobe/app/OversizedFormBodyApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.*FormBody*' --rerun-tasks`
+- expect: the oversized-body check passes 20 runs in a row (e.g. with `@RepeatedTest(20)` in the new test); the 413 status and Error body are still asserted
+- source: docs/backlog/tech-debt/2026-12-16-AUTO-20261203-11-1.md#1
+- added: 2026-12-16
+
+Why: `app/src/test/java/wardrobe/app/RejectedQueryApiTest.java:72` — `oversizedFormBodyKeepsTheContainersStatus` sends 3 MiB with `java.net.http.HttpClient`; Tomcat answers 413 and closes before the upload ends, so the client sometimes throws `java.io.IOException` (broken pipe, `SocketDispatcher`) instead of reading the response. CI on PR #371 (run 49879872104, a DECISIONS.md-only change) failed on it while `main` at the same base was green; found by AUTO-20261203-11, executor, 2026-12-16
+
+Move the check to a new test file that sends the body with `Expect: 100-continue` (`HttpRequest.Builder.expectContinue(true)`)
+so the server answers 413 before the body is sent, or with a raw socket that reads the response after a write error.
+Keep asserting the 413 and the Error schema. Existing tests are protected: leave the old method and propose its removal.
+
+### AUTO-20261217-1 — Record that app:test does not track the client fixture file and how to re-run it
+- status: todo
+- size: S
+- paths: `DECISIONS.md`
+- verify: `grep -q 'ClientFixtureStatusTest' DECISIONS.md && grep -q -- '--rerun-tasks' DECISIONS.md`
+- expect: both greps succeed; `DECISIONS.md` has one new bullet under `## Backlog run (December 2026)` and nothing else changes
+- source: docs/backlog/proposals/2026-12-16-summary.md#1
+- added: 2026-12-17
+
+Why: issue #367 (not taken by intake on 2026-12-16): `ClientFixtureStatusTest` (AUTO-20261203-7, PR #364) reads `../client/src/fixtures/items.ts`, which is not a declared input of `:app:test`, so a local `make test` can stay green after only that file changed; the fix lives in `app/build.gradle`, a protected build file
+
+Decision (without Aika): leave `app/build.gradle` unchanged and record the gap; not taken: declaring the file as a test input in `app/build.gradle` (protected build configuration, Aika's after the trip), moving the check into the client tests (a second copy of the server's status table); undo: delete the bullet when `app/build.gradle` declares the input.
+
+Add one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, starting with the decision line above. Say in
+plain words: `ClientFixtureStatusTest` reads `client/src/fixtures/items.ts`, which `:app:test` does not list as an
+input; CI is not affected (fresh checkout, no build cache); locally, after changing only that file, run
+`./gradlew :app:test --rerun-tasks` (or `--tests 'wardrobe.app.ClientFixtureStatusTest' --rerun-tasks`); the
+one-line fix for Aika is `tasks.named('test') { inputs.file(rootProject.file('client/src/fixtures/items.ts')) }` in
+`app/build.gradle`. Touch no other file.

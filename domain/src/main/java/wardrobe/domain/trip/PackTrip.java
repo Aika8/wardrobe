@@ -18,8 +18,10 @@ import wardrobe.domain.trip.PackingList.Shortage;
  * <p>Only CLEAN items go (intent 01, invariant 1). An item suits the trip when its seasons meet the trip's seasons;
  * outerwear must also have a season of the coldest day. Order: BOTTOM in catalogue order; then TOP and SHOES, each
  * first those that go with at least one chosen bottom by the given rule, then the rest, both in catalogue order; then
- * OUTERWEAR in catalogue order. A slot short of items gets all it found and a {@link Shortage}. Colours and formality
- * are judged only through the rule passed in. The same input gives the same list.
+ * OUTERWEAR in catalogue order. A slot short of items gets all it found and a {@link Shortage}. The chosen TOP, SHOES
+ * and OUTERWEAR items that go with none of the chosen bottoms are named in {@link PackingList#alone()} (in that slot
+ * order, each slot in its chosen order; empty when no bottom was chosen). Colours and formality are judged only
+ * through the rule passed in. The same input gives the same list.
  */
 public final class PackTrip {
 
@@ -45,7 +47,30 @@ public final class PackTrip {
                 shortages);
 
         shortages.sort((a, b) -> a.slot().compareTo(b.slot()));
-        return new PackingList(needs, chosen, shortages);
+        return new PackingList(needs, chosen, shortages, alone(chosen, bottoms, rule));
+    }
+
+    /**
+     * The chosen TOP, SHOES and OUTERWEAR items that go with none of the bottoms, in that slot order, each slot in its
+     * chosen order; empty when there is no bottom.
+     */
+    private static List<Item> alone(Map<ItemType, List<Item>> chosen, List<Item> bottoms, CombinationRule rule) {
+        List<Item> alone = new ArrayList<>();
+        if (bottoms.isEmpty()) {
+            return alone;
+        }
+        for (ItemType slot : List.of(ItemType.TOP, ItemType.SHOES, ItemType.OUTERWEAR)) {
+            for (Item item : chosen.getOrDefault(slot, List.of())) {
+                if (!goesWithAny(item, bottoms, rule)) {
+                    alone.add(item);
+                }
+            }
+        }
+        return alone;
+    }
+
+    private static boolean goesWithAny(Item item, List<Item> bottoms, CombinationRule rule) {
+        return bottoms.stream().anyMatch(bottom -> rule.judge(item, bottom).goes());
     }
 
     /** Takes the first {@code needed} candidates; records a shortage when there are fewer. Returns what was taken. */
@@ -83,8 +108,7 @@ public final class PackTrip {
         List<Item> going = new ArrayList<>();
         List<Item> rest = new ArrayList<>();
         for (Item candidate : candidates) {
-            boolean goes = bottoms.stream().anyMatch(bottom -> rule.judge(candidate, bottom).goes());
-            (goes ? going : rest).add(candidate);
+            (goesWithAny(candidate, bottoms, rule) ? going : rest).add(candidate);
         }
         going.addAll(rest);
         return going;

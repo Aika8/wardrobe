@@ -22,6 +22,9 @@ import wardrobe.domain.trip.PackingList.Shortage;
  * and OUTERWEAR items that go with none of the chosen bottoms are named in {@link PackingList#alone()} (in that slot
  * order, each slot in its chosen order; empty when no bottom was chosen). Colours and formality are judged only
  * through the rule passed in. The same input gives the same list.
+ *
+ * <p>For every short slot the list also keeps the items of that type, in catalogue order, that are not clean but whose
+ * seasons would otherwise suit the trip (AUTO-20261207-2): they are never packed, only shown as waiting.
  */
 public final class PackTrip {
 
@@ -37,17 +40,16 @@ public final class PackTrip {
         Map<ItemType, List<Item>> chosen = new EnumMap<>(ItemType.class);
         List<Shortage> shortages = new ArrayList<>();
 
-        List<Item> bottoms = choose(needs, ItemType.BOTTOM, suitable(items, ItemType.BOTTOM, needs.seasons()),
-                chosen, shortages);
+        List<Item> bottoms = choose(needs, ItemType.BOTTOM, suitable(items, ItemType.BOTTOM, needs), chosen, shortages);
         for (ItemType slot : List.of(ItemType.TOP, ItemType.SHOES)) {
-            List<Item> candidates = goingWithFirst(suitable(items, slot, needs.seasons()), bottoms, rule);
+            List<Item> candidates = goingWithFirst(suitable(items, slot, needs), bottoms, rule);
             choose(needs, slot, candidates, chosen, shortages);
         }
-        choose(needs, ItemType.OUTERWEAR, suitable(items, ItemType.OUTERWEAR, needs.coldestSeasons()), chosen,
-                shortages);
+        choose(needs, ItemType.OUTERWEAR, suitable(items, ItemType.OUTERWEAR, needs), chosen, shortages);
 
         shortages.sort((a, b) -> a.slot().compareTo(b.slot()));
-        return new PackingList(needs, chosen, shortages, alone(chosen, bottoms, rule));
+        return new PackingList(needs, chosen, shortages, alone(chosen, bottoms, rule),
+                waiting(items, needs, shortages));
     }
 
     /**
@@ -88,16 +90,43 @@ public final class PackTrip {
         return taken;
     }
 
-    /** Clean items of the slot, in catalogue order, with at least one season in {@code seasons}. */
-    private static List<Item> suitable(List<Item> items, ItemType slot, Set<Season> seasons) {
+    /** Clean items of the slot, in catalogue order, whose seasons suit the trip ({@link #seasonsFor}). */
+    private static List<Item> suitable(List<Item> items, ItemType slot, TripNeeds needs) {
+        Set<Season> seasons = seasonsFor(slot, needs);
         List<Item> found = new ArrayList<>();
         for (Item item : items) {
-            if (item.type() == slot && item.availableForOutfit()
-                    && item.seasons().stream().anyMatch(seasons::contains)) {
+            if (item.type() == slot && item.availableForOutfit() && suitsSeasons(item, seasons)) {
                 found.add(item);
             }
         }
         return found;
+    }
+
+    /** For every short slot: its items that are not clean but suit the trip's seasons, in catalogue order. */
+    private static Map<ItemType, List<Item>> waiting(List<Item> items, TripNeeds needs, List<Shortage> shortages) {
+        Map<ItemType, List<Item>> waiting = new EnumMap<>(ItemType.class);
+        for (Shortage shortage : shortages) {
+            ItemType slot = shortage.slot();
+            Set<Season> seasons = seasonsFor(slot, needs);
+            List<Item> found = new ArrayList<>();
+            for (Item item : items) {
+                if (item.type() == slot && !item.availableForOutfit() && suitsSeasons(item, seasons)) {
+                    found.add(item);
+                }
+            }
+            waiting.put(slot, found);
+        }
+        return waiting;
+    }
+
+    /** The seasons a slot is judged against: outerwear against the coldest day's, the rest against the trip's. */
+    private static Set<Season> seasonsFor(ItemType slot, TripNeeds needs) {
+        return slot == ItemType.OUTERWEAR ? needs.coldestSeasons() : needs.seasons();
+    }
+
+    /** The season test of packing: the item has at least one season in {@code seasons}. */
+    private static boolean suitsSeasons(Item item, Set<Season> seasons) {
+        return item.seasons().stream().anyMatch(seasons::contains);
     }
 
     /** The candidates that go with at least one of the bottoms first, then the rest; each part keeps its order. */

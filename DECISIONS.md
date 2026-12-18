@@ -1499,3 +1499,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   which builds whole sentences from an `Item` and exposes no per-status words to reuse. Undo: switch
   `OutfitGenerator.java:41` to `new ItemNotClean(a.id(), a.name(), a.status())` and change that test's assertion to
   the name and «in repair» in one commit (Aika's change).
+- AUTO-20261207-2 — a trip slot short of clean items also showed nothing of the items that would suit it once washed
+  or mended. Chosen: `PackingList` keeps the suitable-but-not-clean items of every short slot in a component
+  `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that
+  is not short has no key. Not taken: a longer `Shortage.message()` or a new `Shortage` component (pinned in
+  `PackTripTest`), packing them (invariant 1). Undo: remove the component.

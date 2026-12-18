@@ -1445,3 +1445,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   further mark of that pair; then trims again. So `name: "White tee"` is `White tee` and `colour: "white"` is WHITE;
   `Пальто "Осень"`, `"Осень" и "Зима"` and a lone `"` stay as written, `""` is a missing value. Not taken: removing
   quotes inside a value; leaving them. Undo: remove the `unquote` helper.
+- AUTO-20261206-11: `fabric: polyester` (and `nylon`, `acrylic`) was UNREADABLE, though a label or a model names the
+  fibre, not the class. Choice: six exact words read as `SYNTHETIC` — `polyester`, `acrylic`, `nylon` in
+  `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
+  `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
+  elastane — they stay unknown. Undo: remove the six entries.

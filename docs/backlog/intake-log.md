@@ -265,3 +265,10 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261217-4 ← docs/backlog/proposals/2026-12-17-user.md#1 «Read `navy blue` as the colour NAVY»
 - accepted: AUTO-20261217-5 ← docs/backlog/proposals/2026-12-17-user.md#2 «Read a fabric value marked `100%` as that fabric»
 - accepted: AUTO-20261217-6 ← docs/backlog/proposals/2026-12-17-user.md#3 «Read the key `material` as `fabric`»
+
+## 2026-12-18
+- accepted: AUTO-20261218-1 ← docs/backlog/proposals/2026-12-18-analyst.md#1 «No tracked png in the client outside `client/assets/`, and no raw camera, AVIF or video file anywhere»
+- accepted: AUTO-20261218-2 ← docs/backlog/proposals/2026-12-18-analyst.md#2 «Read a season phrase written with a space or a hyphen alike, and «круглый год»'s near phrases»
+- accepted: AUTO-20261218-3 ← docs/backlog/proposals/2026-12-18-analyst.md#3 «Test that the Russian keys, season phrases and fibres listed in `docs/cards.md` are what the parser reads»
+- accepted: AUTO-20261218-4 ← docs/backlog/proposals/2026-12-18-analyst.md#4 «Read the Russian keys `сезонность` as `seasons` and `состав` as `fabric`»
+- accepted: AUTO-20261218-5 ← docs/backlog/proposals/2026-12-18-analyst.md#5 «Drop curly single quotes around a card value, and emphasis inside the quotes»

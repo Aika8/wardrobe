@@ -1486,3 +1486,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `app/src/test/java/wardrobe/app/SuggestionContractTest.java` to WR-110's paths, or a task that edits its examples —
   both change an existing test. Undo: add `wearable` to `required` of `Item` and `"wearable": true` to the `SHIRT`
   and `TROUSERS` examples of `SuggestionContractTest` in one commit (Aika's change).
+- AUTO-20261207-3 — the task asked to call the new `ItemNotClean(id, name, status)` from both `Suggest.java` and
+  `OutfitGenerator.java`. Choice: only `Suggest` uses it (it is the only path REST takes for
+  `GET /items/{id}/outfits`, `/suggestions` and `/today`); `OutfitGenerator` keeps the two-argument constructor,
+  because the existing `OutfitGeneratorTest > anchorThatIsNotCleanIsRefusedNamingItsStatus` asserts that message
+  contains `IN_REPAIR`, and agent PRs may not change an existing test. Not taken: changing that test (protected),
+  or parking the whole task (the user-visible message would stay wrong). The words «in the wash / in repair / away
+  on a trip» are a small private table in `ItemNotClean` with the same words as `OutfitProblem.NotClean#message()`,
+  which builds whole sentences from an `Item` and exposes no per-status words to reuse. Undo: switch
+  `OutfitGenerator.java:41` to `new ItemNotClean(a.id(), a.name(), a.status())` and change that test's assertion to
+  the name and «in repair» in one commit (Aika's change).

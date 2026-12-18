@@ -100,7 +100,7 @@ public final class Suggest {
                 .orElseThrow(() -> new IllegalArgumentException("anchor " + id + " is not in the catalogue")));
         anchor.ifPresent(a -> {
             if (!a.availableForOutfit()) {
-                throw new ItemNotClean(a.id(), a.status());
+                throw new ItemNotClean(a.id(), a.name(), a.status());
             }
         });
         Optional<WeatherNeeds> needs = r.weather().map(WeatherNeeds::of);

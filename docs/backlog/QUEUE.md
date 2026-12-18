@@ -7748,3 +7748,84 @@ Add one place that turns a not-clean `ItemStatus` into words (for example a meth
 small public helper in `domain/`), and make both `OutfitProblem.NotClean#message()` and `ItemNotClean`'s
 three-argument constructor use it. The messages must not change by a single character. A new test file checks the
 three words.
+
+### AUTO-20261218-7 — The empty outfit of the day says «для повода», not «нет чистой обуви» when the shoes are clean
+- status: todo
+- size: S
+- paths: `client/src/checks.ts`, `client/src/screens/Home.tsx`, `client/test/empty-text-occasion.test.mjs`
+- verify: `cd client && node --test test/empty-text-occasion.test.mjs test/outfits-client.test.mjs && npx tsc --noEmit`
+- expect: green; `emptyText({candidatesTried: 0, missing: ['SHOES'], rejections: []}, 'OFFICE')` is `['нет обуви для повода «офис» среди чистых вещей']` (or an equally plain line that names the occasion); without the second argument every line is exactly as before (`outfits-client.test.mjs:193-203` unchanged and green); Home passes its selected occasion
+- source: docs/backlog/proposals/2026-12-18-user.md#2
+- added: 2026-12-18
+
+Why: with the default seven items `GET /outfits/today?occasion=OFFICE&celsius=5` answers `"missing":["TOP","DRESS","SHOES"]` and Home shows «нет чистой обуви» (`client/src/checks.ts:103-109`, used at `:148`) although the white sneakers are clean — `missing` is counted after the occasion and weather filters (`api/openapi.yaml:1684`). A person checks the shoe rack and stops trusting the screen.
+
+Read `client/src/checks.ts` (`MISSING_TEXT`, `emptyText`, `OCCASION_LABEL`) and `client/src/screens/Home.tsx:141`
+first. Add an optional second parameter `occasion?: Occasion` to `emptyText`. When it is given, each missing line
+names the type and the occasion instead of «чистой»: e.g. `нет обуви для повода «офис» среди чистых вещей`, `нет
+верха для повода «офис» среди чистых вещей` (build it from one small table of type words; do not change
+`MISSING_TEXT`, which the old test pins). Without the parameter nothing changes. Pass `occasion` from Home (it always
+has one). The rejection lines stay. The text changes on the home screen: «вид проверяет Aika» in the PR; logic only is
+tested. New test file only.
+
+### AUTO-20261218-8 — A status body with an unknown key names that key
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/StatusController.java`, `app/src/test/java/wardrobe/app/StatusUnknownKeyApiTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.StatusUnknownKeyApiTest' --tests 'wardrobe.app.UnreadableBodyMessageTest' --tests 'wardrobe.app.StatusApiTest'`
+- expect: green; `PUT /items/white-shirt/status {"status":"CLEAN","note":"x"}` is 400 `BAD_REQUEST` with message `note: not a field of this request; the only field is status` and `fields: ["note"]` (or without `fields` if the error view used there has none), and the item's status is unchanged; `[]`, `null` and `{"status":"DIRTY"}` keep the message `UnreadableBodyMessageTest` pins
+- source: docs/backlog/proposals/2026-12-18-user.md#3
+- added: 2026-12-18
+
+Why: today that body answers «the body must be JSON like {"status": "IN_WASH"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP» (`ApiErrors.java:133-134`), though CLEAN is one of them — the message points at the wrong thing. `PriceController.java:78-83` already words the same case as `<key>: not a field of this request; the only field is tenge`.
+
+Read `StatusController.java`, `ApiErrors.java:118-135`, `PriceController.java:75-95` and
+`UnreadableBodyMessageTest.java` first. Find how the status body is read (it fails on the unknown key today); make the
+unknown key reach a `StatusController.BadRequest` with the message above, the first unknown key in body order. Do not
+change `ApiErrors.unreadable` or the pinned message. New test file only.
+
+### AUTO-20261218-9 — A missing parameter of today's outfit says what to send
+- status: todo
+- size: S
+- paths: `app/src/main/java/wardrobe/app/web/TodayErrors.java`, `app/src/test/java/wardrobe/app/TodayMissingParameterTest.java`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.TodayMissingParameterTest' --tests 'wardrobe.app.TodayApiTest' --tests 'wardrobe.app.StrictQueryApiTest'`
+- expect: green; `GET /outfits/today` → 400 `the parameter occasion is required: one of OFFICE, WEEKEND, EVENING, SPORT`; `GET /outfits/today?occasion=OFFICE` → 400 `the parameter celsius is required: a whole number of degrees from -60 to 60`; the occasion list is read from `Occasion.values()` and the range from `Weather.MIN_CELSIUS`/`MAX_CELSIUS`, not typed
+- source: docs/backlog/proposals/2026-12-18-user.md#4
+- added: 2026-12-18
+
+Why: today both answer only «the parameter occasion is required» / «the parameter celsius is required» (`TodayErrors.java:24-28`), while a wrong value of the same parameter lists the choices (`TodayErrors.java:30-44`) and `GET /weather/needs` without celsius says «a whole number of degrees from -60 to 60». A person must guess.
+
+Read `TodayErrors.java` and `TodayApiTest.java:150-158` (it checks only that the message contains `occasion`) first.
+In `missing`, append `: ` and the same words the type-mismatch branch uses for that parameter (one private helper
+shared by both handlers, so the words live once). Any other missing parameter keeps the plain message. New test file
+only.
+
+### AUTO-20261218-10 — A trip return refused for its status names the item and the statuses as words
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/trip/TripMoves.java`, `domain/src/test/java/wardrobe/domain/trip/TripReturnStatusMessageTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.trip.*' && ./gradlew :app:test --tests '*Trip*'`
+- expect: green; bringing back the sample's `weekend-white-linen-dress` as IN_REPAIR throws with message `item weekend-white-linen-dress cannot come back from a trip as IN_REPAIR: only CLEAN or IN_WASH` (statuses joined as «A or B», «A, B or C», from `ItemStatus.ON_TRIP.next()` in enum order), with no `[` or `]`; nothing moves; existing trip tests unchanged and green
+- source: docs/backlog/proposals/2026-12-18-user.md#5
+- added: 2026-12-18
+
+Why: `POST /trips/returns {"items":[{"id":"weekend-white-linen-dress","status":"IN_REPAIR"}]}` answers «… as IN_REPAIR: only [CLEAN, IN_WASH]» (`TripMoves.java:80-81` prints a Java `Set`), while `IllegalStatusChange` words the same table as «it can go to CLEAN or IN_REPAIR».
+
+Read `TripMoves.java:70-95` and `IllegalStatusChange.java` (its private `names`) first. Word the list as
+`IllegalStatusChange` does; if you make that helper reachable instead of copying it, keep `IllegalStatusChange`'s
+messages exactly as they are (`IllegalStatusChangeMessageTest`). The check runs before the items are looked up, so it
+has only the id; keep the id (a name lookup there would change the order of checks). New test file only.
+
+### AUTO-20261218-11 — A score line names a patterned item by name, not by its slug
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/suggest/Ranking.java`, `domain/src/test/java/wardrobe/domain/suggest/RankingNamesTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.suggest.*' && ./gradlew :app:test --tests 'wardrobe.app.SuggestionsApiTest' --tests 'wardrobe.app.TodayApiTest'`
+- expect: green; one patterned item `t` named `Test striped top` gives `one patterned item: Test striped top (t) (striped)`; two give `2 patterned items: <name> (<id>), <name> (<id>)`; the unknown-pattern and unknown-colour reasons stay word for word (`RankingTest.java:158` unchanged and green); points and `earned` unchanged
+- source: docs/backlog/proposals/2026-12-18-user.md#6
+- added: 2026-12-18
+
+Why: `GET /outfits/today?occasion=SPORT&celsius=25` gives the score line «one patterned item: weekend-orange-tote (printed)» (`Ranking.java:111`) next to check lines that say «Orange printed cotton tote». AUTO-20261203-4 decided a reason names an item as `<name> (<id>)`.
+
+Read `Ranking.java:100-120` and, if it exists by then, `Item.label()` (AUTO-20261216-5); use it, else write
+`item.name() + " (" + item.id().value() + ")"` inline. Change only the two patterned-item branches. New test file only.

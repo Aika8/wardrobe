@@ -1478,6 +1478,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
   on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
   `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.
+- AUTO-20261207-1: `PackingList` gains `List<Item> alone` — the packed tops, shoes and outerwear that go with none
+  of the packed bottoms by the rule (empty with no bottom). Not taken: changing the packing order. Not shown over
+  REST yet (needs a contract change). Undo: remove the component.
 - WR-110 (issue #174): `wearable` is in the `Item` schema of `api/openapi.yaml` as an optional boolean that the
   server always sends (`ItemView`, from `item.availableForOutfit()`); `WearableApiTest` pins that every item of
   `GET /items` carries it, so the client may rely on it from this server. It is not `required`, because a required

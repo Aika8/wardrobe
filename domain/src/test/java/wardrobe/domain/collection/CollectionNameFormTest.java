@@ -4,11 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.text.Normalizer;
 import org.junit.jupiter.api.Test;
 import wardrobe.domain.ItemStatus;
 
-/** Names that differ only in Unicode form (composed «й» vs «и» + U+0306) are one name, stored as NFC. */
+/** Names that differ only in how «й»/«ё» are written (one letter vs «и» + U+0306) are one name, stored composed. */
 class CollectionNameFormTest {
     private static final String COMPOSED = "Мой офис";
     private static final String DECOMPOSED = "Мои\u0306 офис";
@@ -20,7 +19,8 @@ class CollectionNameFormTest {
     @Test
     void theTwoFormsDifferAsStrings() {
         assertTrue(!COMPOSED.equals(DECOMPOSED));
-        assertEquals(COMPOSED, Normalizer.normalize(DECOMPOSED, Normalizer.Form.NFC));
+        assertEquals(8, COMPOSED.length());
+        assertEquals(9, DECOMPOSED.length());
     }
 
     @Test
@@ -50,7 +50,7 @@ class CollectionNameFormTest {
     }
 
     @Test
-    void theStoredNameIsNfc() {
+    void theStoredNameHasTheComposedLetter() {
         var office = book.create("  " + DECOMPOSED + " ");
 
         assertEquals(COMPOSED, office.name());
@@ -60,8 +60,14 @@ class CollectionNameFormTest {
     }
 
     @Test
-    void lengthIsCountedAfterNfc() {
-        // 20 × «й» + 20 × «ё», each decomposed: 80 code points before NFC, 40 after.
+    void capitalLettersAreComposedToo() {
+        assertEquals("ЙЁ", ItemCollection.checkedName("И\u0306Е\u0308"));
+        assertEquals(ItemCollection.nameKey("Ёлка"), ItemCollection.nameKey("е\u0308лка"));
+    }
+
+    @Test
+    void lengthIsCountedAfterComposing() {
+        // 20 × «й» + 20 × «ё», each decomposed: 80 code points before composing, 40 after.
         String decomposed = "и\u0306".repeat(20) + "е\u0308".repeat(20);
         assertEquals(80, decomposed.codePointCount(0, decomposed.length()));
 
@@ -72,7 +78,7 @@ class CollectionNameFormTest {
     }
 
     @Test
-    void fortyOneLettersAfterNfcAreStillTooLong() {
+    void fortyOneLettersAfterComposingAreStillTooLong() {
         String decomposed = "и\u0306".repeat(41);
 
         assertThrows(IllegalArgumentException.class, () -> ItemCollection.checkedName(decomposed));

@@ -676,11 +676,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   stored collection, so an item that comes back reappears. Not taken: pruning the stored ids on view (a read that
   writes). Undo: `CollectionBook.view`. `delete` of an unknown collection throws `UnknownCollection`, like every
   other operation.
-- AUTO-20261206-3: `ItemCollection.checkedName` normalises the name to Unicode NFC
-  (`java.text.Normalizer`, `Form.NFC`) before trimming and counting, so the stored name and `nameKey` are NFC: «Мой
-  офис» with a composed «й» and with «и» + U+0306 clash as `DuplicateCollectionName`, and a decomposed letter counts
-  once against `MAX_NAME`. Not taken: leaving the forms distinct (names that look the same would not clash). Undo:
-  drop the `Normalizer.normalize` call in `checkedName`.
+- AUTO-20261206-3: `ItemCollection.checkedName` composes a decomposed «й», «Й», «ё», «Ё» («и»/«И» + U+0306,
+  «е»/«Е» + U+0308) into the single letter before trimming and counting, so the stored name and `nameKey` carry the
+  composed letter: «Мой офис» written either way clashes as `DuplicateCollectionName`, and such a letter counts once
+  against `MAX_NAME`. No `java.text` in `domain/` (decision in #391). Not taken: allowing `java.text.Normalizer` in
+  `ArchitectureTest` (an existing test, Aika's call); normalising in the controllers (a domain caller that skips
+  them would compare raw names). Undo: when Aika allows `java.text.Normalizer` in the ArchUnit rule, replace
+  `composeCyrillic` with `Normalizer.normalize(…, Form.NFC)`.
 - WR-111: a 405 also sends the `Allow` header with the methods the path takes, and the message names them
   ("/items does not take DELETE (it takes GET)"); a 404 for an unknown path says "there is nothing at <path>".
   `ErrorView` keeps a two-argument constructor so every existing error stays as it was; `fields` is left out of the

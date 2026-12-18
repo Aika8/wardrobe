@@ -1499,3 +1499,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   which builds whole sentences from an `Item` and exposes no per-status words to reuse. Undo: switch
   `OutfitGenerator.java:41` to `new ItemNotClean(a.id(), a.name(), a.status())` and change that test's assertion to
   the name and «in repair» in one commit (Aika's change).
+- AUTO-20261207-6 (client `listItems` filter): the task says `status` is «sent once when given» but not what a blank
+  one means. Chosen: an empty or blank `status` adds no parameter, like a blank `q` (the contract reads absent, empty
+  and blank `status` alike as «every item», so nothing changes on the wire's meaning); a non-blank one is sent as given,
+  unchecked (the server answers 400). Not taken: sending `status=` as given (a pointless parameter). Undo: drop the
+  `trim() !== ''` test on `status` in `itemsQuery` (`client/src/api/items.ts`).

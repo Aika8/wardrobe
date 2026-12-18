@@ -273,3 +273,9 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261218-4 ← docs/backlog/proposals/2026-12-18-analyst.md#4 «Read the Russian keys `сезонность` as `seasons` and `состав` as `fabric`»
 - accepted: AUTO-20261218-5 ← docs/backlog/proposals/2026-12-18-analyst.md#5 «Drop curly single quotes around a card value, and emphasis inside the quotes»
 - accepted: AUTO-20261218-6 ← docs/backlog/tech-debt/2026-12-18-AUTO-20261207-3-1.md#1 «Let ItemNotClean and OutfitProblem.NotClean share one table of where an item is»
+- accepted: AUTO-20261218-7 ← docs/backlog/proposals/2026-12-18-user.md#2 «The empty outfit of the day says «для повода», not «нет чистой обуви» when the shoes are clean»
+- accepted: AUTO-20261218-8 ← docs/backlog/proposals/2026-12-18-user.md#3 «A status body with an unknown key names that key»
+- accepted: AUTO-20261218-9 ← docs/backlog/proposals/2026-12-18-user.md#4 «A missing parameter of today's outfit says what to send»
+- accepted: AUTO-20261218-10 ← docs/backlog/proposals/2026-12-18-user.md#5 «A trip return refused for its status names the item and the statuses as words»
+- accepted: AUTO-20261218-11 ← docs/backlog/proposals/2026-12-18-user.md#6 «A score line names a patterned item by name, not by its slug»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-18-user.md#1 «SPORT asks for one sports item and EVENING for one formal item»: path api/openapi.yaml is protected, visual, or build/test/contract configuration

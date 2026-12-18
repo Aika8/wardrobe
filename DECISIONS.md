@@ -1469,6 +1469,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
   `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
   elastane — they stay unknown. Undo: remove the six entries.
+- AUTO-20261205-5: superseded by `client/test/fit-notes.test.mjs` (WR-150, #341), which already reads the `FitNote`
+  `kind`/`part` enums of `api/openapi.yaml`, holds the same kind→parts map and pins each `noteText` to Russian words.
+  Choice (decision on parked issue #387): drop the task, add no `fit-words.test.mjs`. Not taken: a narrow new test
+  for "no Latin letter at all"; the task as written (a duplicate test). Undo: propose the narrow test as a new task.
 - AUTO-20261205-4 (analyst 2026-12-05): proposals and summary PRs count toward the executor's limit of 3 open
   agent PRs (`decide_executor`, `next` in `scripts/backlog/backlog.py`; `MAX_OPEN_AGENT_PRS = 3`), so while the
   day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
@@ -1477,3 +1481,21 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261207-1: `PackingList` gains `List<Item> alone` — the packed tops, shoes and outerwear that go with none
   of the packed bottoms by the rule (empty with no bottom). Not taken: changing the packing order. Not shown over
   REST yet (needs a contract change). Undo: remove the component.
+- WR-110 (issue #174): `wearable` is in the `Item` schema of `api/openapi.yaml` as an optional boolean that the
+  server always sends (`ItemView`, from `item.availableForOutfit()`); `WearableApiTest` pins that every item of
+  `GET /items` carries it, so the client may rely on it from this server. It is not `required`, because a required
+  `wearable` makes `SuggestionContractTest > goodExamplesValidate()` fail (its `SHIRT` / `TROUSERS` Item examples
+  have no `wearable`) and agent PRs may not change an existing test. Not taken: adding
+  `app/src/test/java/wardrobe/app/SuggestionContractTest.java` to WR-110's paths, or a task that edits its examples —
+  both change an existing test. Undo: add `wearable` to `required` of `Item` and `"wearable": true` to the `SHIRT`
+  and `TROUSERS` examples of `SuggestionContractTest` in one commit (Aika's change).
+- AUTO-20261207-3 — the task asked to call the new `ItemNotClean(id, name, status)` from both `Suggest.java` and
+  `OutfitGenerator.java`. Choice: only `Suggest` uses it (it is the only path REST takes for
+  `GET /items/{id}/outfits`, `/suggestions` and `/today`); `OutfitGenerator` keeps the two-argument constructor,
+  because the existing `OutfitGeneratorTest > anchorThatIsNotCleanIsRefusedNamingItsStatus` asserts that message
+  contains `IN_REPAIR`, and agent PRs may not change an existing test. Not taken: changing that test (protected),
+  or parking the whole task (the user-visible message would stay wrong). The words «in the wash / in repair / away
+  on a trip» are a small private table in `ItemNotClean` with the same words as `OutfitProblem.NotClean#message()`,
+  which builds whole sentences from an `Item` and exposes no per-status words to reuse. Undo: switch
+  `OutfitGenerator.java:41` to `new ItemNotClean(a.id(), a.name(), a.status())` and change that test's assertion to
+  the name and «in repair» in one commit (Aika's change).

@@ -7732,3 +7732,19 @@ is an opening of one pair and the closing of `‚…‘`, as `“` already is fo
 so check both pairs in the test). Update the Javadoc of `unquote` and, in `docs/cards.md`, the
 bullet «a value in quotes» (straight, curly or guillemets; emphasis inside the quotes is dropped too). New test file
 only.
+
+### AUTO-20261218-6 — Let ItemNotClean and OutfitProblem.NotClean share one table of where an item is
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/ItemStatus.java`, `domain/src/main/java/wardrobe/domain/outfit/OutfitProblem.java`, `domain/src/main/java/wardrobe/domain/suggest/ItemNotClean.java`, `domain/src/test/java/wardrobe/domain/ItemStatusWhereTest.java`
+- verify: `./gradlew :domain:test`
+- expect: green; «in the wash», «in repair», «away on a trip» appear in exactly one main source file of `domain/`
+- source: docs/backlog/tech-debt/2026-12-18-AUTO-20261207-3-1.md#1
+- added: 2026-12-18
+
+Why: `domain/src/main/java/wardrobe/domain/suggest/ItemNotClean.java` (`where`) repeats the words of `domain/src/main/java/wardrobe/domain/outfit/OutfitProblem.java:22-24`, because `OutfitProblem.NotClean` builds whole sentences from an `Item` and exposes no per-status words; one wording lives in two places; found by AUTO-20261207-3, executor, 2026-12-18
+
+Add one place that turns a not-clean `ItemStatus` into words (for example a method `where()` on `ItemStatus`, or a
+small public helper in `domain/`), and make both `OutfitProblem.NotClean#message()` and `ItemNotClean`'s
+three-argument constructor use it. The messages must not change by a single character. A new test file checks the
+three words.

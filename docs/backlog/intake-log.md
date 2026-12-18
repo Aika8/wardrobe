@@ -272,3 +272,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261218-3 ← docs/backlog/proposals/2026-12-18-analyst.md#3 «Test that the Russian keys, season phrases and fibres listed in `docs/cards.md` are what the parser reads»
 - accepted: AUTO-20261218-4 ← docs/backlog/proposals/2026-12-18-analyst.md#4 «Read the Russian keys `сезонность` as `seasons` and `состав` as `fabric`»
 - accepted: AUTO-20261218-5 ← docs/backlog/proposals/2026-12-18-analyst.md#5 «Drop curly single quotes around a card value, and emphasis inside the quotes»
+- accepted: AUTO-20261218-6 ← docs/backlog/tech-debt/2026-12-18-AUTO-20261207-3-1.md#1 «Let ItemNotClean and OutfitProblem.NotClean share one table of where an item is»

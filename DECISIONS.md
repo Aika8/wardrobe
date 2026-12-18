@@ -1440,3 +1440,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   further mark of that pair; then trims again. So `name: "White tee"` is `White tee` and `colour: "white"` is WHITE;
   `Пальто "Осень"`, `"Осень" и "Зима"` and a lone `"` stay as written, `""` is a missing value. Not taken: removing
   quotes inside a value; leaving them. Undo: remove the `unquote` helper.
+- **AUTO-20261206-12, clothes short by design and the size form** (`wardrobe.domain.avatar.Fit`, beside the WR-018
+  eases). With the invented figure, a tee (sleeve 200), running shorts (inseam 120) and a short-sleeved dress
+  (sleeve 180) got «рукав короче» / «по длине коротко»: `Fit` cannot tell a design from a misfit, and an absent
+  field gives no note. Choice: keep `Fit`; the size form, when it comes, leaves `sleeve` empty for short sleeves and
+  `inseam` empty for shorts, skirts and cropped legs (pinned by `FitShortByDesignTest`). Not taken: a percent
+  threshold in `Fit` (breaks the pinned `FitTest` boundaries); a new `FitNote` kind (a contract change). Undo: delete
+  the test and this bullet.

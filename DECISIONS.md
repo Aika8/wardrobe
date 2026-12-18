@@ -1467,3 +1467,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
   on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
   `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.
+- WR-110 (issue #174): `wearable` is in the `Item` schema of `api/openapi.yaml` as an optional boolean that the
+  server always sends (`ItemView`, from `item.availableForOutfit()`); `WearableApiTest` pins that every item of
+  `GET /items` carries it, so the client may rely on it from this server. It is not `required`, because a required
+  `wearable` makes `SuggestionContractTest > goodExamplesValidate()` fail (its `SHIRT` / `TROUSERS` Item examples
+  have no `wearable`) and agent PRs may not change an existing test. Not taken: adding
+  `app/src/test/java/wardrobe/app/SuggestionContractTest.java` to WR-110's paths, or a task that edits its examples —
+  both change an existing test. Undo: add `wearable` to `required` of `Item` and `"wearable": true` to the `SHIRT`
+  and `TROUSERS` examples of `SuggestionContractTest` in one commit (Aika's change).

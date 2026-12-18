@@ -676,6 +676,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   stored collection, so an item that comes back reappears. Not taken: pruning the stored ids on view (a read that
   writes). Undo: `CollectionBook.view`. `delete` of an unknown collection throws `UnknownCollection`, like every
   other operation.
+- AUTO-20261206-3: `ItemCollection.checkedName` composes a decomposed «й», «Й», «ё», «Ё» («и»/«И» + U+0306,
+  «е»/«Е» + U+0308) into the single letter before trimming and counting, so the stored name and `nameKey` carry the
+  composed letter: «Мой офис» written either way clashes as `DuplicateCollectionName`, and such a letter counts once
+  against `MAX_NAME`. No `java.text` in `domain/` (decision in #391). Not taken: allowing `java.text.Normalizer` in
+  `ArchitectureTest` (an existing test, Aika's call); normalising in the controllers (a domain caller that skips
+  them would compare raw names). Undo: when Aika allows `java.text.Normalizer` in the ArchUnit rule, replace
+  `composeCyrillic` with `Normalizer.normalize(…, Form.NFC)`.
 - WR-111: a 405 also sends the `Allow` header with the methods the path takes, and the message names them
   ("/items does not take DELETE (it takes GET)"); a 404 for an unknown path says "there is nothing at <path>".
   `ErrorView` keeps a two-argument constructor so every existing error stays as it was; `fields` is left out of the
@@ -1445,6 +1452,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   further mark of that pair; then trims again. So `name: "White tee"` is `White tee` and `colour: "white"` is WHITE;
   `Пальто "Осень"`, `"Осень" и "Зима"` and a lone `"` stay as written, `""` is a missing value. Not taken: removing
   quotes inside a value; leaving them. Undo: remove the `unquote` helper.
+- AUTO-20261204-8: which places may hold a tracked `.png`? Besides `docs/backlog/reports/screens/` and `client/`,
+  `client/test/repo-no-photos.test.mjs` also allows `docs/design/proposals/` — rendered client screenshots, the same
+  kind as the report screens (decision on parked issue #382). Not taken: moving those screenshots to
+  `docs/backlog/reports/screens/` (`docs/design/` is Aika's, links break); deleting them (loses the before/after
+  evidence). Undo: remove `docs/design/proposals/` from the test's `PNG_ALLOWED`.
 - **AUTO-20261206-12, clothes short by design and the size form** (`wardrobe.domain.avatar.Fit`, beside the WR-018
   eases). With the invented figure, a tee (sleeve 200), running shorts (inseam 120) and a short-sleeved dress
   (sleeve 180) got «рукав короче» / «по длине коротко»: `Fit` cannot tell a design from a misfit, and an absent
@@ -1461,3 +1473,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `kind`/`part` enums of `api/openapi.yaml`, holds the same kind→parts map and pins each `noteText` to Russian words.
   Choice (decision on parked issue #387): drop the task, add no `fit-words.test.mjs`. Not taken: a narrow new test
   for "no Latin letter at all"; the task as written (a duplicate test). Undo: propose the narrow test as a new task.
+- AUTO-20261205-4 (analyst 2026-12-05): proposals and summary PRs count toward the executor's limit of 3 open
+  agent PRs (`decide_executor`, `next` in `scripts/backlog/backlog.py`; `MAX_OPEN_AGENT_PRS = 3`), so while the
+  day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
+  on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
+  `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.

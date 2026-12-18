@@ -13,7 +13,7 @@ import wardrobe.domain.ItemId;
  * item may be in many: a collection is not an outfit (intent 01, invariant 9: no limit on collections or items).
  */
 public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
-    /** Longest name, in characters (code points), after trimming. */
+    /** Longest name, in characters (code points), after composing «й»/«ё» and trimming. */
     public static final int MAX_NAME = 40;
 
     public ItemCollection {
@@ -36,7 +36,9 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
     }
 
     /**
-     * {@code name} trimmed of whitespace, of no-break spaces (U+00A0, U+2007, U+202F) and of format characters
+     * {@code name} with a decomposed «й», «Й», «ё», «Ё» (as iOS or pasted text may give: «и» + U+0306, «е» + U+0308)
+     * composed into the single letter, so it clashes with the composed name and counts once against
+     * {@link #MAX_NAME}; trimmed of whitespace, of no-break spaces (U+00A0, U+2007, U+202F) and of format characters
      * ({@link Character#FORMAT}, such as a zero-width space) at both ends, so names that look the same are the same;
      * spaces inside the name stay, and so do format characters inside it (a ZWJ in an emoji sequence, the tags of a
      * subdivision flag) and visible format characters at the edges (emoji tags, prepended concatenation marks such as
@@ -46,7 +48,7 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
      * controls): such a name would show as an empty-looking title that cannot be told apart.
      */
     public static String checkedName(String name) {
-        String trimmed = trim(name == null ? "" : name);
+        String trimmed = trim(composeCyrillic(name == null ? "" : name));
         int length = trimmed.codePointCount(0, trimmed.length());
         if (length < 1 || length > MAX_NAME) {
             throw new IllegalArgumentException("a collection name has 1–" + MAX_NAME + " characters");
@@ -61,6 +63,17 @@ public record ItemCollection(CollectionId id, String name, List<ItemId> items) {
             throw new IllegalArgumentException("a collection name has at least one visible character");
         }
         return trimmed;
+    }
+
+    /**
+     * «и»/«И» + combining breve (U+0306) and «е»/«Е» + combining diaeresis (U+0308) as the composed «й», «Й», «ё», «Ё».
+     * Only these four: the domain may not use {@code java.text.Normalizer} (ArchUnit rule), so this is not full NFC.
+     */
+    private static String composeCyrillic(String name) {
+        return name.replace("\u0438\u0306", "\u0439")
+                .replace("\u0418\u0306", "\u0419")
+                .replace("\u0435\u0308", "\u0451")
+                .replace("\u0415\u0308", "\u0401");
     }
 
     /** Emoji tag characters (U+E0020–U+E007F): FORMAT, but part of a visible flag such as England's, so kept. */

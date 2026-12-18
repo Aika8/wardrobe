@@ -23,6 +23,8 @@ A `seasons` value that is wholly one season phrase reads as the seasons it names
 `all seasons`, `all-season`, `year-round`, `круглый год`, `все сезоны` and `всесезонный` (every form) are all four
 seasons, `демисезонный` (every form) is spring and autumn; a phrase mixed with other words (`winter, all`) stays unknown.
 The name is free text and is kept as written (trimmed), in any language.
+The fibres `polyester`, `acrylic`, `nylon` (`полиэстер`, `акрил`, `нейлон`) read as fabric `synthetic`; viscose and
+blends (`cotton, polyester`, `polyester blend`) stay unknown (AUTO-20261206-11).
 
 ## What real answers look like around it
 

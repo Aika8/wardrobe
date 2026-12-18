@@ -1450,3 +1450,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   kind as the report screens (decision on parked issue #382). Not taken: moving those screenshots to
   `docs/backlog/reports/screens/` (`docs/design/` is Aika's, links break); deleting them (loses the before/after
   evidence). Undo: remove `docs/design/proposals/` from the test's `PNG_ALLOWED`.
+- AUTO-20261206-11: `fabric: polyester` (and `nylon`, `acrylic`) was UNREADABLE, though a label or a model names the
+  fibre, not the class. Choice: six exact words read as `SYNTHETIC` — `polyester`, `acrylic`, `nylon` in
+  `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
+  `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
+  elastane — they stay unknown. Undo: remove the six entries.

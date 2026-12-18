@@ -130,6 +130,10 @@ final class RussianWords {
             Map.entry("кожа", Fabric.LEATHER),
             Map.entry("трикотаж", Fabric.KNIT),
             Map.entry("синтетика", Fabric.SYNTHETIC),
+            // fibres that are synthetic by definition (AUTO-20261206-11)
+            Map.entry("полиэстер", Fabric.SYNTHETIC),
+            Map.entry("акрил", Fabric.SYNTHETIC),
+            Map.entry("нейлон", Fabric.SYNTHETIC),
             // Season
             Map.entry("зима", Season.WINTER),
             Map.entry("весна", Season.SPRING),

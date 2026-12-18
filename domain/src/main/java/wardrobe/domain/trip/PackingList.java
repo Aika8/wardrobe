@@ -10,16 +10,24 @@ import wardrobe.domain.ItemType;
 
 /**
  * What {@link PackTrip} packs for a trip (WR-078): the needs it was packed against, the items chosen per slot (a slot
- * needing 0 is absent) and every slot that could not be filled. Immutable; slots are in {@link ItemType} order.
+ * needing 0 is absent), every slot that could not be filled, and for each such short slot the items that suit the
+ * trip but are not clean ({@code waiting}; a slot that is not short has no key). Immutable; slots are in
+ * {@link ItemType} order.
  */
-public record PackingList(TripNeeds needs, Map<ItemType, List<Item>> chosen, List<Shortage> shortages) {
+public record PackingList(TripNeeds needs, Map<ItemType, List<Item>> chosen, List<Shortage> shortages,
+                          Map<ItemType, List<Item>> waiting) {
 
     public PackingList {
         Objects.requireNonNull(needs, "needs");
-        Map<ItemType, List<Item>> ordered = new EnumMap<>(ItemType.class);
-        chosen.forEach((slot, items) -> ordered.put(slot, List.copyOf(items)));
-        chosen = Collections.unmodifiableMap(ordered);
+        chosen = copyOf(chosen);
         shortages = List.copyOf(shortages);
+        waiting = copyOf(waiting);
+    }
+
+    private static Map<ItemType, List<Item>> copyOf(Map<ItemType, List<Item>> bySlot) {
+        Map<ItemType, List<Item>> ordered = new EnumMap<>(ItemType.class);
+        bySlot.forEach((slot, items) -> ordered.put(slot, List.copyOf(items)));
+        return Collections.unmodifiableMap(ordered);
     }
 
     /** A slot with fewer clean items that suit the trip than it needs; all of the found ones are packed. */

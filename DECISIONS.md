@@ -1478,3 +1478,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
   on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
   `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.
+- AUTO-20261207-2 — a trip slot short of clean items also showed nothing of the items that would suit it once washed
+  or mended. Chosen: `PackingList` keeps the suitable-but-not-clean items of every short slot in a component
+  `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that
+  is not short has no key. Not taken: a longer `Shortage.message()` or a new `Shortage` component (pinned in
+  `PackTripTest`), packing them (invariant 1). Undo: remove the component.

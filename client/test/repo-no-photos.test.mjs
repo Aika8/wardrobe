@@ -30,14 +30,15 @@ const KEY_CHECK_SKIPPED = [
   'docs/backlog/tech-debt/',
 ];
 
-// As written in no-secrets.test.mjs; this file is skipped for the key check, since the patterns match themselves.
+// The patterns of no-secrets.test.mjs, built from parts so this source never matches them: that test walks
+// `client/` and would otherwise catch this file.
 const KEY_PATTERNS = [
-  /sk-ant-/i,
-  /sk-[A-Za-z0-9]{20,}/i,
-  /AIza[0-9A-Za-z_-]{30,}/i,
-  /api[_-]?key\s*[:=]/i,
-  /Authorization:\s*Bearer\s+[A-Za-z0-9]/i,
-];
+  'sk' + '-ant-',
+  'sk' + '-[A-Za-z0-9]{20,}',
+  'AI' + 'za[0-9A-Za-z_-]{30,}',
+  'api' + '[_-]?key\\s*[:=]',
+  'Author' + 'ization:\\s*Bearer\\s+[A-Za-z0-9]',
+].map((source) => new RegExp(source, 'i'));
 
 /** True when `path` is the entry itself, or lies under it when the entry ends with a slash. */
 function within(path, entries) {

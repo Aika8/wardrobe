@@ -7621,3 +7621,114 @@ now conflict (`grep -ril '^material' domain/src/test/resources/cards/` — empty
 make the change and say so in the PR. Update the Javadoc above `KEY_ALIASES` and `valuesByKey`; one bullet in
 `docs/cards.md` under «What real answers look like around it»: «the key `material` — read as `fabric`». New test file
 only; run `make test`.
+
+### AUTO-20261218-1 — No tracked png in the client outside `client/assets/`, and no raw camera, AVIF or video file anywhere
+- status: todo
+- size: S
+- paths: `client/test/repo-no-photos-client.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/repo-no-photos-client.test.mjs test/repo-no-photos.test.mjs`
+- expect: green on the current tree; the new test lists the tracked files (`git ls-files -z` from the repository root, as `repo-no-photos.test.mjs` does) and fails, naming the path, on a `.png` under `client/` that is not under `client/assets/`, and on any tracked file ending (any letter case) in `.avif`, `.jxl`, `.raw`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.rw2`, `.mov`, `.mp4`, `.m4v`, `.3gp`; its helper cases show `client/src/me.png` and `client/test/fixtures/item.PNG` reported, `client/assets/icon.png` and `docs/backlog/reports/screens/x.png` not reported, `x/IMG_1.CR2`, `a.avif`, `client/b.MOV` reported; `repo-no-photos.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-18-analyst.md#1
+- added: 2026-12-18
+
+Why: CLAUDE.md:40 says photos of Aika and of her items are never committed, and AUTO-20261204-8 (merged 2026-12-18) checks it in `client/test/repo-no-photos.test.mjs`, but its `PNG_ALLOWED` (`client/test/repo-no-photos.test.mjs:22`) lets a `.png` anywhere under `client/` pass — a photo of an item saved as `client/src/item.png` or a test fixture would be green — although `git ls-files | grep -i '\.png$'` shows no png under `client/` at all today (the 62 tracked pngs are under `docs/backlog/reports/screens/` and `docs/design/proposals/`). Its `PHOTO_EXT` (line 21) also misses what a phone or camera writes besides JPEG/HEIC: raw files, AVIF/JPEG XL and video (a short clip of Aika in an outfit is the same personal data). The existing test may not be edited (append-only), so a new file closes the gap.
+
+Decision (without Aika): inside `client/` a png is allowed only under `client/assets/` (where an Expo app keeps its
+icon and splash); raw camera, AVIF, JPEG XL and video extensions are refused anywhere; not taken: keeping all of
+`client/` open (nothing there needs it), refusing every png in `client/` (an app icon will come); undo: delete the new
+test file. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's
+id, and say it narrows `PNG_ALLOWED` of AUTO-20261204-8 without editing that test.
+
+Read `client/test/repo-no-photos.test.mjs` first and copy its style: `ROOT`, `trackedFiles()`, a pure
+`problems(path)` helper over the repository-relative path, one test over the real listing and small tests feeding the
+helper invented paths. Paths only — no file contents are read. No other file changes; do not edit
+`repo-no-photos.test.mjs` or `no-secrets.test.mjs`. Run `make test`.
+
+### AUTO-20261218-2 — Read a season phrase written with a space or a hyphen alike, and «круглый год»'s near phrases
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserSeasonPhraseGapTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `seasons:` `all season`, `all-seasons`, `All  Seasons` (two spaces), `year round`, `Year-Round`, `all year`, `all year round`, `all-year-round` each give WINTER, SPRING, SUMMER, AUTUMN with no `seasons` doubt; «весь год», «круглый  год» (two spaces) and «круглый-год» give all four; «демисезон» gives SPRING, AUTUMN; `all, winter`, `year`, `round`, `all summer`, `зима, демисезон` stay unknown with one UNREADABLE doubt whose `raw` is the value as written; the new test's first case fails before the change; `CardParserSeasonPhrasesTest` and every other existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-18-analyst.md#2
+- added: 2026-12-18
+
+Why: AUTO-20261206-9 (merged 2026-12-17) reads season phrases by an exact lower-cased lookup (`CardParser.java:58-62`, `:313`; `RussianWords.java:180`, `:216`), so `all-season` and `all seasons` are all four seasons but `all season`, `all-seasons` and `year round` are UNREADABLE — while the same parser reads spaces and hyphens alike in a formality (`WORD_GAP`, `CardParser.java:64`, `:255`; `docs/cards.md`: «a formality may use a space or a hyphen for `_`»). «Демисезон», the noun on most Russian spring-and-autumn labels, is missing although every adjective form of «демисезонный» is read.
+
+Decision (without Aika): before the phrase lookup (English and Russian alike) the value is lower-cased and every run
+of spaces and hyphens becomes one space; the tables hold the spaced form (`all`, `all season`, `all seasons`,
+`year round`, `all year`, `all year round`; `круглый год`, `все сезоны`, `весь год`, the «всесезонный» and
+«демисезонный» forms, and `демисезон`); not taken: a closest-word match (a guess, intent 01 invariant 5), leaving the
+variants unknown; undo: drop the gap normalising and the three added phrases. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `CardParser.seasons`, `RussianWords.seasonPhrase`, `CardParserSeasonPhrasesTest.java` and the AUTO-20261206-9
+bullet of `DECISIONS.md` first. Put the gap rule in one small private helper in `CardParser` that both lookups use
+(pass the normalised value to `RussianWords.seasonPhrase`, which keeps its own «ё» → «е»). The comma split for
+ordinary season lists stays as it is. In `docs/cards.md`, in the season phrase sentence, list the new phrases and add
+«spaces and hyphens between the words of a phrase are alike». New test file only.
+
+### AUTO-20261218-3 — Test that the Russian keys, season phrases and fibres listed in `docs/cards.md` are what the parser reads
+- status: todo
+- size: S
+- paths: `domain/src/test/java/wardrobe/domain/card/CardsDocWordsTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.CardsDocWordsTest'`
+- expect: green on the current code; every backticked key of the «keys in Russian» bullet of `docs/cards.md` (split also on `/`) is recognised — `CardParser.read(key + ": zzz")` gives fewer than seven MISSING doubts — and `стиль`, `имя` give seven MISSING doubts; every backticked phrase of the season-phrase sentence after «(AUTO-20261206-9):» and before «are all four» gives all four seasons, `демисезонный` gives SPRING, AUTUMN, and `winter, all` stays unknown; every backticked fibre before «read as fabric `synthetic`» gives SYNTHETIC and every backticked value after «viscose and blends» stays UNKNOWN; each helper fails, naming the word, when fed a copy of the text with one word misspelled (non-vacuity)
+- source: docs/backlog/proposals/2026-12-18-analyst.md#3
+- added: 2026-12-18
+
+Why: three parser tasks merged in the last day each added a list to `docs/cards.md` and a table in code — Russian keys (`docs/cards.md:36`, `RussianWords.java:167`), season phrases (`docs/cards.md:22-24`, `CardParser.java:58`, `RussianWords.java:180`), synthetic fibres (`docs/cards.md:26-27`, `CardParser.java:51-53`) — and nothing compares them; the queued AUTO-20261216-8 (`CardsDocTest`) covers only the garment-word table and fixture lists. A word added to one side only would go unseen, and the doc is the spec a model will be asked to follow.
+
+Read `docs/cards.md`, the queued task AUTO-20261216-8 in `docs/backlog/QUEUE.md` (same approach: find the file with
+`Path.of("..", "docs", "cards.md")` and an `assertTrue(Files.isRegularFile(...))` saying where it looked, as
+`domain/src/test/java/wardrobe/domain/NoFloatingPointTest.java` does) and `CardParserRussianKeysTest.java` first.
+Find each sentence by a fixed anchor («keys in Russian», «reads as the seasons it names», «read as fabric
+`synthetic`») and take the backticked words with plain string code in small package-private helpers that take the
+text. «(every form)» is not expanded: the forms are tested elsewhere. If a word differs on merged code (for example
+the season-phrase task of this file landed first and the sentence changed), follow the doc as it is on `main`; if
+doc and code disagree, do not change either: write which in the PR and in a tech-debt note. No main code changes.
+
+### AUTO-20261218-4 — Read the Russian keys `сезонность` as `seasons` and `состав` as `fabric`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserRussianLabelKeysTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `Сезонность: зима, осень` gives WINTER, AUTUMN with no `seasons` doubt; `состав: хлопок` gives COTTON with no `fabric` doubt; `**Состав:** шерсть` gives WOOL; `состав: хлопок` with `ткань: шерсть` is one CONFLICTING `fabric` doubt; `состав: хлопок 95%, эластан 5%` stays UNKNOWN with one UNREADABLE `fabric` doubt whose `raw` is the value as written; `сезонный: зима` and `составы: хлопок` are not keys (seven MISSING doubts for a card of that line alone); the new test's first case fails before the change; every existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-18-analyst.md#4
+- added: 2026-12-18
+
+Why: AUTO-20261206-10 (merged 2026-12-17) reads Russian keys from a table (`RussianWords.java:167-175`) with `сезон`/`сезоны` and `ткань`/`материал`, but a Russian clothing label or a model answering in the shape of one says «Сезонность:» and «Состав:» — both are skipped as prose today, so the whole line is lost and the person fills seasons and fabric by hand. The decision left out only `стиль` and `имя` as ambiguous (`DECISIONS.md`, AUTO-20261206-10); these two name one key each.
+
+Decision (without Aika): `сезонность` → `seasons`, `состав` → `fabric`, exact words in `RussianWords.KEYS`; a blend
+under `состав` stays unknown as any blend does (AUTO-20261206-11); not taken: `уход`, `страна` and other label keys
+(not card fields, ignored as now), a fuzzy key match; undo: remove the two entries. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `RussianWords.java` (`KEYS`, `key`), `CardParser.valuesByKey` and `CardParserRussianKeysTest.java` first; copy
+the test's style. Two map entries and their comment only — no change to `CardParser`. In `docs/cards.md`, add
+`сезонность` and `состав` to the «keys in Russian» bullet (`сезон`/`сезоны`/`сезонность`, `ткань`/`материал`/`состав`).
+New test file only.
+
+### AUTO-20261218-5 — Drop curly single quotes around a card value, and emphasis inside the quotes
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserQuoteKindsTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `name: ‘White tee’` (U+2018 … U+2019) is `White tee`; `colour: ‘white’` is WHITE with no doubt; `name: ‚Mantel‘` (U+201A … U+2018) is `Mantel`; `name: "**White tee**"` and `name: «*Пальто*»` are `White tee` and `Пальто`; `name: ‘Bob’s coat’` (a mark of the pair inside) and `name: ’x‘` (wrong order) stay as written; every case of `CardParserQuotesTest` and every other existing test unchanged and green; the new test's first case fails before the change
+- source: docs/backlog/proposals/2026-12-18-analyst.md#5
+- added: 2026-12-18
+
+Why: AUTO-20261206-8 (merged 2026-12-17) drops one pair of quotes around a value, but its pairs (`CardParser.java:79-80`) have the straight `'` and not the typographic single quotes `‘…’` that a chat model or a phone keyboard's smart punctuation writes, so `colour: ‘white’` is UNREADABLE and `name: ‘White tee’` keeps its marks. And `unquote(unemphasised(value))` (`CardParser.java:157`) strips emphasis only outside the quotes: `name: "**White tee**"` becomes the name `**White tee**`, asterisks included, though `name: **"White tee"**` is read as `White tee` — the same value written two ways gives two names.
+
+Decision (without Aika): add the pairs `‘…’` and `‚…‘` to the quote tables, and after one pair of quotes is dropped
+drop emphasis that wraps the rest once more (`unemphasised(unquote(unemphasised(value)))`, at most one layer each);
+not taken: removing quotes or emphasis inside a value, repeating until nothing changes; undo: remove the two pairs
+and the outer `unemphasised` call. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id.
+
+Read `CardParser.valuesByKey`, `unemphasised`, `unquote`, `CardParserQuotesTest.java` and
+`CardParserEmphasisPairTest.java` first. Keep `QUOTE_OPENINGS`/`QUOTE_CLOSINGS` as aligned strings (watch that `‘`
+is an opening of one pair and the closing of `‚…‘`, as `“` already is for `„…“`: `indexOf` finds the first opening,
+so check both pairs in the test). Update the Javadoc of `unquote` and, in `docs/cards.md`, the
+bullet «a value in quotes» (straight, curly or guillemets; emphasis inside the quotes is dropped too). New test file
+only.

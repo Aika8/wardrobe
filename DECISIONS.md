@@ -1445,3 +1445,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   further mark of that pair; then trims again. So `name: "White tee"` is `White tee` and `colour: "white"` is WHITE;
   `Пальто "Осень"`, `"Осень" и "Зима"` and a lone `"` stay as written, `""` is a missing value. Not taken: removing
   quotes inside a value; leaving them. Undo: remove the `unquote` helper.
+- AUTO-20261204-8: which places may hold a tracked `.png`? Besides `docs/backlog/reports/screens/` and `client/`,
+  `client/test/repo-no-photos.test.mjs` also allows `docs/design/proposals/` — rendered client screenshots, the same
+  kind as the report screens (decision on parked issue #382). Not taken: moving those screenshots to
+  `docs/backlog/reports/screens/` (`docs/design/` is Aika's, links break); deleting them (loses the before/after
+  evidence). Undo: remove `docs/design/proposals/` from the test's `PNG_ALLOWED`.

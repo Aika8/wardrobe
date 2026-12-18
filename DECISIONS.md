@@ -1450,8 +1450,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   kind as the report screens (decision on parked issue #382). Not taken: moving those screenshots to
   `docs/backlog/reports/screens/` (`docs/design/` is Aika's, links break); deleting them (loses the before/after
   evidence). Undo: remove `docs/design/proposals/` from the test's `PNG_ALLOWED`.
+- **AUTO-20261206-12, clothes short by design and the size form** (`wardrobe.domain.avatar.Fit`, beside the WR-018
+  eases). With the invented figure, a tee (sleeve 200), running shorts (inseam 120) and a short-sleeved dress
+  (sleeve 180) got «рукав короче» / «по длине коротко»: `Fit` cannot tell a design from a misfit, and an absent
+  field gives no note. Choice: keep `Fit`; the size form, when it comes, leaves `sleeve` empty for short sleeves and
+  `inseam` empty for shorts, skirts and cropped legs (pinned by `FitShortByDesignTest`). Not taken: a percent
+  threshold in `Fit` (breaks the pinned `FitTest` boundaries); a new `FitNote` kind (a contract change). Undo: delete
+  the test and this bullet.
 - AUTO-20261206-11: `fabric: polyester` (and `nylon`, `acrylic`) was UNREADABLE, though a label or a model names the
   fibre, not the class. Choice: six exact words read as `SYNTHETIC` — `polyester`, `acrylic`, `nylon` in
   `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
   `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
   elastane — they stay unknown. Undo: remove the six entries.
+- AUTO-20261205-4 (analyst 2026-12-05): proposals and summary PRs count toward the executor's limit of 3 open
+  agent PRs (`decide_executor`, `next` in `scripts/backlog/backlog.py`; `MAX_OPEN_AGENT_PRS = 3`), so while the
+  day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
+  on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
+  `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.

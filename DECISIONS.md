@@ -1478,6 +1478,24 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
   on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
   `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.
+- WR-110 (issue #174): `wearable` is in the `Item` schema of `api/openapi.yaml` as an optional boolean that the
+  server always sends (`ItemView`, from `item.availableForOutfit()`); `WearableApiTest` pins that every item of
+  `GET /items` carries it, so the client may rely on it from this server. It is not `required`, because a required
+  `wearable` makes `SuggestionContractTest > goodExamplesValidate()` fail (its `SHIRT` / `TROUSERS` Item examples
+  have no `wearable`) and agent PRs may not change an existing test. Not taken: adding
+  `app/src/test/java/wardrobe/app/SuggestionContractTest.java` to WR-110's paths, or a task that edits its examples —
+  both change an existing test. Undo: add `wearable` to `required` of `Item` and `"wearable": true` to the `SHIRT`
+  and `TROUSERS` examples of `SuggestionContractTest` in one commit (Aika's change).
+- AUTO-20261207-3 — the task asked to call the new `ItemNotClean(id, name, status)` from both `Suggest.java` and
+  `OutfitGenerator.java`. Choice: only `Suggest` uses it (it is the only path REST takes for
+  `GET /items/{id}/outfits`, `/suggestions` and `/today`); `OutfitGenerator` keeps the two-argument constructor,
+  because the existing `OutfitGeneratorTest > anchorThatIsNotCleanIsRefusedNamingItsStatus` asserts that message
+  contains `IN_REPAIR`, and agent PRs may not change an existing test. Not taken: changing that test (protected),
+  or parking the whole task (the user-visible message would stay wrong). The words «in the wash / in repair / away
+  on a trip» are a small private table in `ItemNotClean` with the same words as `OutfitProblem.NotClean#message()`,
+  which builds whole sentences from an `Item` and exposes no per-status words to reuse. Undo: switch
+  `OutfitGenerator.java:41` to `new ItemNotClean(a.id(), a.name(), a.status())` and change that test's assertion to
+  the name and «in repair» in one commit (Aika's change).
 - AUTO-20261207-2 — a trip slot short of clean items also showed nothing of the items that would suit it once washed
   or mended. Chosen: `PackingList` keeps the suitable-but-not-clean items of every short slot in a component
   `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that

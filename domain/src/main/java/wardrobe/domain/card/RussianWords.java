@@ -1,5 +1,6 @@
 package wardrobe.domain.card;
 
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -129,6 +130,10 @@ final class RussianWords {
             Map.entry("кожа", Fabric.LEATHER),
             Map.entry("трикотаж", Fabric.KNIT),
             Map.entry("синтетика", Fabric.SYNTHETIC),
+            // fibres that are synthetic by definition (AUTO-20261206-11)
+            Map.entry("полиэстер", Fabric.SYNTHETIC),
+            Map.entry("акрил", Fabric.SYNTHETIC),
+            Map.entry("нейлон", Fabric.SYNTHETIC),
             // Season
             Map.entry("зима", Season.WINTER),
             Map.entry("весна", Season.SPRING),
@@ -155,16 +160,60 @@ final class RussianWords {
     static final Set<String> AMBIGUOUS = Set.of(
             "jumpsuit", "jumpsuits", "overalls", "set", "sets", "комбинезон", "комбинезоны", "костюм", "костюмы");
 
+    /**
+     * Russian keys of the card format (AUTO-20261206-10, DECISIONS.md): each to the English key it is collected under,
+     * so {@code цвет: белый} and {@code colour: black} conflict. Not taken: «стиль» (style or formality?), «имя».
+     */
+    private static final Map<String, String> KEYS = Map.ofEntries(
+            Map.entry("тип", "type"),
+            Map.entry("цвет", "colour"),
+            Map.entry("узор", "pattern"), Map.entry("рисунок", "pattern"),
+            Map.entry("ткань", "fabric"), Map.entry("материал", "fabric"),
+            Map.entry("сезон", "seasons"), Map.entry("сезоны", "seasons"),
+            Map.entry("формальность", "formality"),
+            Map.entry("название", "name"));
+
+    /**
+     * Russian phrases that name a set of seasons as the whole {@code seasons} value (AUTO-20261206-9, DECISIONS.md):
+     * a separate table, since one word of {@link #WORDS} names one constant and these name several.
+     */
+    private static final Map<String, Set<Season>> SEASON_PHRASES = Map.ofEntries(
+            Map.entry("круглый год", EnumSet.allOf(Season.class)),
+            Map.entry("все сезоны", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонный", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонная", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонное", EnumSet.allOf(Season.class)),
+            Map.entry("всесезонные", EnumSet.allOf(Season.class)),
+            Map.entry("демисезонный", EnumSet.of(Season.SPRING, Season.AUTUMN)),
+            Map.entry("демисезонная", EnumSet.of(Season.SPRING, Season.AUTUMN)),
+            Map.entry("демисезонное", EnumSet.of(Season.SPRING, Season.AUTUMN)),
+            Map.entry("демисезонные", EnumSet.of(Season.SPRING, Season.AUTUMN)));
+
     private RussianWords() {
+    }
+
+    /** The English card key the Russian key names, if the table has exactly this word (normalised like a value). */
+    static Optional<String> key(String word) {
+        return Optional.ofNullable(KEYS.get(normalised(word)));
+    }
+
+    private static String normalised(String word) {
+        return word.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
     }
 
     /** The constant of {@code type} the word names, if the table has exactly this word for that enum. */
     static <E extends Enum<E>> Optional<E> lookup(Class<E> type, String word) {
-        String key = word.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
+        String key = normalised(word);
         if (AMBIGUOUS.contains(key)) {
             return Optional.empty();
         }
         Enum<?> found = WORDS.get(key);
         return type.isInstance(found) ? Optional.of(type.cast(found)) : Optional.empty();
+    }
+
+    /** The seasons the whole value names, if the phrase table has exactly this value (normalised as in {@link #lookup}). */
+    static Optional<Set<Season>> seasonPhrase(String value) {
+        Set<Season> found = SEASON_PHRASES.get(value.strip().toLowerCase(Locale.ROOT).replace('ё', 'е'));
+        return found == null ? Optional.empty() : Optional.of(EnumSet.copyOf(found));
     }
 }

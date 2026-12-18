@@ -656,6 +656,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `BAD_JSON`. The fix ships without its test: the task's only test path is an existing, append-only file; the test
   comes as its own task in a new file. Not taken: a new code (`CUT_OFF`) screens would have to learn. Undo: remove
   the try/catch around `r.text()` in `client/src/api/http.ts`.
+- AUTO-20261205-3: AUTO-20261201-11's test came as a separate task (issue #155), re-proposed by the analyst of
+  2026-12-05 because the 2026-12-02 summary proposal was merged too late for intake.
 - WR-109: `GET /items/%20` (a blank id). The task asks for 404 on URL-encoded ids, but a blank id cannot be an
   `ItemId` (so no `UnknownItem`); chosen: 400 `BAD_REQUEST`, the same answer `GET /items/{id}/history` already gives,
   declared in the contract. An encoded but non-blank id (`white%20shirt`) is a 404 `UNKNOWN_ITEM` as asked. Not taken:
@@ -1419,3 +1421,39 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `UNKNOWN` and «в цветочек», AUTO-20261203-1) must read back on a card as its constant with no doubt, so the two
   vocabularies cannot drift apart again. Not taken: a second copy of the entries; changing the client's labels.
   Undo: delete the test and this bullet.
+- AUTO-20261205-6: a request the container refuses before Spring sees it (`/items/%2F`, `%5C`, `%00`, `%FF`) now
+  answers 400 `Error {BAD_REQUEST}` as JSON, written by a host error-report valve that replaces Tomcat's
+  (`ApiErrors.ContainerErrorValve`, installed by `ApiErrors.ContainerErrors`). Only a bodiless 400 is rewritten;
+  any other container status keeps Tomcat's own (body-less HTML) report, since the task named 400 only and a 500
+  is not a `BAD_REQUEST`. The message is fixed text and does not echo the raw path (no escaping to get wrong).
+  Encoded slashes stay refused (ids have no `/`). Not taken: a `/error` page routed to a controller (the refused
+  request never reaches the context, so it would not run); allowing encoded slashes and validating ids in Spring.
+  Undo: delete the two nested classes and this bullet.
+- AUTO-20261206-10: a card answer with Russian keys. Russian keys `тип` → type, `цвет` → colour, `узор`, `рисунок` →
+  pattern, `ткань`, `материал` → fabric, `сезон`, `сезоны` → seasons, `формальность` → formality, `название` → name,
+  lines collected under the English key (so `цвет: белый` and `colour: black` conflict; doubts keep English keys).
+  The table is `RussianWords.KEYS`, the only Russian table. Not taken: `стиль` (style or formality — ambiguous), `имя`.
+  Undo: remove the key table and its one call in `CardParser.valuesByKey`.
+- **AUTO-20261206-9, season phrases**: how to read `seasons: all`, «круглый год», «демисезонный»? A whole-value
+  phrase table for seasons, looked up before the comma split — English phrases in `CardParser`, Russian in
+  `RussianWords` (the one Russian file; a separate `SEASON_PHRASES` map, not in `WORDS`). All-season phrases give all
+  four seasons, «демисезонный» (every form) spring and autumn; a phrase never mixes with other words (`winter, all`
+  stays unknown). Not taken: leaving them unknown; new separators. Undo: remove the two phrase tables and this bullet.
+- **A card value wrapped in one pair of quotes is read without them (AUTO-20261206-8).** After trimming (and after
+  dropping emphasis that wraps the value), `CardParser` drops one pair of quotes that wraps the whole value —
+  `"…"`, `'…'`, `«…»`, `“…”`, `„…“` — only when the opening and closing marks are a pair and the inside has no
+  further mark of that pair; then trims again. So `name: "White tee"` is `White tee` and `colour: "white"` is WHITE;
+  `Пальто "Осень"`, `"Осень" и "Зима"` and a lone `"` stay as written, `""` is a missing value. Not taken: removing
+  quotes inside a value; leaving them. Undo: remove the `unquote` helper.
+- **AUTO-20261206-12, clothes short by design and the size form** (`wardrobe.domain.avatar.Fit`, beside the WR-018
+  eases). With the invented figure, a tee (sleeve 200), running shorts (inseam 120) and a short-sleeved dress
+  (sleeve 180) got «рукав короче» / «по длине коротко»: `Fit` cannot tell a design from a misfit, and an absent
+  field gives no note. Choice: keep `Fit`; the size form, when it comes, leaves `sleeve` empty for short sleeves and
+  `inseam` empty for shorts, skirts and cropped legs (pinned by `FitShortByDesignTest`). Not taken: a percent
+  threshold in `Fit` (breaks the pinned `FitTest` boundaries); a new `FitNote` kind (a contract change). Undo: delete
+  the test and this bullet.
+- AUTO-20261206-11: `fabric: polyester` (and `nylon`, `acrylic`) was UNREADABLE, though a label or a model names the
+  fibre, not the class. Choice: six exact words read as `SYNTHETIC` — `polyester`, `acrylic`, `nylon` in
+  `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
+  `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
+  elastane — they stay unknown. Undo: remove the six entries.

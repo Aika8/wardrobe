@@ -1509,3 +1509,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that
   is not short has no key. Not taken: a longer `Shortage.message()` or a new `Shortage` component (pinned in
   `PackTripTest`), packing them (invariant 1). Undo: remove the component.
+- AUTO-20261208-3 (without Aika): `ApiErrors.badParameter` builds its message from `e.getRequiredType()` — an enum
+  lists its constants in declaration order, anything else is `is not valid` — and adds `fields: [e.getName()]`;
+  the status lists (`ApiErrors`, `StatusController`, `StuckController`) come from `ApiErrors.names(ItemStatus.class)`
+  with unchanged text. Not taken: leaving the status list. Undo: restore the literal.

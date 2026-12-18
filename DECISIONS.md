@@ -1450,3 +1450,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
   `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
   elastane — they stay unknown. Undo: remove the six entries.
+- AUTO-20261205-4 (analyst 2026-12-05): proposals and summary PRs count toward the executor's limit of 3 open
+  agent PRs (`decide_executor`, `next` in `scripts/backlog/backlog.py`; `MAX_OPEN_AGENT_PRS = 3`), so while the
+  day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision
+  on PR #386: the analyst's other bullet (intake reads only yesterday's and today's files) is not written, since
+  `intake_candidates` already reads every undecided proposal of any day. Undo: delete this bullet.

@@ -1504,3 +1504,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and blank `status` alike as «every item», so nothing changes on the wire's meaning); a non-blank one is sent as given,
   unchecked (the server answers 400). Not taken: sending `status=` as given (a pointless parameter). Undo: drop the
   `trim() !== ''` test on `status` in `itemsQuery` (`client/src/api/items.ts`).
+- AUTO-20261207-2 — a trip slot short of clean items also showed nothing of the items that would suit it once washed
+  or mended. Chosen: `PackingList` keeps the suitable-but-not-clean items of every short slot in a component
+  `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that
+  is not short has no key. Not taken: a longer `Shortage.message()` or a new `Shortage` component (pinned in
+  `PackTripTest`), packing them (invariant 1). Undo: remove the component.

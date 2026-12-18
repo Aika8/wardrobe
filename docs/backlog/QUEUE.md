@@ -7498,3 +7498,126 @@ input; CI is not affected (fresh checkout, no build cache); locally, after chang
 `./gradlew :app:test --rerun-tasks` (or `--tests 'wardrobe.app.ClientFixtureStatusTest' --rerun-tasks`); the
 one-line fix for Aika is `tasks.named('test') { inputs.file(rootProject.file('client/src/fixtures/items.ts')) }` in
 `app/build.gradle`. Touch no other file.
+
+### AUTO-20261217-2 — Blue denim is not an accent colour, as it is neutral for the pair rule
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/match/ColourRule.java`, `domain/src/main/java/wardrobe/domain/outfit/rule/AccentRule.java`, `domain/src/test/java/wardrobe/domain/outfit/rule/AccentRuleBlueDenimTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.outfit.*' --tests 'wardrobe.domain.match.*' --tests 'wardrobe.domain.suggest.*' && ./gradlew :app:test --tests 'wardrobe.app.SuggestionsApiTest' --tests 'wardrobe.app.TodayApiTest' --tests 'wardrobe.app.FitApiTest' --tests 'wardrobe.app.OutfitCheckApiTest'`
+- expect: green; an outfit of a BLUE DENIM bottom, a RED top and a PINK scarf (every pair goes by `ColourRule`) gets the ACCENTS line `goes = true`, code `FEW_ACCENTS`, reason `2 accent colours: red, pink` (before the change: `TOO_MANY_ACCENTS`, three accents); a BLUE DENIM bottom with neutral items only gives `all colours are neutral`; a BLUE DENIM bottom with a BLUE COTTON top still counts `blue` once, named by the cotton top's id; `AccentRule.accents` (and so `Ranking`'s `AT_MOST_ONE_ACCENT`) leaves out blue denim items; an UNKNOWN colour still answers `UNKNOWN_COLOUR`; the test's first case fails before the change; `ColourRuleDenimTest`, `WholeRulesTest` and every other existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-17-analyst.md#1
+- added: 2026-12-17
+
+Why: AUTO-20261205-1 (merged 2026-12-17) made a BLUE DENIM item go with any known colour in `ColourRule` (`domain/src/main/java/wardrobe/domain/match/ColourRule.java:44-52`, code `NEUTRAL`), but `AccentRule.firstOfEachAccent` (`domain/src/main/java/wardrobe/domain/outfit/rule/AccentRule.java:55-64`) counts every non-neutral `Colour`, blue jeans included, and `Ranking.atMostOneAccent` (`domain/src/main/java/wardrobe/domain/suggest/Ranking.java:68-84`) uses the same `AccentRule.accents`. So jeans + red top + pink scarf passes every pair («blue denim goes with any colour») and is turned down by the whole-outfit check as three accents. The task's own `DECISIONS.md` bullet (AUTO-20261205-1, «Note: `AccentRule` still counts blue jeans as an accent, so the ranking's `AT_MOST_ONE_ACCENT` can disagree with the pair verdict») names the contradiction and leaves it open; nothing in `QUEUE.md` closes it (`grep -n AccentRule docs/backlog/QUEUE.md`).
+
+Decision (without Aika): a BLUE DENIM item is not an accent in `AccentRule` (so not in the ranking either), and
+«is this item blue denim» lives once, in a public static `ColourRule.goesWithAnyColour(Item)` that both classes call;
+not taken: leaving the two rules apart (the outfit check refuses what the pair rule vouches for), making `Colour.BLUE`
+neutral (would also pass a blue cotton shirt); undo: drop the `goesWithAnyColour` filter from `AccentRule`. Add this
+as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, and say it
+closes the «Note» of the AUTO-20261205-1 bullet (do not edit that bullet).
+
+Read `ColourRule.java`, `AccentRule.java`, `Ranking.java` (only to see that it calls `AccentRule.accents`),
+`ColourRuleDenimTest.java` and `WholeRulesTest.java` / `WholeItems.java` first. In `ColourRule`, make the private
+`blueDenim(Item)` a `public static boolean goesWithAnyColour(Item item)` with a Javadoc (BLUE colour and DENIM fabric;
+DECISIONS.md AUTO-20261205-1) and use it in `judge` as now — its verdicts must not change. In
+`AccentRule.firstOfEachAccent`, skip an item for which `ColourRule.goesWithAnyColour(item)` is true; update the class
+Javadoc («an accent is a distinct non-neutral colour, not counting blue denim»). The UNKNOWN check stays first and
+unchanged. Do not change `Ranking.java`. New test file only, with items built in the test (invented names, as
+`ColourRuleDenimTest` does). Run `make test`; if an existing test (for instance a suggestion order in
+`SuggestionsApiTest`, which has a `blue-jeans` item) changes its result, do not edit it — stop, describe it in the PR
+and in a tech-debt note.
+
+### AUTO-20261217-3 — The why line does not call blue jeans «нейтральный цвет»
+- status: todo
+- size: S
+- paths: `client/src/why.ts`, `client/test/why-blue-denim.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/why-blue-denim.test.mjs test/why.test.mjs test/why-unknown-colour.test.mjs test/why-it-fits.test.mjs && npx tsc --noEmit`
+- expect: green; a COLOUR line `goes: true`, code `NEUTRAL`, items `['jeans', 'top']` where the client holds `jeans` as colour `BLUE`, fabric `DENIM` named «Джинсы» and `top` as `RED` named «Футболка» reads `Джинсы и Футболка: синий деним подходит к любому цвету` (in either order of the items); a `NEUTRAL` line for a WHITE cotton top and a RED skirt still reads `… : нейтральный цвет подходит к любому`; a BLUE COTTON item does not get the denim wording; with more than two items the sentence still ends with `. Остальные пары тоже подходят` (`pairSentence`); the mark is still the line's `goes`; the new test's first case fails before the change; every existing client test unchanged and green
+- source: docs/backlog/proposals/2026-12-17-analyst.md#2
+- added: 2026-12-17
+
+Why: since AUTO-20261205-1 (merged 2026-12-17) `ColourRule` answers code `NEUTRAL` for blue jeans with a red or green top (`domain/src/main/java/wardrobe/domain/match/ColourRule.java:44-46`, reason «blue denim goes with any colour»), and the contract has no other code for it (`api/openapi.yaml:1531`). The client words every `NEUTRAL` line as `нейтральный цвет подходит к любому` (`client/src/why.ts:85`), so «Джинсы и Футболка (красная)» is explained by a neutral colour neither item has — a why line that is not true, against the intent's promise that every pair says why it fits (`intent/01-wardrobe.md`, «What sets it apart»).
+
+Decision (without Aika): the client picks the words «синий деним подходит к любому цвету» for a `NEUTRAL` line when
+either of the line's first two items it holds is colour `BLUE` and fabric `DENIM`; not taken: a new `WhyLine` code
+(a contract change in `api/openapi.yaml`, which intake does not take), keeping today's sentence (untrue for jeans
+with a red top); undo: remove the branch from the `NEUTRAL` template. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `client/src/why.ts` (the `Ctx` type, `pairSentence`, `whoseColourIsUnknown` of AUTO-20261204-4, which picks
+words from the items the client holds in the same way) and `client/test/why-unknown-colour.test.mjs` (copy its
+`item`/`byId`/`line` helpers and style) first. Add a small helper next to `whoseColourIsUnknown` that says whether
+`c.items[0]` or `c.items[1]` is `colour === 'BLUE' && fabric === 'DENIM'`, with a comment that only words are picked
+here and the verdict is the server's (`ColourRule`, DECISIONS.md AUTO-20261205-1). Use it in the `NEUTRAL` template;
+keep `pairSentence` around both sentences. No other template, no screen, no server change. New test file only.
+
+### AUTO-20261217-4 — Read `navy blue` as the colour NAVY
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserNavyBlueTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("colour: navy blue")`, `Navy Blue`, `navy-blue` and `color: navy blue` each give colour NAVY with no doubt for `colour`; `colour: dark blue`, `light navy`, `navy blue-ish`, `navy blue and white` stay UNKNOWN with one UNREADABLE doubt; `colour: navy` and `colour: navy blue` on two lines are CONFLICTING (`field` compares the values as written, as with `grey`/`gray`; pin it); every existing card test, including `CardParserLastWordScopeTest`, unchanged and green
+- source: docs/backlog/proposals/2026-12-17-user.md#1
+- added: 2026-12-17
+
+Why: `POST /cards/parse` with `type: top / colour: navy blue / pattern: plain / fabric: cotton / seasons: spring, summer / formality: casual / name: Navy tee` answered `"colour": "UNKNOWN"` and the doubt `{"key":"colour","raw":"navy blue","why":"UNREADABLE"}`, while `colour: тёмно-синий` (`RussianWords.java:93`) gives NAVY — and «тёмно-синий» is the app's own label for NAVY (DECISIONS.md, line 250). "Navy blue" is the full English name of the palette colour NAVY, not a shade of BLUE, so reading it is not a guess
+
+Decision (without Aika): `navy blue` (a space or a hyphen between the words, any case) is an English spelling of
+NAVY, like `gray` of GREY; not taken: a last-word or first-word rule for colours (AUTO-20261204-6 keeps «dark blue»
+unknown, and this does not touch it), leaving it unknown; undo: remove the alias entries. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`.
+
+Read `CardParser.java` first: `WORD_ALIASES` (around line 49) and `word(...)`. Add `"NAVY BLUE"` and `"NAVY-BLUE"` →
+`Colour.NAVY` to `WORD_ALIASES` (the value is stripped and upper-cased before the lookup, inner spaces kept as written,
+so `navy  blue` with two spaces stays unknown; pin that too). If the map grows past
+`Map.of`'s pairs, use `Map.ofEntries`. Update the Javadoc above `KEY_ALIASES` to name the new spelling. In
+`docs/cards.md`, in the paragraph on American spellings, add «`navy blue` is `NAVY`». New test file only; do not edit
+existing tests. Run `make test`.
+
+### AUTO-20261217-5 — Read a fabric value marked `100%` as that fabric
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserWholeFabricTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `fabric: 100% cotton`, `100 % cotton`, `cotton 100%`, `100% Wool`, «100% хлопок», «шерсть 100%», «100% шерсть» each give the fabric of the word (COTTON, WOOL) with no doubt for `fabric`; `fabric: 95% cotton, 5% elastane`, `50% wool`, `100% cotton blend`, `100%`, `100% unknown`, `100% stretch denim` stay UNKNOWN with one UNREADABLE doubt whose `raw` is the value as written; `fabric: cotton` and `fabric: 100% cotton` on two lines are CONFLICTING (the existing rule compares the values as written; pin it); every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-17-user.md#2
+- added: 2026-12-17
+
+Why: `POST /cards/parse` with `fabric: 100% cotton` answered `"fabric": "UNKNOWN"` and `{"key":"fabric","raw":"100% cotton","why":"UNREADABLE"}`; the same for `cotton 100%`, `100 % wool`, «100% хлопок», «шерсть 100%». A care label and a model write the fabric exactly this way; «100% cotton» names one fabric of the list and nothing else, so reading it is not a guess (intent 01, invariant 5), while any other percentage is a blend and stays unknown
+
+Decision (without Aika): a fabric value that is one fabric word with `100%` (or `100 %`) before or after it reads as
+that word; not taken: reading the biggest share of a blend (a guess), a general «strip numbers» rule, leaving it
+unknown; undo: remove the branch and its test. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `CardParser.java` first (`read`, `field`, `word`). Change only the fabric reader in `read`: instead of
+`word -> word(Fabric.class, word)`, a small private `fabric(String value)` that, when the stripped value matches
+`^100\s*%\s+(\S+)$` or `^(\S+)\s+100\s*%$`, reads group 1 with `word(Fabric.class, …)`; otherwise reads the whole
+value as today. The doubt's `raw` stays the value as written (`field` already does that). No other key changes. One
+sentence in `docs/cards.md` under «What real answers look like around it». New test file only; run `make test`.
+
+### AUTO-20261217-6 — Read the key `material` as `fabric`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserMaterialKeyTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `material: cotton`, `Material: Cotton`, `MATERIAL: wool` give fabric COTTON / WOOL with no `fabric` doubt; `fabric: cotton` with `material: cotton` gives COTTON; `fabric: cotton` with `material: polyester` gives fabric UNKNOWN with one CONFLICTING doubt whose `raw` holds both values; `material: blueish ?` gives UNKNOWN with an UNREADABLE doubt under the key `fabric`; an answer without either key still gives a MISSING doubt for `fabric`; every existing card test, including `CardParserTolerantTest` and the fixture tests, unchanged and green
+- source: docs/backlog/proposals/2026-12-17-user.md#3
+- added: 2026-12-17
+
+Why: `POST /cards/parse` with `type: top / color: navy / pattern: plain / material: cotton / seasons: spring, summer / formality: casual / name: Navy tee` answered `"fabric": "UNKNOWN"` and `{"key":"fabric","raw":"","why":"MISSING"}` — the fabric was right there, under «material», the word a model (and a care label) uses for it most. And when an answer has both `fabric: cotton` and `material: polyester`, today the second line is silently dropped as an unasked key, so a contradiction is hidden instead of becoming a doubt. AUTO-20261215-12 left `material` out only because nobody had met it yet
+
+Decision (without Aika): `material` is an alias of the key `fabric`, beside `color` → `colour`; not taken: `category`
+→ `type` and `style` → `formality` (each can mean something else in an answer: a shop category, a look), leaving the
+line unread; undo: remove the alias entry. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`.
+
+Read `CardParser.java` first: `KEY_ALIASES` (around line 48) and `valuesByKey`. Add `"material"` → `FABRIC` to
+`KEY_ALIASES` (if a queued task has already added `season` → `seasons` or Russian keys, add the entry to the same
+map). Values under the alias are collected under `fabric`, so the existing CONFLICTING rule applies. Check first that
+no existing fixture under `domain/src/test/resources/cards/` has a `material:` line beside a `fabric:` line that would
+now conflict (`grep -ril '^material' domain/src/test/resources/cards/` — empty on 17 December); if one does, do not
+make the change and say so in the PR. Update the Javadoc above `KEY_ALIASES` and `valuesByKey`; one bullet in
+`docs/cards.md` under «What real answers look like around it»: «the key `material` — read as `fabric`». New test file
+only; run `make test`.

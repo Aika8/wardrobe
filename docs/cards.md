@@ -19,6 +19,9 @@ One `key: value` per line, these seven keys, in this order:
 | `name` | a short free-text name of the item | text |
 
 Values are the English enum words; keys and values are case-insensitive and whitespace around them is trimmed.
+A `seasons` value that is wholly one season phrase reads as the seasons it names (AUTO-20261206-9): `all`,
+`all seasons`, `all-season`, `year-round`, `круглый год`, `все сезоны` and `всесезонный` (every form) are all four
+seasons, `демисезонный` (every form) is spring and autumn; a phrase mixed with other words (`winter, all`) stays unknown.
 The name is free text and is kept as written (trimmed), in any language.
 The fibres `polyester`, `acrylic`, `nylon` (`полиэстер`, `акрил`, `нейлон`) read as fabric `synthetic`; viscose and
 blends (`cotton, polyester`, `polyester blend`) stay unknown (AUTO-20261206-11).

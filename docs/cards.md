@@ -23,6 +23,8 @@ A `seasons` value that is wholly one season phrase reads as the seasons it names
 `all seasons`, `all-season`, `year-round`, `круглый год`, `все сезоны` and `всесезонный` (every form) are all four
 seasons, `демисезонный` (every form) is spring and autumn; a phrase mixed with other words (`winter, all`) stays unknown.
 The name is free text and is kept as written (trimmed), in any language.
+The fibres `polyester`, `acrylic`, `nylon` (`полиэстер`, `акрил`, `нейлон`) read as fabric `synthetic`; viscose and
+blends (`cotton, polyester`, `polyester blend`) stay unknown (AUTO-20261206-11).
 
 ## What real answers look like around it
 
@@ -31,6 +33,7 @@ A model does not always answer in the format. The fixtures cover what we expect 
 - the clean format, with any letter case and extra spaces;
 - the card wrapped in a Markdown code fence, with a sentence before and after it;
 - values in Russian («синий», «хлопок», «зима, весна») instead of the English words;
+- keys in Russian (`тип`, `цвет`, `узор`/`рисунок`, `ткань`/`материал`, `сезон`/`сезоны`, `формальность`, `название`), read as the English key (`цвет` and `colour` in one answer conflict); `стиль` and `имя` are not keys (AUTO-20261206-10);
 - a key left out (no `fabric` line);
 - a garbled value (`colour: blueish ?`) — not a word of the list in either language;
 - one key given twice with different values;

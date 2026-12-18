@@ -43,10 +43,14 @@ public final class CardParser {
     /**
      * English spellings that name the same key or word as the card format (AUTO-20261203-3, DECISIONS.md): American
      * {@code color} is the key {@code colour}, {@code gray} is {@code GREY}, {@code fall} is {@code AUTUMN}. Not a
-     * closest match: only these exact words. The only Russian table stays {@link RussianWords}.
+     * closest match: only these exact words. The only Russian table stays {@link RussianWords}. The fibres
+     * {@code polyester}, {@code acrylic} and {@code nylon} are synthetic by definition, so they are {@code SYNTHETIC}
+     * (AUTO-20261206-11); viscose and blends are not taken.
      */
     private static final Map<String, String> KEY_ALIASES = Map.of("color", COLOUR);
-    private static final Map<String, Enum<?>> WORD_ALIASES = Map.of("GRAY", Colour.GREY, "FALL", Season.AUTUMN);
+    private static final Map<String, Enum<?>> WORD_ALIASES = Map.of(
+            "GRAY", Colour.GREY, "FALL", Season.AUTUMN,
+            "POLYESTER", Fabric.SYNTHETIC, "ACRYLIC", Fabric.SYNTHETIC, "NYLON", Fabric.SYNTHETIC);
     /**
      * English phrases that name a set of seasons as the whole value (AUTO-20261206-9, DECISIONS.md), looked up
      * lower-cased before the comma split. The Russian ones are in {@link RussianWords#seasonPhrase}.
@@ -120,7 +124,9 @@ public final class CardParser {
      * {@code **type**: bottom}, {@code __type__: bottom}); and emphasis wrapping the whole value is dropped
      * ({@code name: **Navy jeans**}). Emphasis on part of a value ({@code **Navy** jeans}, {@code Top *new*}) or a
      * lone {@code *}/{@code _} at one end ({@code snake_}) is kept as written (AUTO-20261215-13). The key must still
-     * be exactly one of {@link #KEYS} or of {@link #KEY_ALIASES}, so prose stays skipped;
+     * be exactly one of {@link #KEYS}, of {@link #KEY_ALIASES} or of the Russian keys of {@link RussianWords#key}
+     * (AUTO-20261206-10), so prose stays skipped; a Russian key is collected under its English key ({@code цвет:} under
+     * {@code colour}), and
      * a {@code color:} line is collected under {@code colour}, so {@code colour: grey} and {@code color: gray} conflict.
      * One pair of quotes wrapping the whole value is dropped after the emphasis ({@link #unquote}, AUTO-20261206-8).
      */
@@ -144,6 +150,9 @@ public final class CardParser {
             }
             String written = key.strip().toLowerCase(Locale.ROOT);
             key = KEY_ALIASES.getOrDefault(written, written);
+            if (!KEYS.contains(key)) {
+                key = RussianWords.key(written).orElse(key);
+            }
             if (KEYS.contains(key)) {
                 values.computeIfAbsent(key, k -> new ArrayList<>()).add(unquote(unemphasised(value)));
             }

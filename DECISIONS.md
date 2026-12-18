@@ -1469,6 +1469,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `CardParser.WORD_ALIASES` (consulted for `Fabric` only by the enum type), `полиэстер`, `акрил`, `нейлон` in
   `RussianWords.WORDS`. Not taken: viscose (semi-synthetic), blends (`cotton, polyester`, `polyester blend`),
   elastane — they stay unknown. Undo: remove the six entries.
+- AUTO-20261205-5: superseded by `client/test/fit-notes.test.mjs` (WR-150, #341), which already reads the `FitNote`
+  `kind`/`part` enums of `api/openapi.yaml`, holds the same kind→parts map and pins each `noteText` to Russian words.
+  Choice (decision on parked issue #387): drop the task, add no `fit-words.test.mjs`. Not taken: a narrow new test
+  for "no Latin letter at all"; the task as written (a duplicate test). Undo: propose the narrow test as a new task.
 - AUTO-20261205-4 (analyst 2026-12-05): proposals and summary PRs count toward the executor's limit of 3 open
   agent PRs (`decide_executor`, `next` in `scripts/backlog/backlog.py`; `MAX_OPEN_AGENT_PRS = 3`), so while the
   day's proposal PRs wait for a sweep no task starts. For Aika: count only task branches. Re-scoped by the decision

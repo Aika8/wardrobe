@@ -17,7 +17,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 import wardrobe.domain.ItemId;
 import wardrobe.domain.collection.CollectionBook;
 import wardrobe.domain.collection.CollectionId;
-import wardrobe.domain.collection.CollectionStore;
 import wardrobe.domain.collection.DuplicateCollectionName;
 import wardrobe.domain.collection.ItemCollection;
 import wardrobe.domain.collection.UnknownCollection;
@@ -46,18 +45,14 @@ public class CollectionsController {
     public record CreateRequest(String name) {}
 
     private final CollectionBook book;
-    private final CollectionStore store;
 
-    public CollectionsController(CollectionBook book, CollectionStore store) {
+    public CollectionsController(CollectionBook book) {
         this.book = book;
-        this.store = store;
     }
 
     @GetMapping("/collections")
     public List<CollectionView.Summary> collections() {
-        return store.all().stream()
-                .map(collection -> CollectionView.Summary.of(book.view(collection.id())))
-                .toList();
+        return book.all().stream().map(CollectionView.Summary::of).toList();
     }
 
     @GetMapping("/collections/{id}")

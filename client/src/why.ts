@@ -64,16 +64,26 @@ function pairSentence(c: Ctx, sentence: string): string {
 }
 
 /**
- * Whose colour `UNKNOWN_COLOUR` is about: the items the client holds with colour `UNKNOWN` (the colour it shows on the
+ * Whose `field` is unknown: the line's items the client holds with that field `UNKNOWN` (the value it shows on the
  * details screen), named so the person knows which card to fix. Only words are picked here; the verdict is the
- * server's. When the client knows no such item, the words stay «у одной из вещей».
+ * server's. `undefined` when the client knows no such item; the caller keeps its own words then.
  */
-function whoseColourIsUnknown(c: Ctx): string {
-  const unknown = c.names.filter((_, i) => c.items[i]?.colour === 'UNKNOWN');
-  if (unknown.length === 0) return 'у одной из вещей';
+function whoseIsUnknown(c: Ctx, field: 'colour' | 'pattern'): string | undefined {
+  const unknown = c.names.filter((_, i) => c.items[i]?.[field] === 'UNKNOWN');
+  if (unknown.length === 0) return undefined;
   if (unknown.length === 1) return `у вещи «${unknown[0]}»`;
   if (unknown.length === 2 && c.names.length === 2) return 'у обеих вещей';
   return `у вещей ${unknown.map((n) => `«${n}»`).join(', ')}`;
+}
+
+/**
+ * `TWO_PATTERNS` with an item of unknown pattern: nobody saw two patterns, so the words say whose pattern is not
+ * known instead of «два узора спорят» (the server never vouches for an unknown pattern, intent 01 invariant 5).
+ */
+function twoPatterns(c: Ctx): string {
+  const who = whoseIsUnknown(c, 'pattern');
+  if (who !== undefined) return `${a(c)} и ${b(c)}: ${who} не указан узор, поручиться нельзя`;
+  return `${a(c)} (${pattern(c, 0)}) и ${b(c)} (${pattern(c, 1)}) — два узора спорят`;
 }
 
 /** One template per `WhyLine.code` of the contract. */
@@ -86,9 +96,9 @@ export const WHY_TEMPLATE: Record<WhyCode, (c: Ctx) => string> = {
   SAME_COLOUR: (c) => pairSentence(c, `${a(c)} и ${b(c)} одного цвета — ${colour(c, 0)}`),
   FRIENDS: (c) => pairSentence(c, `${a(c)} (${colour(c, 0)}) и ${b(c)} (${colour(c, 1)}) — цвета дружат`),
   NOT_FRIENDS: (c) => `${a(c)} (${colour(c, 0)}) и ${b(c)} (${colour(c, 1)}) — цвета не дружат`,
-  UNKNOWN_COLOUR: (c) => `${a(c)} и ${b(c)}: ${whoseColourIsUnknown(c)} не указан цвет, поручиться нельзя`,
+  UNKNOWN_COLOUR: (c) => `${a(c)} и ${b(c)}: ${whoseIsUnknown(c, 'colour') ?? 'у одной из вещей'} не указан цвет, поручиться нельзя`,
   ONE_PATTERN: (c) => pairSentence(c, `${a(c)} и ${b(c)}: узор не больше чем у одной вещи`),
-  TWO_PATTERNS: (c) => `${a(c)} (${pattern(c, 0)}) и ${b(c)} (${pattern(c, 1)}) — два узора спорят`,
+  TWO_PATTERNS: twoPatterns,
   SHARED_SEASON: (c) => pairSentence(c, `${a(c)} и ${b(c)} носят в одно время года`),
   NO_SHARED_SEASON: (c) => `${a(c)} (${seasons(c, 0)}) и ${b(c)} (${seasons(c, 1)}) — нет общего сезона`,
   ALL_CLEAN: () => 'Все вещи чистые',

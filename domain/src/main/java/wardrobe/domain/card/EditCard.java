@@ -27,11 +27,27 @@ public final class EditCard {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(corrections, "corrections");
         // One atomic step of the catalogue: the status and the cut kept are the ones stored at the moment of writing.
-        return catalog.update(id, current -> {
-            Item confirmed = ConfirmCard.confirm(id, CardDraft.of(current), corrections);
-            return new Item(id, confirmed.name(), confirmed.type(), confirmed.colour(), confirmed.pattern(),
-                    confirmed.fabric(), confirmed.seasons(), confirmed.formality(), current.status(),
-                    current.cut().keptFor(confirmed.type()));
-        });
+        return catalog.update(id, current -> stored(current,
+                ConfirmCard.confirm(id, CardDraft.of(current), corrections)));
+    }
+
+    /**
+     * A full replacement of the card (WR-122, {@code PUT /items/{id}/card}): the corrections are confirmed over an
+     * empty draft, not over the stored card, so a field they leave unknown (an {@code UNKNOWN} colour included) is
+     * refused by {@link ConfirmCard} with {@link IncompleteCard} and the catalogue is unchanged. Status and cut are
+     * kept exactly as in {@link #edit}. Throws {@link UnknownItem} for an id the catalogue lacks.
+     */
+    public Item replace(ItemId id, Corrections corrections) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(corrections, "corrections");
+        return catalog.update(id, current -> stored(current,
+                ConfirmCard.confirm(id, CardDraft.unknown(), corrections)));
+    }
+
+    /** The confirmed card with the stored item's id, status and (while the type stays) cut. */
+    private static Item stored(Item current, Item confirmed) {
+        return new Item(current.id(), confirmed.name(), confirmed.type(), confirmed.colour(), confirmed.pattern(),
+                confirmed.fabric(), confirmed.seasons(), confirmed.formality(), current.status(),
+                current.cut().keptFor(confirmed.type()));
     }
 }

@@ -1553,3 +1553,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   once as a whole (`spring, summer.`). A doubt keeps the value as written (`white..`). Two lines that differ only by
   the stop (`white` / `white.`) still conflict, as values given differently. Not taken: leaving the card unknown;
   stripping any punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt). Undo: remove the strip.
+- AUTO-20261209-9: a garment size key the contract does not know (`{"sleeves": 480}`) is refused in
+  `POST /avatar/dress` with 400 `items[i].size.<key>: not a size field; the fields are chest, waist, hips, length,
+  sleeve, inseam`, the first unknown key in the request's order, in `AvatarController.size`; before, it was dropped
+  and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
+  Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
+  allowed to edit the contract (not edited here).

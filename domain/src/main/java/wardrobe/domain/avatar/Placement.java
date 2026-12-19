@@ -49,10 +49,9 @@ public final class Placement {
         int top = start(figure, type);
         int hem;
         if (size.length().isPresent()) {
-            hem = top + size.length().getAsInt();
+            hem = capPastFloor(top, size.length().getAsInt(), floor);
         } else if (type == ItemType.BOTTOM && size.inseam().isPresent()) {
-            // Added in long and capped just past the floor: an inseam near Integer.MAX_VALUE must not wrap.
-            hem = (int) Math.min((long) figure.crotch() + size.inseam().getAsInt(), floor + 1L);
+            hem = capPastFloor(figure.crotch(), size.inseam().getAsInt(), floor);
         } else {
             hem = defaultHem(figure, type);
         }
@@ -60,12 +59,20 @@ public final class Placement {
         int bottom = Math.min(hem, floor);
         OptionalInt sleeveEnd = OptionalInt.empty();
         if (type != ItemType.BOTTOM && size.sleeve().isPresent()) {
-            int end = top + size.sleeve().getAsInt();
+            int end = capPastFloor(top, size.sleeve().getAsInt(), floor);
             clamped |= end > floor;
             sleeveEnd = OptionalInt.of(Math.min(end, floor));
         }
         return new Shape(top, bottom, halfWidthAt(figure, size, top), halfWidthAt(figure, size, bottom), sleeveEnd,
                 clamped);
+    }
+
+    /**
+     * {@code from + mm}, added in long and capped just past the floor: a measurement near Integer.MAX_VALUE must not
+     * wrap to a negative y. Anything past the floor is clamped by the caller anyway.
+     */
+    private static int capPastFloor(int from, int mm, int floor) {
+        return (int) Math.min((long) from + mm, floor + 1L);
     }
 
     /** Where a garment of this type starts. */

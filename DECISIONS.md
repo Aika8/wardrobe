@@ -1532,3 +1532,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `wardrobe.domain.CyrillicText` and `ItemCollection.java`. Not taken: `java.text.Normalizer` in `ItemQuery` (the
   ArchUnit rule keeps `java.text` out of `domain/`); a second copy of `ItemCollection.composeCyrillic`. Undo: delete
   this bullet and re-queue the task.
+- AUTO-20261208-8: exactly one trailing `.` (after trimming) is stripped from a card value before it is read, for
+  every key except `name` (free text, kept as written, `docs/cards.md`), in `CardParser.field`; `seasons` is stripped
+  once as a whole (`spring, summer.`). A doubt keeps the value as written (`white..`). Two lines that differ only by
+  the stop (`white` / `white.`) still conflict, as values given differently. Not taken: leaving the card unknown;
+  stripping any punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt). Undo: remove the strip.

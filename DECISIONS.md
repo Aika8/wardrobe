@@ -1522,3 +1522,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   beanie(s), glove(s), клатч(и), кепка(-и), перчатки → `ACCESSORY`. A blazer is `OUTERWEAR`, as the sample wardrobe
   files `office-grey-checked-blazer`. `vest` is not added (an undershirt or a sleeveless jacket). Not taken: leaving
   them unknown; blazer as `TOP`. Undo: remove the added entries and table cells.
+- AUTO-20261208-3 (without Aika): `ApiErrors.badParameter` builds its message from `e.getRequiredType()` — an enum
+  lists its constants in declaration order, anything else is `is not valid` — and adds `fields: [e.getName()]`;
+  the status lists (`ApiErrors`, `StatusController`, `StuckController`) come from `ApiErrors.names(ItemStatus.class)`
+  with unchanged text. Not taken: leaving the status list. Undo: restore the literal.
+- AUTO-20261207-5: superseded, no code changed (decision on issue #412, option 1). It is replaced by the proposal
+  «Search and collection names compose decomposed «й» and «ё» through one domain helper»
+  (`docs/backlog/proposals/2026-12-18-summary.md`, queued as AUTO-20261219-1), whose paths add the shared helper
+  `wardrobe.domain.CyrillicText` and `ItemCollection.java`. Not taken: `java.text.Normalizer` in `ItemQuery` (the
+  ArchUnit rule keeps `java.text` out of `domain/`); a second copy of `ItemCollection.composeCyrillic`. Undo: delete
+  this bullet and re-queue the task.

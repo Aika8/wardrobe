@@ -31,7 +31,7 @@ public class StatusController {
             throw new BadRequest("the item id must not be blank");
         }
         if (body.status() == null) {
-            throw new BadRequest("the body must name a status: one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");
+            throw new BadRequest("the body must name a status: one of " + ApiErrors.names(ItemStatus.class));
         }
         return ItemView.of(changeStatus.change(new ItemId(id), body.status()));
     }

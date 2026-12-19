@@ -279,3 +279,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261218-10 ← docs/backlog/proposals/2026-12-18-user.md#5 «A trip return refused for its status names the item and the statuses as words»
 - accepted: AUTO-20261218-11 ← docs/backlog/proposals/2026-12-18-user.md#6 «A score line names a patterned item by name, not by its slug»
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-18-user.md#1 «SPORT asks for one sports item and EVENING for one formal item»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+
+## 2026-12-19
+- accepted: AUTO-20261219-1 ← docs/backlog/proposals/2026-12-18-summary.md#1 «Search and collection names compose decomposed «й» and «ё» through one domain helper»
+- accepted: AUTO-20261219-2 ← docs/backlog/proposals/2026-12-18-summary.md#2 «SPORT asks for one sports item and EVENING for one formal item, with the existing codes»

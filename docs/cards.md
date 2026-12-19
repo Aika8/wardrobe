@@ -98,14 +98,17 @@ as «е»); a word in no table stays unknown — never the closest match.
 
 | Words (English, singular and plural) | Words (Russian, singular and plural) | `ItemType` |
 |---|---|---|
-| shirt, shirts, blouse, blouses, t-shirt, t-shirts, sweater, sweaters, jumper, jumpers, hoodie, hoodies, cardigan, cardigans | рубашка, рубашки, блузка, блузки, футболка, футболки, свитер, свитера, джемпер, джемперы, худи, кардиган, кардиганы | `TOP` |
-| trousers, jeans, skirt, skirts, shorts | брюки, джинсы, юбка, юбки, шорты | `BOTTOM` |
+| shirt, shirts, blouse, blouses, t-shirt, t-shirts, sweater, sweaters, jumper, jumpers, hoodie, hoodies, cardigan, cardigans, tops, tee, tees, turtleneck, turtlenecks | рубашка, рубашки, блузка, блузки, футболка, футболки, свитер, свитера, джемпер, джемперы, худи, кардиган, кардиганы, топ, топы, водолазка, водолазки | `TOP` |
+| trousers, jeans, skirt, skirts, shorts, leggings, joggers | брюки, джинсы, юбка, юбки, шорты, леггинсы, лосины | `BOTTOM` |
 | dress, dresses | платье, платья | `DRESS` |
-| coat, coats, jacket, jackets, trench, trenches, raincoat, raincoats | пальто, куртка, куртки, тренч, тренчи, плащ, плащи | `OUTERWEAR` |
-| shoe, shoes, boot, boots, sneaker, sneakers, sandal, sandals | туфля, туфли, ботинок, ботинки, кроссовка, кроссовки, кроссовок, сапог, сапоги | `SHOES` |
-| bag, bags, scarf, scarves, belt, belts, hat, hats | сумка, сумки, шарф, шарфы, ремень, ремни, шапка, шапки | `ACCESSORY` |
+| coat, coats, jacket, jackets, trench, trenches, raincoat, raincoats, blazer, blazers, puffer, puffers, parka, parkas | пальто, куртка, куртки, тренч, тренчи, плащ, плащи, пиджак, пиджаки, жакет, жакеты, блейзер, блейзеры, пуховик, пуховики, шуба, шубы | `OUTERWEAR` |
+| shoe, shoes, boot, boots, sneaker, sneakers, sandal, sandals, trainers, heel, heels, loafer, loafers | туфля, туфли, ботинок, ботинки, кроссовка, кроссовки, кроссовок, сапог, сапоги, лоферы, кеды | `SHOES` |
+| bag, bags, scarf, scarves, belt, belts, hat, hats, tote, totes, clutch, clutches, cap, caps, beanie, beanies, glove, gloves | сумка, сумки, шарф, шарфы, ремень, ремни, шапка, шапки, клатч, клатчи, кепка, кепки, перчатки | `ACCESSORY` |
 
-Words with one form only (jeans, trousers, shorts, брюки, джинсы, шорты, худи, пальто) are listed once. «платье» is
+Words with one form only (jeans, trousers, shorts, брюки, джинсы, шорты, худи, пальто) are listed once. Some words of
+AUTO-20261208-5 are listed in the plural only (leggings, joggers, trainers, леггинсы, лосины, лоферы, кеды, перчатки):
+a singular not in the table stays unknown. A blazer («пиджак», «жакет», «блейзер») is `OUTERWEAR`; `vest` is in no row
+(an undershirt or a sleeveless jacket) and stays unknown. «платье» is
 already in WR-013's Russian table (→ `DRESS`); it is repeated here only to keep the table whole — one word, one reading.
 
 **Ambiguous words stay unknown** (`type: ?`), because one word may mean one item or two (a top and a bottom):

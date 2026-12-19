@@ -1515,6 +1515,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   sorted). It runs after `SingleQueryValues`, so a repeated unknown name is still answered «must be given once»;
   `HEAD` follows `GET` (parameters parsed first, so a broken encoding gets the percent-encoding answer on every GET
   route). Not taken: ignoring it (today). Undo: delete `KnownQueryParameters`.
+- AUTO-20261208-5, more garment words (extends the WR-114 bullet above): `RussianWords.WORDS` and the «Garment
+  words» table of `docs/cards.md` also read tops, tee(s), turtleneck(s), топ(ы), водолазка(-и) → `TOP`; leggings,
+  joggers, леггинсы, лосины → `BOTTOM`; blazer(s), puffer(s), parka(s), пиджак(и), жакет(ы), блейзер(ы), пуховик(и),
+  шуба(-ы) → `OUTERWEAR`; trainers, heel(s), loafer(s), лоферы, кеды → `SHOES`; tote(s), clutch(es), cap(s),
+  beanie(s), glove(s), клатч(и), кепка(-и), перчатки → `ACCESSORY`. A blazer is `OUTERWEAR`, as the sample wardrobe
+  files `office-grey-checked-blazer`. `vest` is not added (an undershirt or a sleeveless jacket). Not taken: leaving
+  them unknown; blazer as `TOP`. Undo: remove the added entries and table cells.
 - AUTO-20261208-3 (without Aika): `ApiErrors.badParameter` builds its message from `e.getRequiredType()` — an enum
   lists its constants in declaration order, anything else is `is not valid` — and adds `fields: [e.getName()]`;
   the status lists (`ApiErrors`, `StatusController`, `StuckController`) come from `ApiErrors.names(ItemStatus.class)`

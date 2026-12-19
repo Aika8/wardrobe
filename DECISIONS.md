@@ -1542,3 +1542,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   both → «у обеих вещей»), reusing the helper of AUTO-20261204-4; when the client knows no such item, the text stays
   «— два узора спорят». The mark stays the server's `goes`. Not taken: today's text (it claims two patterns nobody
   saw). Undo: the old template.
+- AUTO-20261209-4 (decision without Aika): `EditCard` gets `replace(ItemId, Corrections)` for a full replacement of
+  the card. It confirms the corrections over `CardDraft.unknown()` instead of over the stored card, so any field the
+  body leaves unknown (an `UNKNOWN` colour included) is named by `ConfirmCard`'s `IncompleteCard` (one rule, one
+  place); status and cut are kept as in `edit`, through one shared private build step. WR-122's controller
+  (`PUT /items/{id}/card`) should call `replace`, not `edit`. Not taken: a check in the controller, changing `edit`,
+  or dropping WR-122's expectation. Undo: delete `replace`.

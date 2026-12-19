@@ -5,8 +5,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 import org.apache.catalina.Host;
 import org.apache.catalina.Valve;
 import org.apache.catalina.connector.Request;
@@ -38,6 +41,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import wardrobe.domain.DuplicateItem;
 import wardrobe.domain.IllegalStatusChange;
 import wardrobe.domain.ItemCatalog;
+import wardrobe.domain.ItemStatus;
 import wardrobe.domain.UnknownItem;
 
 /**
@@ -131,7 +135,7 @@ public class ApiErrors {
                     + " blue\\n...\"} with the model's answer as one string");
         }
         return new ErrorView(ErrorView.BAD_REQUEST,
-                "the body must be JSON like {\"status\": \"IN_WASH\"} with one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");
+                "the body must be JSON like {\"status\": \"IN_WASH\"} with one of " + names(ItemStatus.class));
     }
 
     @ExceptionHandler(StatusController.BadRequest.class)
@@ -143,8 +147,21 @@ public class ApiErrors {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorView badParameter(MethodArgumentTypeMismatchException e) {
-        return new ErrorView(ErrorView.BAD_REQUEST,
-                "the parameter " + e.getName() + " must be one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP");
+        Class<?> type = e.getRequiredType();
+        String message = type != null && type.isEnum()
+                ? "the parameter " + e.getName() + " must be one of " + constantNames(type)
+                : "the parameter " + e.getName() + " is not valid";
+        return new ErrorView(ErrorView.BAD_REQUEST, message, List.of(e.getName()));
+    }
+
+    /** An enum's constant names in declaration order, joined with {@code ", "} — the one place such lists are built. */
+    static String names(Class<? extends Enum<?>> type) {
+        return constantNames(type);
+    }
+
+    private static String constantNames(Class<?> enumType) {
+        return Arrays.stream(enumType.getEnumConstants()).map(c -> ((Enum<?>) c).name())
+                .collect(Collectors.joining(", "));
     }
 
     @ExceptionHandler(InvalidParameterException.class)

@@ -57,7 +57,7 @@ public class StuckController {
                 return s;
             }
         }
-        throw new BadQuery("the parameter status must be one of CLEAN, IN_WASH, IN_REPAIR, ON_TRIP: " + text);
+        throw new BadQuery("the parameter status must be one of " + ApiErrors.names(ItemStatus.class) + ": " + text);
     }
 
     private static int days(String text) {

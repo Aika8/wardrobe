@@ -1515,3 +1515,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   sorted). It runs after `SingleQueryValues`, so a repeated unknown name is still answered «must be given once»;
   `HEAD` follows `GET` (parameters parsed first, so a broken encoding gets the percent-encoding answer on every GET
   route). Not taken: ignoring it (today). Undo: delete `KnownQueryParameters`.
+- AUTO-20261208-3 (without Aika): `ApiErrors.badParameter` builds its message from `e.getRequiredType()` — an enum
+  lists its constants in declaration order, anything else is `is not valid` — and adds `fields: [e.getName()]`;
+  the status lists (`ApiErrors`, `StatusController`, `StuckController`) come from `ApiErrors.names(ItemStatus.class)`
+  with unchanged text. Not taken: leaving the status list. Undo: restore the literal.

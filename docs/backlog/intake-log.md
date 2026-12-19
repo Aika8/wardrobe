@@ -284,3 +284,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261219-1 ← docs/backlog/proposals/2026-12-18-summary.md#1 «Search and collection names compose decomposed «й» and «ё» through one domain helper»
 - accepted: AUTO-20261219-2 ← docs/backlog/proposals/2026-12-18-summary.md#2 «SPORT asks for one sports item and EVENING for one formal item, with the existing codes»
 - accepted: AUTO-20261219-3 ← docs/backlog/tech-debt/2026-12-19-AUTO-20261209-7-1.md#1 «Make the oversized-form-body test robust to the server closing the connection early»
+- accepted: AUTO-20261219-4 ← docs/backlog/proposals/2026-12-19-analyst.md#1 «Drop a card value's trailing full stop outside quotes or emphasis too, and before repeated values are compared»
+- accepted: AUTO-20261219-5 ← docs/backlog/proposals/2026-12-19-analyst.md#2 «The reason about an unknown pattern names the item as `<name> (<id>)`»
+- accepted: AUTO-20261219-6 ← docs/backlog/proposals/2026-12-19-analyst.md#3 «Test that a brand line in a text fixture holds only an invented word»

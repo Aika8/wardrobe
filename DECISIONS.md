@@ -1548,3 +1548,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   place); status and cut are kept as in `edit`, through one shared private build step. WR-122's controller
   (`PUT /items/{id}/card`) should call `replace`, not `edit`. Not taken: a check in the controller, changing `edit`,
   or dropping WR-122's expectation. Undo: delete `replace`.
+- AUTO-20261208-8: exactly one trailing `.` (after trimming) is stripped from a card value before it is read, for
+  every key except `name` (free text, kept as written, `docs/cards.md`), in `CardParser.field`; `seasons` is stripped
+  once as a whole (`spring, summer.`). A doubt keeps the value as written (`white..`). Two lines that differ only by
+  the stop (`white` / `white.`) still conflict, as values given differently. Not taken: leaving the card unknown;
+  stripping any punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt). Undo: remove the strip.

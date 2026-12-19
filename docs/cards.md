@@ -39,6 +39,7 @@ A model does not always answer in the format. The fixtures cover what we expect 
 - one key given twice with different values;
 - keys we did not ask for (`brand: …`, `size: …`, `confidence: …`) — ignored;
 - a value in quotes, `name: "White tee"` — the quotes are dropped;
+- each line written as a sentence, `colour: white.` — one trailing full stop is dropped from every value but `name`, which is kept as written; `white..`, a lone `.` and `white!` stay unknown (AUTO-20261208-8);
 - an empty answer.
 
 The Russian words the app itself shows on a card (`client/src/labels.ts`) are read too, so a word copied from a

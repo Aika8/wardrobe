@@ -1563,3 +1563,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
   Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
   allowed to edit the contract (not edited here).
+- AUTO-20261209-11: the item details show a «Крой» row right after «Тип» when the cut is known (`TEE` →
+  «футболка»; a cut the table lacks shown as it came), and no row when it is `UNKNOWN` or absent. Not taken:
+  «Тип: футболка» (type and cut stay apart, ADR-0005); a «крой не указан» row on every item. Undo: remove the row
+  in `describeItem`. The details screen is a draft — вид проверяет Aika.

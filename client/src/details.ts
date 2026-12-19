@@ -15,14 +15,16 @@ function seasonsValue(seasons: readonly string[]): string {
 }
 
 /**
- * The rows of an item's details, in Russian: type, colour, pattern, fabric, seasons, formality.
+ * The rows of an item's details, in Russian: type, cut (only when known), colour, pattern, fabric, seasons, formality.
  * The name is the screen title and the status is the badge, so neither is a row; `id` is never shown.
  * A value the tables lack is shown as it came (`label`), never guessed.
  */
 export function describeItem(item: Item): DetailRow[] {
   const hint = FORMALITY_HINT[item.formality as Formality];
+  const cutKnown = typeof item.cut === 'string' && item.cut !== '' && item.cut !== 'UNKNOWN';
   return [
     { label: 'Тип', value: label('type', item.type) },
+    ...(cutKnown ? [{ label: 'Крой', value: label('cut', item.cut) }] : []),
     { label: 'Цвет', value: label('colour', item.colour) },
     { label: 'Узор', value: label('pattern', item.pattern) },
     { label: 'Ткань', value: label('fabric', item.fabric) },

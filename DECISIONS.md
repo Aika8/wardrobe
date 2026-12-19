@@ -1557,3 +1557,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   inseam, clamped to the floor as any hem); length wins when given. Not taken: the ankle for every trouser without
   a length (the doll then shows the opposite of the «по длине длинно» note); deriving a length for the fit check.
   Undo: remove the inseam branch in `Placement.of`.
+- AUTO-20261209-9: a garment size key the contract does not know (`{"sleeves": 480}`) is refused in
+  `POST /avatar/dress` with 400 `items[i].size.<key>: not a size field; the fields are chest, waist, hips, length,
+  sleeve, inseam`, the first unknown key in the request's order, in `AvatarController.size`; before, it was dropped
+  and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
+  Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
+  allowed to edit the contract (not edited here).

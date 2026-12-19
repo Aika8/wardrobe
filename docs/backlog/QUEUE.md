@@ -7882,3 +7882,19 @@ item ids in input order, and a reason like `nothing for SPORT: no item but acces
 Javadoc. Do not touch `OccasionVerdict`, `api/openapi.yaml` or `client/`. New test file only. If an existing test
 fails (for example one that asks SPORT or EVENING of the sample items), do not change it: stop and park the PR with
 the failing test named.
+
+### AUTO-20261219-3 — Make the oversized-form-body test robust to the server closing the connection early
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/OversizedFormBodyApiTest.java`
+- verify: `./gradlew :app:test --tests '*OversizedFormBody*' --rerun-tasks` (run it 10 times)
+- expect: green every time; the 413 body is still checked against the error schema
+- source: docs/backlog/tech-debt/2026-12-19-AUTO-20261209-7-1.md#1
+- added: 2026-12-19
+
+Why: `app/src/test/java/wardrobe/app/RejectedQueryApiTest.java:72` — `oversizedFormBodyKeepsTheContainersStatus` streams 3 MB to `/wear`; the server answers 413 and may close the socket before the client has finished sending, so `HttpClient.send` sometimes throws `java.io.IOException` (SocketDispatcher) instead of returning the 413. CI on PR #429 (a client-only change) failed this way on 2026-12-19 while `main` was green on the same base. Found by AUTO-20261209-7, executor, 2026-12-19
+
+Do not edit the existing test file (the gate refuses it): add a new test that sends the oversized body in a way that
+still reads the 413 when the server stops reading early (e.g. send with `Expect: 100-continue` so the server
+refuses before the body is sent, or a raw socket that writes the body in chunks and reads the response on the first
+write error), then propose removing the flaky case from `RejectedQueryApiTest` in the same task's PR description.

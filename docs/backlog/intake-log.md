@@ -287,3 +287,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261219-4 ← docs/backlog/proposals/2026-12-19-analyst.md#1 «Drop a card value's trailing full stop outside quotes or emphasis too, and before repeated values are compared»
 - accepted: AUTO-20261219-5 ← docs/backlog/proposals/2026-12-19-analyst.md#2 «The reason about an unknown pattern names the item as `<name> (<id>)`»
 - accepted: AUTO-20261219-6 ← docs/backlog/proposals/2026-12-19-analyst.md#3 «Test that a brand line in a text fixture holds only an invented word»
+- accepted: AUTO-20261219-7 ← issue#434#1 «A garment length or sleeve near the int limit overflows the hem to a negative y»

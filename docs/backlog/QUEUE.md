@@ -7968,3 +7968,15 @@ Read `client/test/repo-no-photos.test.mjs` first and copy its style: `ROOT`, a `
 a pure helper `brandProblems(path, text)` returning `file:line: text` strings, one test over the real files and small
 tests feeding the helper invented text. The file comment says what is checked, why an allowlist, and that a new
 invented word is added to `INVENTED` in the same PR as its fixture. No other file changes.
+
+### AUTO-20261219-7 — A garment length or sleeve near the int limit overflows the hem to a negative y
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Placement.java`, `domain/src/test/java/wardrobe/domain/avatar/PlacementOverflowTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*'`
+- expect: green; on any valid figure, a BOTTOM with `withLength(Integer.MAX_VALUE)` and a TOP with `withSleeve(Integer.MAX_VALUE)` give `bottom` / `sleeveEnd` equal to `figure.floor()` and `clamped` true; existing `PlacementTest` unchanged and green
+- source: issue#434#1
+- added: 2026-12-19
+- priority: bug
+
+why: `Placement.of` adds `top + size.length()` and `top + size.sleeve()` in `int`. `GarmentSize` only requires a positive value and `POST /avatar/dress` accepts any JSON integer, so `{"length":2147483647}` wraps to `bottom = -2147483026` with `clamped = false` (checked on a 1650/760 figure): the doll gets a hem above the head instead of a clamped one. Clamp before adding (e.g. `length > floor - top ? floor + 1 : top + length`) or add in `long`.

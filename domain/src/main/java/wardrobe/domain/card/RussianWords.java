@@ -148,6 +148,16 @@ final class RussianWords {
             Map.entry("цветочное", Pattern.FLORAL), Map.entry("цветочные", Pattern.FLORAL),
             Map.entry("в горошек", Pattern.DOTTED),
             Map.entry("с принтом", Pattern.PRINTED),
+            // Pattern: the nouns a model writes instead of the adjective of docs/cards.md (AUTO-20261208-6),
+            // whole values only («полоски», «в цветочек» stay unknown, AUTO-20261203-1)
+            Map.entry("stripes", Pattern.STRIPED), Map.entry("stripe", Pattern.STRIPED),
+            Map.entry("solid", Pattern.PLAIN),
+            Map.entry("plaid", Pattern.CHECKED), Map.entry("check", Pattern.CHECKED),
+            Map.entry("checks", Pattern.CHECKED), Map.entry("checkered", Pattern.CHECKED),
+            Map.entry("chequered", Pattern.CHECKED),
+            Map.entry("polka dot", Pattern.DOTTED), Map.entry("polka dots", Pattern.DOTTED),
+            Map.entry("dots", Pattern.DOTTED),
+            Map.entry("print", Pattern.PRINTED), Map.entry("принт", Pattern.PRINTED),
             // Fabric
             Map.entry("хлопок", Fabric.COTTON),
             Map.entry("лен", Fabric.LINEN),

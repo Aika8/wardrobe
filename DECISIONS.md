@@ -1499,8 +1499,19 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   which builds whole sentences from an `Item` and exposes no per-status words to reuse. Undo: switch
   `OutfitGenerator.java:41` to `new ItemNotClean(a.id(), a.name(), a.status())` and change that test's assertion to
   the name and «in repair» in one commit (Aika's change).
+- AUTO-20261207-6 (client `listItems` filter): the task says `status` is «sent once when given» but not what a blank
+  one means. Chosen: an empty or blank `status` adds no parameter, like a blank `q` (the contract reads absent, empty
+  and blank `status` alike as «every item», so nothing changes on the wire's meaning); a non-blank one is sent as given,
+  unchecked (the server answers 400). Not taken: sending `status=` as given (a pointless parameter). Undo: drop the
+  `trim() !== ''` test on `status` in `itemsQuery` (`client/src/api/items.ts`).
 - AUTO-20261207-2 — a trip slot short of clean items also showed nothing of the items that would suit it once washed
   or mended. Chosen: `PackingList` keeps the suitable-but-not-clean items of every short slot in a component
   `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that
   is not short has no key. Not taken: a longer `Shortage.message()` or a new `Shortage` component (pinned in
   `PackTripTest`), packing them (invariant 1). Undo: remove the component.
+- AUTO-20261208-1: a query parameter name the route does not declare is refused with 400 `BAD_REQUEST`, message
+  `the parameter <name> is not known here; known: <names, comma-separated, or none>`, `fields: [<name>]`
+  (`KnownQueryParameters`; known = the handler's `@RequestParam` names plus `SingleQueryValues.REPEATABLE`, listed
+  sorted). It runs after `SingleQueryValues`, so a repeated unknown name is still answered «must be given once»;
+  `HEAD` follows `GET` (parameters parsed first, so a broken encoding gets the percent-encoding answer on every GET
+  route). Not taken: ignoring it (today). Undo: delete `KnownQueryParameters`.

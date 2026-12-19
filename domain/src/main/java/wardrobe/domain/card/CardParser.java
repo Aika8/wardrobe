@@ -217,7 +217,10 @@ public final class CardParser {
 
     /**
      * The key's value read by {@code reader}, if the answer gives it once (or several times alike, ignoring case)
-     * and the reader understands it; otherwise empty, with the reason added to {@code doubts}.
+     * and the reader understands it; otherwise empty, with the reason added to {@code doubts}. For every key but
+     * {@code name} (free text, kept as written) one trailing {@code .} is not part of the value: a model writing each
+     * line as a sentence ({@code colour: white.}) is read as {@code white} (AUTO-20261208-8, DECISIONS.md). Only one,
+     * only {@code .}: {@code white..}, {@code .} and {@code white!} stay unread. A doubt keeps the value as written.
      */
     private static <T> Optional<T> field(Map<String, List<String>> values, String key,
             Function<String, Optional<T>> reader, List<Doubt> doubts) {
@@ -235,7 +238,8 @@ public final class CardParser {
             doubts.add(new Doubt(key, "", Doubt.Why.MISSING));
             return Optional.empty();
         }
-        Optional<T> read = reader.apply(first);
+        String value = !key.equals(NAME) && first.endsWith(".") ? first.substring(0, first.length() - 1) : first;
+        Optional<T> read = reader.apply(value);
         if (read.isEmpty()) {
             doubts.add(new Doubt(key, first, Doubt.Why.UNREADABLE));
         }

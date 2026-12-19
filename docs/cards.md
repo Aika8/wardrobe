@@ -54,6 +54,11 @@ American spellings are the same words, not guesses: the key `color` is `colour` 
 `color: gray` on two lines conflict), `gray` is `GREY`, `fall` is `AUTUMN`, and a formality may use a space or a
 hyphen for `_` (`smart casual`, `Smart-casual`); a near word (`greyish`) or seasons joined by `/` stay unknown.
 
+The pattern nouns a model often writes instead of the adjective are read as the pattern they name, as a whole
+value only: `stripes`, `stripe` → `STRIPED`; `solid` → `PLAIN`; `plaid`, `check`, `checks`, `checkered`, `chequered` →
+`CHECKED`; `polka dot`, `polka dots`, `dots` → `DOTTED`; `print`, `принт` → `PRINTED` — while `floral print`,
+`small checks` and `полоски` stay unknown (AUTO-20261208-6).
+
 A value the answer lacks, garbles, or gives twice differently stays **unknown** — never guessed and never "the first
 one wins" (intent 01, invariant 5).
 

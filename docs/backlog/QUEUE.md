@@ -7980,3 +7980,52 @@ invented word is added to `INVENTED` in the same PR as its fixture. No other fil
 - priority: bug
 
 why: `Placement.of` adds `top + size.length()` and `top + size.sleeve()` in `int`. `GarmentSize` only requires a positive value and `POST /avatar/dress` accepts any JSON integer, so `{"length":2147483647}` wraps to `bottom = -2147483026` with `clamped = false` (checked on a 1650/760 figure): the doll gets a hem above the head instead of a clamped one. Clamp before adding (e.g. `length > floor - top ? floor + 1 : top + length`) or add in `long`.
+
+### AUTO-20261219-8 — Read more everyday tops and bottoms as garment words
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserEverydayTopsTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("type: <word>")` gives TOP with no `type` doubt for sweatshirt, sweatshirts, pullover, pullovers, толстовка, толстовки, свитшот, свитшоты, пуловер, пуловеры, майка, майки, лонгслив, лонгсливы, блуза, блузы; BOTTOM for chinos, slacks; `type: серая толстовка` → TOP (last word); `type: кофта`, `type: pants`, `type: vest` still unknown with one UNREADABLE doubt; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-19-user.md#1
+- added: 2026-12-19
+
+Why: `POST /cards/parse` with `type: sweatshirt`, `толстовка`, `свитшот`, `пуловер`, `майка`, `лонгслив`, `блуза`, `chinos` each answered `"type": null` and `{"key":"type","raw":"…","why":"UNREADABLE"}`, while `hoodie`, `худи`, `sweater` and `блузка` are read (`RussianWords.java`, the TOP rows; `docs/cards.md`, the garment table). Each of these words names one kind only
+
+Decision (without Aika): add these words as garment words of `ItemType.TOP` (sweatshirt, sweatshirts, pullover,
+pullovers, толстовка, толстовки, свитшот, свитшоты, пуловер, пуловеры, майка, майки, лонгслив, лонгсливы, блуза,
+блузы) and of `ItemType.BOTTOM` (chinos, slacks); not taken: `pants` (underwear in British English, like `vest`),
+`кофта` (pinned unknown by existing tests), a closest-match rule; undo: remove the entries from `WORDS` and the table
+rows. Add that bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+What to do: read `docs/cards.md` (the garment table and «Several words: the last word decides») and
+`RussianWords.java` (`WORDS`, the block «AUTO-20261208-5»). Add the entries in a new commented block
+`// AUTO-<this task>: more everyday tops and bottoms`, keys already lower-case and with «е» for «ё» (the lookup
+normalises). Add the same words to the TOP and BOTTOM rows of the table in `docs/cards.md` (a queued test compares that
+table with the parser — keep them identical). New test file only, in the style of `CardParserMoreGarmentsTest`
+(a `@CsvSource` of word → type with no type doubt; a second one for the words that stay unknown). Do not touch
+`AMBIGUOUS`, `HEDGE_WORDS` or any existing test.
+
+### AUTO-20261219-9 — Read more everyday shoes, outerwear and accessories as garment words
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserEverydayShoesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("type: <word>")` gives SHOES with no `type` doubt for босоножки, сандалии, ботильоны, балетки, мокасины, сапожки; OUTERWEAR for ветровка, ветровки, дубленка, дубленки, дублёнка, бомбер, бомберы, bomber, bombers, windbreaker, windbreakers; ACCESSORY for рюкзак, рюкзаки, backpack, backpacks, платок, платки; `type: замшевые ботильоны` → SHOES and `type: кожаный рюкзак` → ACCESSORY (last word); every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-19-user.md#2
+- added: 2026-12-19
+
+Why: `POST /cards/parse` with `type: босоножки`, `сандалии`, `ботильоны`, `балетки`, `мокасины`, `ветровка`, `дубленка`, `бомбер`, `рюкзак`, `платок` each answered `"type": null` with an UNREADABLE doubt, while the English `sandals` and `boots` are read (`RussianWords.java`, the SHOES rows). The sample catalogue's own «Шёлковый платок» is an ACCESSORY (`domain/src/test/java/wardrobe/domain/QueryItems.java:22`)
+
+Decision (without Aika): add these words as garment words — SHOES: босоножки, сандалии, ботильоны, балетки,
+мокасины, сапожки; OUTERWEAR: ветровка, ветровки, дубленка, дубленки, бомбер, бомберы, bomber, bombers,
+windbreaker, windbreakers; ACCESSORY: рюкзак, рюкзаки, backpack, backpacks, платок, платки; not taken: singular
+forms of the plural-only shoe words (босоножка, балетка: a model names a pair), a closest-match rule; undo: remove the
+entries and the table words. Add that bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+What to do: as in the proposal above — read `docs/cards.md` and `RussianWords.java`; add the entries in their own
+commented block, lower-case with «е» for «ё» (`дубленка`; the test also passes `дублёнка` to show the «ё»
+normalisation); add the same words to the SHOES, OUTERWEAR and ACCESSORY rows of `docs/cards.md` and, for the
+plural-only shoe words, to the sentence that lists words given in the plural only. New test file only, in the style
+of `CardParserMoreGarmentsTest`. Do not touch `AMBIGUOUS`, `HEDGE_WORDS` or any existing test. If the proposal above
+already landed, keep its block and add this one after it.

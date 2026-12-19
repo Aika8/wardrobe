@@ -288,3 +288,6 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261219-5 ← docs/backlog/proposals/2026-12-19-analyst.md#2 «The reason about an unknown pattern names the item as `<name> (<id>)`»
 - accepted: AUTO-20261219-6 ← docs/backlog/proposals/2026-12-19-analyst.md#3 «Test that a brand line in a text fixture holds only an invented word»
 - accepted: AUTO-20261219-7 ← issue#434#1 «A garment length or sleeve near the int limit overflows the hem to a negative y»
+- accepted: AUTO-20261219-8 ← docs/backlog/proposals/2026-12-19-user.md#1 «Read more everyday tops and bottoms as garment words»
+- accepted: AUTO-20261219-9 ← docs/backlog/proposals/2026-12-19-user.md#2 «Read more everyday shoes, outerwear and accessories as garment words»
+- not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-19-user.md#3 «Say that an avatar size is the garment's own measurement, not a shop's body chart»: path api/openapi.yaml is protected, visual, or build/test/contract configuration

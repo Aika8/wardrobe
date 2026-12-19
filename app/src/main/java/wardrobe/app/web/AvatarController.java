@@ -158,8 +158,9 @@ public class AvatarController {
         }
         try {
             return new GarmentSize(optional(at, s, "chest"), optional(at, s, "waist"), optional(at, s, "hips"),
-                    optional(at, s, "length"), optional(at, s, "sleeve"), optional(at, s, "inseam"));
-        } catch (IllegalArgumentException e) { // a value that is not positive; the message starts with the field
+                    optional(at, s, "length"), optional(at, s, "sleeve"), optional(at, s, "inseam"))
+                    .requirePlausible();
+        } catch (IllegalArgumentException e) { // not positive, or a girth in centimetres; starts with the field
             throw new StatusController.BadRequest(at + "." + e.getMessage());
         }
     }

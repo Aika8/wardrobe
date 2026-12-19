@@ -1509,6 +1509,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `waiting` (catalogue order, the same season test `PackTrip` uses, outerwear against the coldest day); a slot that
   is not short has no key. Not taken: a longer `Shortage.message()` or a new `Shortage` component (pinned in
   `PackTripTest`), packing them (invariant 1). Undo: remove the component.
+- AUTO-20261208-1: a query parameter name the route does not declare is refused with 400 `BAD_REQUEST`, message
+  `the parameter <name> is not known here; known: <names, comma-separated, or none>`, `fields: [<name>]`
+  (`KnownQueryParameters`; known = the handler's `@RequestParam` names plus `SingleQueryValues.REPEATABLE`, listed
+  sorted). It runs after `SingleQueryValues`, so a repeated unknown name is still answered «must be given once»;
+  `HEAD` follows `GET` (parameters parsed first, so a broken encoding gets the percent-encoding answer on every GET
+  route). Not taken: ignoring it (today). Undo: delete `KnownQueryParameters`.
 - AUTO-20261208-3 (without Aika): `ApiErrors.badParameter` builds its message from `e.getRequiredType()` — an enum
   lists its constants in declaration order, anything else is `is not valid` — and adds `fields: [e.getName()]`;
   the status lists (`ApiErrors`, `StatusController`, `StuckController`) come from `ApiErrors.names(ItemStatus.class)`

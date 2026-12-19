@@ -291,3 +291,4 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261219-8 ← docs/backlog/proposals/2026-12-19-user.md#1 «Read more everyday tops and bottoms as garment words»
 - accepted: AUTO-20261219-9 ← docs/backlog/proposals/2026-12-19-user.md#2 «Read more everyday shoes, outerwear and accessories as garment words»
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-19-user.md#3 «Say that an avatar size is the garment's own measurement, not a shop's body chart»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
+- not taken (not a small checkable task; the summary re-proposes it): issue#438#1 «Contract: GarmentSize girths say minimum 1, the server refuses below 300 mm»: path api/openapi.yaml is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens

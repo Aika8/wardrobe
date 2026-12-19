@@ -9,8 +9,9 @@ import wardrobe.domain.ItemType;
  * each edge, and the sleeve end. Integer millimetres, y grows down from the top of the head, integer arithmetic only.
  *
  * <p>Start: TOP, DRESS and OUTERWEAR at the shoulder line, BOTTOM at the waist, SHOES at the ankle. Length: from the
- * size when it has one, measured from the start; else the default of {@link #defaultHem} (TOP to the hips, BOTTOM to
- * the ankle, DRESS to the knee, OUTERWEAR to mid-thigh). SHOES always go from the ankle to the floor: a shoe's
+ * size when it has one, measured from the start; else, for BOTTOM, the inseam of the size measured from the crotch;
+ * else the default of {@link #defaultHem} (TOP to the hips, BOTTOM to the ankle, DRESS to the knee, OUTERWEAR to
+ * mid-thigh). SHOES always go from the ankle to the floor: a shoe's
  * length on a size chart is the foot, not a height. A hem below the floor is put on the floor and the shape says
  * {@code clamped}.
  *
@@ -46,7 +47,15 @@ public final class Placement {
                     OptionalInt.empty(), false);
         }
         int top = start(figure, type);
-        int hem = size.length().isPresent() ? top + size.length().getAsInt() : defaultHem(figure, type);
+        int hem;
+        if (size.length().isPresent()) {
+            hem = top + size.length().getAsInt();
+        } else if (type == ItemType.BOTTOM && size.inseam().isPresent()) {
+            // Added in long and capped just past the floor: an inseam near Integer.MAX_VALUE must not wrap.
+            hem = (int) Math.min((long) figure.crotch() + size.inseam().getAsInt(), floor + 1L);
+        } else {
+            hem = defaultHem(figure, type);
+        }
         boolean clamped = hem > floor;
         int bottom = Math.min(hem, floor);
         OptionalInt sleeveEnd = OptionalInt.empty();

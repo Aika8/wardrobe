@@ -1553,6 +1553,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   once as a whole (`spring, summer.`). A doubt keeps the value as written (`white..`). Two lines that differ only by
   the stop (`white` / `white.`) still conflict, as values given differently. Not taken: leaving the card unknown;
   stripping any punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt). Undo: remove the strip.
+- AUTO-20261209-8: trousers whose size gives an inseam but no length are drawn to that inseam (hem = crotch +
+  inseam, clamped to the floor as any hem); length wins when given. Not taken: the ankle for every trouser without
+  a length (the doll then shows the opposite of the «по длине длинно» note); deriving a length for the fit check.
+  Undo: remove the inseam branch in `Placement.of`.
 - AUTO-20261209-9: a garment size key the contract does not know (`{"sleeves": 480}`) is refused in
   `POST /avatar/dress` with 400 `items[i].size.<key>: not a size field; the fields are chest, waist, hips, length,
   sleeve, inseam`, the first unknown key in the request's order, in `AvatarController.size`; before, it was dropped

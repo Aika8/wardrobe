@@ -51,7 +51,8 @@ public final class Placement {
         if (size.length().isPresent()) {
             hem = top + size.length().getAsInt();
         } else if (type == ItemType.BOTTOM && size.inseam().isPresent()) {
-            hem = figure.crotch() + size.inseam().getAsInt();
+            // Added in long and capped just past the floor: an inseam near Integer.MAX_VALUE must not wrap.
+            hem = (int) Math.min((long) figure.crotch() + size.inseam().getAsInt(), floor + 1L);
         } else {
             hem = defaultHem(figure, type);
         }

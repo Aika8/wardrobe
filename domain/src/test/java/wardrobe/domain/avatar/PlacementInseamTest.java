@@ -35,6 +35,13 @@ class PlacementInseamTest {
     }
 
     @Test
+    void aHugeInseamDoesNotWrapAndLandsOnTheFloor() {
+        Placement.Shape shape = place(ItemType.BOTTOM, GarmentSize.empty().withInseam(Integer.MAX_VALUE));
+        assertEquals(FIGURE.floor(), shape.bottom());
+        assertTrue(shape.clamped());
+    }
+
+    @Test
     void lengthWinsOverInseam() {
         Placement.Shape shape = place(ItemType.BOTTOM, GarmentSize.empty().withInseam(700).withLength(900));
         assertEquals(FIGURE.waist() + 900, shape.bottom());

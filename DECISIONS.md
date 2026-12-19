@@ -1532,3 +1532,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   `wardrobe.domain.CyrillicText` and `ItemCollection.java`. Not taken: `java.text.Normalizer` in `ItemQuery` (the
   ArchUnit rule keeps `java.text` out of `domain/`); a second copy of `ItemCollection.composeCyrillic`. Undo: delete
   this bullet and re-queue the task.
+- AUTO-20261208-7: a why line `TWO_PATTERNS` (`client/src/why.ts`) whose item the client holds with pattern `UNKNOWN`
+  says the pattern is not known and names that item («у вещи «Синее платье» не указан узор, поручиться нельзя»,
+  both → «у обеих вещей»), reusing the helper of AUTO-20261204-4; when the client knows no such item, the text stays
+  «— два узора спорят». The mark stays the server's `goes`. Not taken: today's text (it claims two patterns nobody
+  saw). Undo: the old template.

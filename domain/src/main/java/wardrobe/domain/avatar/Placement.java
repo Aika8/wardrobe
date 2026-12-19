@@ -9,8 +9,9 @@ import wardrobe.domain.ItemType;
  * each edge, and the sleeve end. Integer millimetres, y grows down from the top of the head, integer arithmetic only.
  *
  * <p>Start: TOP, DRESS and OUTERWEAR at the shoulder line, BOTTOM at the waist, SHOES at the ankle. Length: from the
- * size when it has one, measured from the start; else the default of {@link #defaultHem} (TOP to the hips, BOTTOM to
- * the ankle, DRESS to the knee, OUTERWEAR to mid-thigh). SHOES always go from the ankle to the floor: a shoe's
+ * size when it has one, measured from the start; else, for BOTTOM, the inseam of the size measured from the crotch;
+ * else the default of {@link #defaultHem} (TOP to the hips, BOTTOM to the ankle, DRESS to the knee, OUTERWEAR to
+ * mid-thigh). SHOES always go from the ankle to the floor: a shoe's
  * length on a size chart is the foot, not a height. A hem below the floor is put on the floor and the shape says
  * {@code clamped}.
  *
@@ -46,17 +47,32 @@ public final class Placement {
                     OptionalInt.empty(), false);
         }
         int top = start(figure, type);
-        int hem = size.length().isPresent() ? top + size.length().getAsInt() : defaultHem(figure, type);
+        int hem;
+        if (size.length().isPresent()) {
+            hem = capPastFloor(top, size.length().getAsInt(), floor);
+        } else if (type == ItemType.BOTTOM && size.inseam().isPresent()) {
+            hem = capPastFloor(figure.crotch(), size.inseam().getAsInt(), floor);
+        } else {
+            hem = defaultHem(figure, type);
+        }
         boolean clamped = hem > floor;
         int bottom = Math.min(hem, floor);
         OptionalInt sleeveEnd = OptionalInt.empty();
         if (type != ItemType.BOTTOM && size.sleeve().isPresent()) {
-            int end = top + size.sleeve().getAsInt();
+            int end = capPastFloor(top, size.sleeve().getAsInt(), floor);
             clamped |= end > floor;
             sleeveEnd = OptionalInt.of(Math.min(end, floor));
         }
         return new Shape(top, bottom, halfWidthAt(figure, size, top), halfWidthAt(figure, size, bottom), sleeveEnd,
                 clamped);
+    }
+
+    /**
+     * {@code from + mm}, added in long and capped just past the floor: a measurement near Integer.MAX_VALUE must not
+     * wrap to a negative y. Anything past the floor is clamped by the caller anyway.
+     */
+    private static int capPastFloor(int from, int mm, int floor) {
+        return (int) Math.min((long) from + mm, floor + 1L);
     }
 
     /** Where a garment of this type starts. */

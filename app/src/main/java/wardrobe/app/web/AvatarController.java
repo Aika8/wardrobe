@@ -86,6 +86,9 @@ public class AvatarController {
     private static final List<String> MEASUREMENTS =
             List.of("height", "shoulders", "chest", "waist", "hips", "arm", "inseam");
 
+    /** The fields of schema {@code GarmentSize}; any other key of a size is refused (DECISIONS.md). */
+    private static final List<String> SIZE_FIELDS = List.of("chest", "waist", "hips", "length", "sleeve", "inseam");
+
     private final ItemCatalog catalog;
 
     public AvatarController(ItemCatalog catalog) {
@@ -155,6 +158,12 @@ public class AvatarController {
     private static GarmentSize size(String at, Map<String, Number> s) {
         if (s == null) {
             return GarmentSize.empty();
+        }
+        for (String key : s.keySet()) { // the map keeps the request's order: the first unknown key is named
+            if (!SIZE_FIELDS.contains(key)) {
+                throw new StatusController.BadRequest(at + "." + key + ": not a size field; the fields are "
+                        + String.join(", ", SIZE_FIELDS));
+            }
         }
         try {
             return new GarmentSize(optional(at, s, "chest"), optional(at, s, "waist"), optional(at, s, "hips"),

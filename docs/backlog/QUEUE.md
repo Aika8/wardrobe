@@ -7898,3 +7898,134 @@ Do not edit the existing test file (the gate refuses it): add a new test that se
 still reads the 413 when the server stops reading early (e.g. send with `Expect: 100-continue` so the server
 refuses before the body is sent, or a raw socket that writes the body in chunks and reads the response on the first
 write error), then propose removing the flaky case from `RejectedQueryApiTest` in the same task's PR description.
+
+### AUTO-20261219-4 — Drop a card value's trailing full stop outside quotes or emphasis too, and before repeated values are compared
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/CardParser.java`, `domain/src/test/java/wardrobe/domain/card/CardParserFullStopPlacesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `colour: "white".`, `colour: «белый».`, `colour: **white**.`, `colour: "white."` and `colour: **white.**` each give WHITE with no `colour` doubt; `colour: "white".` + `colour: white` and `colour: white` + `colour: white.` give WHITE with no doubt (alike after the stop); `colour: white` + `colour: black.` is one CONFLICTING doubt whose `raw` joins the values as written today (`white` and `black.`); `colour: "white.".` and `colour: white..` stay UNKNOWN with one UNREADABLE doubt whose `raw` is the value as collected today (stop included); `name: "Linen shirt".` keeps its name exactly as today; the new test's first case fails before the change; `CardParserFullStopTest`, `CardParserQuotesTest` and every other existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-19-analyst.md#1
+- added: 2026-12-19
+
+Why: AUTO-20261208-8 (merged 2026-12-19) strips one trailing `.` in `CardParser.field` (`CardParser.java:241`), but quotes and emphasis are removed earlier, in `valuesByKey` (`CardParser.java:157`, `unquote(unemphasised(value))`), and only when they wrap the whole value. So `colour: "white".` reaches the reader as `"white"` (quotes still on, because the `.` stood after them) and is UNREADABLE, as is `colour: **white**.`, although `colour: "white"` and `colour: white.` are each read. And the comparison of repeated values (`CardParser.java:233`) runs before the strip, so `colour: white` + `colour: white.` is CONFLICTING while every other normalisation (emphasis, quotes, case) is applied before the comparison (DECISIONS.md, AUTO-20261208-8, last sentence).
+
+Decision (without Aika): one trailing `.` is dropped once per value, for every key but `name`, wherever it sits
+relative to one layer of emphasis or quotes (`"white".` and `"white."` alike), and repeated values are compared after
+that; never two stops (`"white.".`, `white..` stay unknown); doubts keep today's `raw`; not taken: keeping the
+comparison before the strip (two lines that mean the same would conflict), stripping any other punctuation; undo:
+move the strip back into `field`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id, saying it extends AUTO-20261208-8.
+
+Read `CardParser.valuesByKey`, `unemphasised`, `unquote`, `field`, `CardParserFullStopTest.java` and the
+AUTO-20261208-8 bullet of `DECISIONS.md` first. Keep the value as collected today for `raw` (so the existing doubt
+tests stay as they are), and add one private helper that gives the value to compare and read: drop one trailing `.`
+if present, then apply the existing emphasis and quote removal; if no stop was dropped yet and the result ends in `.`,
+drop that one. If AUTO-20261218-5 (curly single quotes, `unemphasised(unquote(unemphasised(value)))`) has landed, keep
+its order inside the helper. `name` is never stripped. In `docs/cards.md`, in the AUTO-20261208-8 bullet, add
+«also outside quotes or emphasis (`"white".`); `white` and `white.` given twice are alike». New test file only.
+
+### AUTO-20261219-5 — The reason about an unknown pattern names the item as `<name> (<id>)`
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/match/PatternRule.java`, `domain/src/main/java/wardrobe/domain/Item.java`, `domain/src/test/java/wardrobe/domain/match/PatternRuleUnknownLabelTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.match.*' --tests 'wardrobe.domain.outfit.*' && ./gradlew :app:test --tests 'wardrobe.app.MatchesApiTest' --tests 'wardrobe.app.OutfitCheckApiTest'`
+- expect: green; for items `dotted-scarf` named `Dotted scarf` (DOTTED) and `blue-dress` named `Blue dress` (UNKNOWN pattern), `new PatternRule().judge(scarf, dress)` gives code TWO_PATTERNS, `goes` false and reason `two patterns: DOTTED and unknown pattern of Blue dress (blue-dress)`; with both unknown, both are named that way; `two patterns: STRIPED and FLORAL` is unchanged (`PatternRuleTest` line 29); no main source file of `domain/` contains `unknown pattern of item `; the new test's first case fails before the change; `PatternRuleTest` and every other existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-19-analyst.md#2
+- added: 2026-12-19
+
+Why: `domain/src/main/java/wardrobe/domain/match/PatternRule.java:26` still names an item of unknown pattern by its bare slug («unknown pattern of item blue-dress»), which reaches `GET /items/{id}/matches`, the buy check and `POST /outfits/check` through `Combination`. AUTO-20261203-4 decided that a reason names an item as `<name> (<id>)` (`WeatherCheck.java`, `OccasionCheck.java`), and the queued AUTO-20261216-5 moves the two unknown-colour reasons to `Item.label()` — but its paths leave out `PatternRule`, the third rule that speaks of an unknown field, so after it lands the pair verdict will name items two ways in one list.
+
+Decision (without Aika): the unknown-pattern reason uses `Item.label()` (`<name> (<id>)`); not taken: the bare id (the
+wording AUTO-20261203-4 moved away from), a second private format helper; undo: return `"unknown pattern of item " +
+item.id()` again. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this
+task's id.
+
+Read `PatternRule.java`, `PatternRuleTest.java` (it pins only fragments of the unknown case: `DOTTED`, `unknown`,
+`b`) and the queued task AUTO-20261216-5 in `docs/backlog/QUEUE.md` first. If `Item.label()` exists on `main`, use it.
+If it does not yet, add it to `Item` exactly as AUTO-20261216-5 describes (`public String label()` returning
+`name + " (" + id.value() + ")"`, with a Javadoc saying it is how a reason names an item) and touch no other caller —
+that task then only reuses it. Do not change `Ranking.java` (its pattern line is pinned by `RankingTest`). The client
+words its own lines from codes (`client/src/why.ts`): no client change. New test file only, invented items.
+
+### AUTO-20261219-6 — Test that a brand line in a text fixture holds only an invented word
+- status: todo
+- size: S
+- paths: `client/test/repo-invented-brands.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/repo-invented-brands.test.mjs`
+- expect: green on the current tree (the one brand line, `brand: Vorellin` in `domain/src/test/resources/cards/09-extra-keys-knit-sweater.txt`, is allowed); the test lists tracked files with `git ls-files -z` from the repository root under `domain/src/test/resources/`, `app/src/test/resources/`, `client/src/fixtures/` and `client/test/fixtures/`, and fails, naming `file:line`, on a line whose key (after an optional list marker and `*`/`_` emphasis, case ignored) is `brand`, `maker`, `manufacturer`, `бренд`, `марка` or `производитель` and whose value (trimmed, quotes and one trailing `.` dropped) is not in the test's `INVENTED` list; its helper cases show `brand: Vorellin`, `**Brand:** Vorellin` and `- brand: "Vorellin".` allowed, `Brand: Zentaro` and `марка: Зентаро` reported, `brandy: x` and a line with no colon ignored; `repo-no-photos.test.mjs` and `no-secrets.test.mjs` unchanged
+- source: docs/backlog/proposals/2026-12-19-analyst.md#3
+- added: 2026-12-19
+
+Why: CLAUDE.md:41 («No real brands (names, logos, shop names) in code, fixtures or copy») and intent 01 («No real brands anywhere (names, logos, fixtures)») have no check: the photo and key rules each have a test (`client/test/repo-no-photos.test.mjs`, `client/test/no-secrets.test.mjs`), the brand rule has none. Every new model-answer fixture is a place a real label could slip in — `docs/cards.md:40` and `:93` expect extra `brand:` lines in answers, and WR-011 (`docs/backlog/QUEUE.md:321-322`) asked for «an invented word, not a real brand» without anything checking it.
+
+Decision (without Aika): an allowlist of invented brand words in the test (`INVENTED = ['Vorellin']`), so a new fixture
+must add its invented word there on purpose; not taken: a denylist of real brands (it would itself put real brand names
+in the code, which CLAUDE.md forbids), scanning prose and copy (too many false hits); undo: delete the test file. Add
+this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `client/test/repo-no-photos.test.mjs` first and copy its style: `ROOT`, a `trackedFiles()` over `git ls-files -z`,
+a pure helper `brandProblems(path, text)` returning `file:line: text` strings, one test over the real files and small
+tests feeding the helper invented text. The file comment says what is checked, why an allowlist, and that a new
+invented word is added to `INVENTED` in the same PR as its fixture. No other file changes.
+
+### AUTO-20261219-7 — A garment length or sleeve near the int limit overflows the hem to a negative y
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/Placement.java`, `domain/src/test/java/wardrobe/domain/avatar/PlacementOverflowTest.java`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*'`
+- expect: green; on any valid figure, a BOTTOM with `withLength(Integer.MAX_VALUE)` and a TOP with `withSleeve(Integer.MAX_VALUE)` give `bottom` / `sleeveEnd` equal to `figure.floor()` and `clamped` true; existing `PlacementTest` unchanged and green
+- source: issue#434#1
+- added: 2026-12-19
+- priority: bug
+
+why: `Placement.of` adds `top + size.length()` and `top + size.sleeve()` in `int`. `GarmentSize` only requires a positive value and `POST /avatar/dress` accepts any JSON integer, so `{"length":2147483647}` wraps to `bottom = -2147483026` with `clamped = false` (checked on a 1650/760 figure): the doll gets a hem above the head instead of a clamped one. Clamp before adding (e.g. `length > floor - top ? floor + 1 : top + length`) or add in `long`.
+
+### AUTO-20261219-8 — Read more everyday tops and bottoms as garment words
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserEverydayTopsTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("type: <word>")` gives TOP with no `type` doubt for sweatshirt, sweatshirts, pullover, pullovers, толстовка, толстовки, свитшот, свитшоты, пуловер, пуловеры, майка, майки, лонгслив, лонгсливы, блуза, блузы; BOTTOM for chinos, slacks; `type: серая толстовка` → TOP (last word); `type: кофта`, `type: pants`, `type: vest` still unknown with one UNREADABLE doubt; every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-19-user.md#1
+- added: 2026-12-19
+
+Why: `POST /cards/parse` with `type: sweatshirt`, `толстовка`, `свитшот`, `пуловер`, `майка`, `лонгслив`, `блуза`, `chinos` each answered `"type": null` and `{"key":"type","raw":"…","why":"UNREADABLE"}`, while `hoodie`, `худи`, `sweater` and `блузка` are read (`RussianWords.java`, the TOP rows; `docs/cards.md`, the garment table). Each of these words names one kind only
+
+Decision (without Aika): add these words as garment words of `ItemType.TOP` (sweatshirt, sweatshirts, pullover,
+pullovers, толстовка, толстовки, свитшот, свитшоты, пуловер, пуловеры, майка, майки, лонгслив, лонгсливы, блуза,
+блузы) and of `ItemType.BOTTOM` (chinos, slacks); not taken: `pants` (underwear in British English, like `vest`),
+`кофта` (pinned unknown by existing tests), a closest-match rule; undo: remove the entries from `WORDS` and the table
+rows. Add that bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+What to do: read `docs/cards.md` (the garment table and «Several words: the last word decides») and
+`RussianWords.java` (`WORDS`, the block «AUTO-20261208-5»). Add the entries in a new commented block
+`// AUTO-<this task>: more everyday tops and bottoms`, keys already lower-case and with «е» for «ё» (the lookup
+normalises). Add the same words to the TOP and BOTTOM rows of the table in `docs/cards.md` (a queued test compares that
+table with the parser — keep them identical). New test file only, in the style of `CardParserMoreGarmentsTest`
+(a `@CsvSource` of word → type with no type doubt; a second one for the words that stay unknown). Do not touch
+`AMBIGUOUS`, `HEDGE_WORDS` or any existing test.
+
+### AUTO-20261219-9 — Read more everyday shoes, outerwear and accessories as garment words
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/RussianWords.java`, `domain/src/test/java/wardrobe/domain/card/CardParserEverydayShoesTest.java`, `docs/cards.md`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*'`
+- expect: green; `CardParser.read("type: <word>")` gives SHOES with no `type` doubt for босоножки, сандалии, ботильоны, балетки, мокасины, сапожки; OUTERWEAR for ветровка, ветровки, дубленка, дубленки, дублёнка, бомбер, бомберы, bomber, bombers, windbreaker, windbreakers; ACCESSORY for рюкзак, рюкзаки, backpack, backpacks, платок, платки; `type: замшевые ботильоны` → SHOES and `type: кожаный рюкзак` → ACCESSORY (last word); every existing card test unchanged and green
+- source: docs/backlog/proposals/2026-12-19-user.md#2
+- added: 2026-12-19
+
+Why: `POST /cards/parse` with `type: босоножки`, `сандалии`, `ботильоны`, `балетки`, `мокасины`, `ветровка`, `дубленка`, `бомбер`, `рюкзак`, `платок` each answered `"type": null` with an UNREADABLE doubt, while the English `sandals` and `boots` are read (`RussianWords.java`, the SHOES rows). The sample catalogue's own «Шёлковый платок» is an ACCESSORY (`domain/src/test/java/wardrobe/domain/QueryItems.java:22`)
+
+Decision (without Aika): add these words as garment words — SHOES: босоножки, сандалии, ботильоны, балетки,
+мокасины, сапожки; OUTERWEAR: ветровка, ветровки, дубленка, дубленки, бомбер, бомберы, bomber, bombers,
+windbreaker, windbreakers; ACCESSORY: рюкзак, рюкзаки, backpack, backpacks, платок, платки; not taken: singular
+forms of the plural-only shoe words (босоножка, балетка: a model names a pair), a closest-match rule; undo: remove the
+entries and the table words. Add that bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+
+What to do: as in the proposal above — read `docs/cards.md` and `RussianWords.java`; add the entries in their own
+commented block, lower-case with «е» for «ё» (`дубленка`; the test also passes `дублёнка` to show the «ё»
+normalisation); add the same words to the SHOES, OUTERWEAR and ACCESSORY rows of `docs/cards.md` and, for the
+plural-only shoe words, to the sentence that lists words given in the plural only. New test file only, in the style
+of `CardParserMoreGarmentsTest`. Do not touch `AMBIGUOUS`, `HEDGE_WORDS` or any existing test. If the proposal above
+already landed, keep its block and add this one after it.

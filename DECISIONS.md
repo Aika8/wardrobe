@@ -1621,3 +1621,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-14: a taken collection name is reported as `another collection is already called "<holder's name>"`,
   naming the existing collection by its stored name; not taken: the slug, the spelling asked for; undo: the message
   in `DuplicateCollectionName`.
+- AUTO-20261211-6: a ✓ SEASON line over more than two items that all share a season says `all are worn in <seasons>`
+  (shared seasons in enum order, joined with " and "; `SeasonRule.sharedByAll`); two items, or items sharing only
+  pairwise, keep the joined pair reasons; not taken: listing pair reasons (misleading with 3+ items), naming every
+  season of every item; undo: drop the SEASON branch in `Explain.ruleLine` (`tickReason`).

@@ -1578,3 +1578,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
   («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
   template in `client/src/why.ts`.
+- AUTO-20261220-1 (supersedes AUTO-20261209-11, PR #437): the item details show the cut as a chip in
+  `attributeChips` (`client/src/itemCard.ts`), right after the type chip, only when the cut is known (a non-empty
+  value other than `UNKNOWN`; a cut the label table lacks is shown as it came); `cut` is optional in the function's
+  input so a caller without it gets the chips as before; `describeItem` (`client/src/details.ts`) is not touched.
+  Not taken: rendering `describeItem` on the screen (a second way to describe an item), merging #437's dead code,
+  deleting `describeItem` now. Undo: remove the chip.

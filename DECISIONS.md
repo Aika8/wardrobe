@@ -1575,3 +1575,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   catalogue → history; the history never calls the catalogue. Not taken: a second lock in `ChangeStatus` around
   update + record (another lock to keep in step with the catalogue's, and it would serialise changes of all items).
   Undo: move the `history.record` call back after `catalog.update`.
+- AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
+  («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
+  template in `client/src/why.ts`.

@@ -1568,6 +1568,13 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
   Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
   allowed to edit the contract (not edited here).
+- AUTO-20261209-16: `ChangeStatus` records the status change inside the catalogue's `update` step, so under the
+  server's catalogue lock the history gets changes in the order they were applied (each `from` is the previous
+  `to`). The history adapter (`InMemoryStatusHistory`) cannot throw on a non-null change; if a future one does, the
+  `update` contract leaves the item unchanged, so the catalogue never holds an unrecorded change. Lock order is
+  catalogue → history; the history never calls the catalogue. Not taken: a second lock in `ChangeStatus` around
+  update + record (another lock to keep in step with the catalogue's, and it would serialise changes of all items).
+  Undo: move the `history.record` call back after `catalog.update`.
 - AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
   («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
   template in `client/src/why.ts`.

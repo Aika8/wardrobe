@@ -1584,3 +1584,5 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   input so a caller without it gets the chips as before; `describeItem` (`client/src/details.ts`) is not touched.
   Not taken: rendering `describeItem` on the screen (a second way to describe an item), merging #437's dead code,
   deleting `describeItem` now. Undo: remove the chip.
+- AUTO-20261209-11: superseded by AUTO-20261220-1 (the cut as a chip in `attributeChips`, PR #446), per the decision
+  on PR #437; no code changed, `describeItem` (`client/src/details.ts`) stays as it is. Undo: reopen the task.

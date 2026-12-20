@@ -1568,3 +1568,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
   Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
   allowed to edit the contract (not edited here).
+- AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
+  («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
+  template in `client/src/why.ts`.

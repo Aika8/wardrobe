@@ -1,7 +1,6 @@
 package wardrobe.domain.collection;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -79,14 +78,6 @@ public final class CollectionBook {
     public void delete(CollectionId id) {
         get(id);
         store.delete(id);
-    }
-
-    /**
-     * Every collection in the store's order, each with its items as {@link #view(ItemCollection)} gives them. The
-     * store is read once, so a collection deleted meanwhile is either listed whole or not at all.
-     */
-    public List<CollectionView> all() {
-        return store.all().stream().map(this::view).toList();
     }
 
     /** The collection with its items from the catalogue, skipping ids the catalogue no longer has. */

@@ -1621,3 +1621,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-14: a taken collection name is reported as `another collection is already called "<holder's name>"`,
   naming the existing collection by its stored name; not taken: the slug, the spelling asked for; undo: the message
   in `DuplicateCollectionName`.
+- AUTO-20261211-4: `screenshot.mjs` gets `--entry <slug>`, which shoots the element `[data-testid="sheet-<slug>"]`
+  (scrolled into view) instead of the viewport; not taken: a full-page shot (the catalogue is long, the entry tiny in
+  it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
+  repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
+  (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.

@@ -1594,3 +1594,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
   paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
   there) for AUTO-20261220-2 to cherry-pick. Undo: delete this bullet and re-queue the task.
+- AUTO-20261210-13: `POST /archive/{id}/restore` for an id that is an active item (a second tap, a stale archive
+  screen) — keep 404 `UNKNOWN_ITEM`; when `catalog.find(id)` is present, answer the message
+  `item <id> is not in the archive; it is in the wardrobe` instead of "no item with id <id>". Not taken: answering
+  200 with the item (it hides that the screen was stale). Undo: remove the check in `ArchiveController.restore`.

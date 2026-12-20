@@ -86,12 +86,20 @@ function twoPatterns(c: Ctx): string {
   return `${a(c)} (${pattern(c, 0)}) и ${b(c)} (${pattern(c, 1)}) — два узора спорят`;
 }
 
+/**
+ * One side of `STEPS_APART`: «Пиджак — деловой стиль» for a known item, «x1 — строгость не известна» for one the
+ * client does not hold (`word()`'s «не известно» would read «не известно стиль»).
+ */
+function stepsSide(c: Ctx, i: number, name: string, suffix: string): string {
+  if (c.items[i]?.formality === undefined) return `${name} — строгость не известна`;
+  return `${name} — ${formality(c, i)}${suffix}`;
+}
+
 /** One template per `WhyLine.code` of the contract. */
 export const WHY_TEMPLATE: Record<WhyCode, (c: Ctx) => string> = {
   SAME_ITEM: () => 'Одна и та же вещь — с собой она сочетается',
   CLOSE_ENOUGH: (c) => pairSentence(c, `${a(c)} и ${b(c)} близки по строгости`),
-  STEPS_APART: (c) =>
-    `${a(c)} — ${formality(c, 0)} стиль, ${b(c)} — ${formality(c, 1)}: слишком далеко по строгости`,
+  STEPS_APART: (c) => `${stepsSide(c, 0, a(c), ' стиль')}, ${stepsSide(c, 1, b(c), '')}: слишком далеко по строгости`,
   NEUTRAL: (c) => pairSentence(c, `${a(c)} и ${b(c)}: нейтральный цвет подходит к любому`),
   SAME_COLOUR: (c) => pairSentence(c, `${a(c)} и ${b(c)} одного цвета — ${colour(c, 0)}`),
   FRIENDS: (c) => pairSentence(c, `${a(c)} (${colour(c, 0)}) и ${b(c)} (${colour(c, 1)}) — цвета дружат`),

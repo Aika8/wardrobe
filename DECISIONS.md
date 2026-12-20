@@ -1568,3 +1568,21 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
   Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
   allowed to edit the contract (not edited here).
+- AUTO-20261209-16: `ChangeStatus` records the status change inside the catalogue's `update` step, so under the
+  server's catalogue lock the history gets changes in the order they were applied (each `from` is the previous
+  `to`). The history adapter (`InMemoryStatusHistory`) cannot throw on a non-null change; if a future one does, the
+  `update` contract leaves the item unchanged, so the catalogue never holds an unrecorded change. Lock order is
+  catalogue → history; the history never calls the catalogue. Not taken: a second lock in `ChangeStatus` around
+  update + record (another lock to keep in step with the catalogue's, and it would serialise changes of all items).
+  Undo: move the `history.record` call back after `catalog.update`.
+- AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
+  («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
+  template in `client/src/why.ts`.
+- AUTO-20261220-1 (supersedes AUTO-20261209-11, PR #437): the item details show the cut as a chip in
+  `attributeChips` (`client/src/itemCard.ts`), right after the type chip, only when the cut is known (a non-empty
+  value other than `UNKNOWN`; a cut the label table lacks is shown as it came); `cut` is optional in the function's
+  input so a caller without it gets the chips as before; `describeItem` (`client/src/details.ts`) is not touched.
+  Not taken: rendering `describeItem` on the screen (a second way to describe an item), merging #437's dead code,
+  deleting `describeItem` now. Undo: remove the chip.
+- AUTO-20261209-11: superseded by AUTO-20261220-1 (the cut as a chip in `attributeChips`, PR #446), per the decision
+  on PR #437; no code changed, `describeItem` (`client/src/details.ts`) stays as it is. Undo: reopen the task.

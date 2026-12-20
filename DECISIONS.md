@@ -1601,3 +1601,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   it); seasons toggle and are kept in the catalogue order. Emptied seasons are sent as `[]` and the server names them.
   The name field's text, once edited, is sent as typed, even blank — the server decides. Not taken: a «не знаю» chip
   (would offer UNKNOWN as a choice, which the task forbids). Undo: allow deselect in `AddItem.tsx`.
+- AUTO-20261209-14: superseded by AUTO-20261220-2 (proposal 2 in `docs/backlog/proposals/2026-12-19-summary.md`,
+  decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
+  paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
+  there) for AUTO-20261220-2 to cherry-pick. Undo: delete this bullet and re-queue the task.

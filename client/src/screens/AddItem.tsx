@@ -3,10 +3,14 @@
 // server reads it (`POST /cards/parse`), the person corrects the draft and the server decides whether the card is
 // complete (`POST /items`, domain `ConfirmCard`). The client never pre-checks completeness and never fills an unknown
 // field (intent 01, invariant 5); the body and the field errors are `addItem.ts`'s.
+// WR-158: after a successful add the screen asks the server how many similar items are already owned
+// (`GET /items/{id}/similar`) and, when there are some, shows the server's number in words for `NOTE_MS` before
+// moving on to the new item. No sentence, a failed call or `known: false` moves on at once; the add is never undone.
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { type CardKey, type ParsedCard, parseCard } from '../api/cards.ts';
 import { addItem } from '../api/items.ts';
+import { getSimilar, similarText } from '../api/similar.ts';
 import { addBody, type ChipKey, type Chosen, choices, draftValue, fieldErrors, toggled } from '../addItem.ts';
 import { failureText } from '../builder.ts';
 import { draftRows } from '../cardDraft.ts';
@@ -24,6 +28,9 @@ import { tokens } from '../ui/tokens.ts';
 /** As much text as `POST /cards/parse` accepts (`answer.maxLength` of the contract). */
 const ANSWER_MAX = 10_000;
 
+/** How long the «У тебя уже есть N похожих вещей» sentence stays on the screen before the new item opens. */
+const NOTE_MS = 2500;
+
 export function AddItem({ back, reset }: ScreenProps) {
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<ParsedCard | null>(null);
@@ -31,12 +38,16 @@ export function AddItem({ back, reset }: ScreenProps) {
   const [errors, setErrors] = useState<Partial<Record<CardKey, string>>>({});
   const [topError, setTopError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   // False once the screen is gone: a reply that lands later is dropped (`whileAlive`, as on `collection-new`).
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
+      if (noteTimer.current !== null) clearTimeout(noteTimer.current);
     };
   }, []);
   const isAlive = () => alive.current;
@@ -68,7 +79,21 @@ export function AddItem({ back, reset }: ScreenProps) {
     setTopError(null);
     setErrors({});
     addItem(API_URL, addBody(result, chosen))
-      .then(whileAlive(isAlive, (item) => reset({ name: 'item', param: item.id })))
+      .then(
+        whileAlive(isAlive, (item) => {
+          const open = whileAlive(isAlive, () => reset({ name: 'item', param: item.id }));
+          // The add has succeeded: whatever the similar call does, the screen moves on to the new item.
+          getSimilar(API_URL, item.id)
+            .then((answer) => similarText(answer), () => null)
+            .then(
+              whileAlive(isAlive, (text: string | null) => {
+                if (text === null) return open();
+                setNote(text);
+                noteTimer.current = setTimeout(open, NOTE_MS);
+              }),
+            );
+        }),
+      )
       .catch(
         whileAlive(isAlive, (e: unknown) => {
           const marked = fieldErrors(e);
@@ -89,7 +114,15 @@ export function AddItem({ back, reset }: ScreenProps) {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content} testID="screen">
+    <ScrollView
+      ref={scroll}
+      style={styles.root}
+      contentContainerStyle={styles.content}
+      testID="screen"
+      onContentSizeChange={() => {
+        if (note !== null) scroll.current?.scrollToEnd({ animated: true });
+      }}
+    >
       <View style={styles.header}>
         <Button label="‹" kind="quiet" onPress={back} />
         <View style={styles.title}>
@@ -147,6 +180,8 @@ export function AddItem({ back, reset }: ScreenProps) {
       {result !== null && (
         <View style={styles.block}>
           <Button label="Добавить" onPress={add} />
+          {/* Below the button just tapped: the screen is scrolled down there, a sentence at the top would be unseen. */}
+          {note !== null && <Text style={styles.note}>{note}</Text>}
         </View>
       )}
     </ScrollView>
@@ -181,5 +216,6 @@ const styles = StyleSheet.create({
   block: { marginTop: tokens.space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm },
   doubt: { marginTop: tokens.space.xs, fontSize: tokens.font.size.sm, color: tokens.colour.terracotta },
+  note: { marginTop: tokens.space.sm, fontSize: tokens.font.size.sm, color: tokens.colour['ink-soft'] },
   error: { marginTop: tokens.space.sm, fontSize: tokens.font.size.sm, color: tokens.colour.terracotta },
 });

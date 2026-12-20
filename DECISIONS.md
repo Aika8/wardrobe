@@ -1605,3 +1605,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
   paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
   there) for AUTO-20261220-2 to cherry-pick. Undo: delete this bullet and re-queue the task.
+- WR-158: where «У тебя уже есть N похожих вещей» appears after an add. Chosen: on the add screen itself, in
+  `ink-soft` right below «Добавить» (the screen scrolls to it), for `NOTE_MS` = 2.5 s, then the new item opens; no
+  sentence (0, `known: false`, a failed call) opens it at once. Not taken: a one-time note on the item card's route
+  (needs `nav.ts` and `ItemScreen.tsx`, outside the task's paths); the sentence at the top under the title (unseen:
+  the screen is scrolled down to «Добавить» when it is tapped). Undo: change `NOTE_MS` or move the `note` line in
+  `AddItem.tsx`.

@@ -1,6 +1,7 @@
 // Every screen of the app under its route name (WR-126). A screen task adds one line here.
 import type React from 'react';
 import { type Route, type ScreenProps } from '../nav.ts';
+import { AddItem } from './AddItem.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Builder } from './Builder.tsx';
 import { Calendar } from './Calendar.tsx';
@@ -29,6 +30,7 @@ export const ROUTES: Record<string, (p: ScreenProps) => React.JSX.Element> = {
   wear: WearStats,
   'collection-new': NewCollection,
   collection: Collection,
+  add: AddItem,
 };
 
 /** Shown at start and for any unknown route: the home screen (WR-142). */

@@ -1,6 +1,7 @@
 package wardrobe.domain.collection;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -78,6 +79,16 @@ public final class CollectionBook {
     public void delete(CollectionId id) {
         get(id);
         store.delete(id);
+    }
+
+    /**
+     * Every collection with its items, in the store's order, each built like {@link #view(ItemCollection)} from one
+     * {@link CollectionStore#all()} snapshot. It does not read the store again per collection, so a collection
+     * deleted while the list is built is still listed as the snapshot had it, and the list never throws
+     * {@link UnknownCollection}.
+     */
+    public List<CollectionView> all() {
+        return store.all().stream().map(this::view).toList();
     }
 
     /** The collection with its items from the catalogue, skipping ids the catalogue no longer has. */

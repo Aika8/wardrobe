@@ -1553,6 +1553,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   once as a whole (`spring, summer.`). A doubt keeps the value as written (`white..`). Two lines that differ only by
   the stop (`white` / `white.`) still conflict, as values given differently. Not taken: leaving the card unknown;
   stripping any punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt). Undo: remove the strip.
+- AUTO-20261209-10: a garment girth (chest, waist, hips) below 300 mm is refused at the REST door
+  (`POST /avatar/dress`) with a centimetres hint, by `GarmentSize.requirePlausible()` that `AvatarController` calls;
+  lengths (length, sleeve, inseam) are not checked; the check is a domain method the controller calls, not the
+  constructor. Not taken: refusing in the constructor (existing tests build 100 mm sizes), a hint without a refusal.
+  Undo: remove the call in the controller.
 - AUTO-20261209-8: trousers whose size gives an inseam but no length are drawn to that inseam (hem = crotch +
   inseam, clamped to the floor as any hem); length wins when given. Not taken: the ankle for every trouser without
   a length (the doll then shows the opposite of the «по длине длинно» note); deriving a length for the fit check.
@@ -1563,3 +1568,19 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   and the answer said «no notes» for a sleeve 9 cm short. Not taken: ignoring it; a warning field in the answer.
   Undo: remove the check. `GarmentSize` in `api/openapi.yaml` should get `additionalProperties: false`, by a run
   allowed to edit the contract (not edited here).
+- AUTO-20261209-16: `ChangeStatus` records the status change inside the catalogue's `update` step, so under the
+  server's catalogue lock the history gets changes in the order they were applied (each `from` is the previous
+  `to`). The history adapter (`InMemoryStatusHistory`) cannot throw on a non-null change; if a future one does, the
+  `update` contract leaves the item unchanged, so the catalogue never holds an unrecorded change. Lock order is
+  catalogue → history; the history never calls the catalogue. Not taken: a second lock in `ChangeStatus` around
+  update + record (another lock to keep in step with the catalogue's, and it would serialise changes of all items).
+  Undo: move the `history.record` call back after `catalog.update`.
+- AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
+  («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
+  template in `client/src/why.ts`.
+- AUTO-20261220-1 (supersedes AUTO-20261209-11, PR #437): the item details show the cut as a chip in
+  `attributeChips` (`client/src/itemCard.ts`), right after the type chip, only when the cut is known (a non-empty
+  value other than `UNKNOWN`; a cut the label table lacks is shown as it came); `cut` is optional in the function's
+  input so a caller without it gets the chips as before; `describeItem` (`client/src/details.ts`) is not touched.
+  Not taken: rendering `describeItem` on the screen (a second way to describe an item), merging #437's dead code,
+  deleting `describeItem` now. Undo: remove the chip.

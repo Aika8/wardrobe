@@ -25,11 +25,16 @@ function capital(s: string): string {
 }
 
 /**
- * The attribute chips of the card: type, fabric, formality (labels of WR-022) and seasons — «Круглый год» when all
- * four, else the season labels in the item's order joined by «, »; no season chip when the item has none.
+ * The attribute chips of the card: type, then the cut when it is known (a non-empty value other than 'UNKNOWN';
+ * a cut the table lacks is shown as it came), fabric, formality (labels of WR-022) and seasons — «Круглый год» when
+ * all four, else the season labels in the item's order joined by «, »; no season chip when the item has none.
  */
-export function attributeChips(item: Pick<Item, 'type' | 'fabric' | 'formality' | 'seasons'>): string[] {
-  const chips = [label('type', item.type), label('fabric', item.fabric), label('formality', item.formality)];
+export function attributeChips(
+  item: Pick<Item, 'type' | 'fabric' | 'formality' | 'seasons'> & { cut?: string },
+): string[] {
+  const chips = [label('type', item.type)];
+  if (item.cut !== undefined && item.cut !== '' && item.cut !== 'UNKNOWN') chips.push(label('cut', item.cut));
+  chips.push(label('fabric', item.fabric), label('formality', item.formality));
   if (ALL_SEASONS.every((s) => item.seasons.includes(s))) chips.push('круглый год');
   else if (item.seasons.length > 0) chips.push(item.seasons.map((s) => label('seasons', s)).join(', '));
   return chips.map(capital);

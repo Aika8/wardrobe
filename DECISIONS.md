@@ -1553,6 +1553,11 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   once as a whole (`spring, summer.`). A doubt keeps the value as written (`white..`). Two lines that differ only by
   the stop (`white` / `white.`) still conflict, as values given differently. Not taken: leaving the card unknown;
   stripping any punctuation (`!`, `?` stay doubts — a `?` is the model's own doubt). Undo: remove the strip.
+- AUTO-20261209-10: a garment girth (chest, waist, hips) below 300 mm is refused at the REST door
+  (`POST /avatar/dress`) with a centimetres hint, by `GarmentSize.requirePlausible()` that `AvatarController` calls;
+  lengths (length, sleeve, inseam) are not checked; the check is a domain method the controller calls, not the
+  constructor. Not taken: refusing in the constructor (existing tests build 100 mm sizes), a hint without a refusal.
+  Undo: remove the call in the controller.
 - AUTO-20261209-8: trousers whose size gives an inseam but no length are drawn to that inseam (hem = crotch +
   inseam, clamped to the floor as any hem); length wins when given. Not taken: the ankle for every trouser without
   a length (the doll then shows the opposite of the «по длине длинно» note); deriving a length for the fit check.

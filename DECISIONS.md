@@ -1621,3 +1621,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-14: a taken collection name is reported as `another collection is already called "<holder's name>"`,
   naming the existing collection by its stored name; not taken: the slug, the spelling asked for; undo: the message
   in `DuplicateCollectionName`.
+- AUTO-20261211-5: a tab count is written by `numberText` of `statTile.ts` (through `tabCountText`), «1 234»; not
+  taken: leaving raw numbers, moving `numberText` to a new shared file (a rename of WR-129's export); undo: render
+  `{count}` again.

@@ -1618,3 +1618,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
   Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
   only in `DECISIONS.md`; undo: delete the report.
+- AUTO-20261211-4: `screenshot.mjs` gets `--entry <slug>`, which shoots the element `[data-testid="sheet-<slug>"]`
+  (scrolled into view) instead of the viewport; not taken: a full-page shot (the catalogue is long, the entry tiny in
+  it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
+  repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
+  (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.

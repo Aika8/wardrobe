@@ -8029,3 +8029,76 @@ normalisation); add the same words to the SHOES, OUTERWEAR and ACCESSORY rows of
 plural-only shoe words, to the sentence that lists words given in the plural only. New test file only, in the style
 of `CardParserMoreGarmentsTest`. Do not touch `AMBIGUOUS`, `HEDGE_WORDS` or any existing test. If the proposal above
 already landed, keep its block and add this one after it.
+
+### AUTO-20261220-1 — The item details show the cut as a chip after the type, when it is known
+- status: todo
+- size: S
+- paths: `client/src/itemCard.ts`, `client/test/item-card-cut.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/item-card-cut.test.mjs test/item-card.test.mjs && npx tsc --noEmit`
+- expect: green; `attributeChips` of a TOP with `cut: 'TEE'` gives the `CUT_LABEL` word for TEE, capitalised like the other chips, right after the type chip; with `cut: 'UNKNOWN'`, an empty string or no `cut` the chips are exactly as today; a cut the table lacks (e.g. `'POLO'`) is shown as it came; `item-card.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-19-summary.md#1
+- added: 2026-12-20
+- priority: bug
+
+Why: issue #442 and PR #437 — the item details screen (`client/src/screens/ItemDetails.tsx:72`) renders `attributeChips` from `client/src/itemCard.ts:32`, which has no cut, so a T-shirt's card says only «Верх» while the list draws it as a T-shirt; `describeItem` (`client/src/details.ts`), where #437 put the cut, is imported by no screen
+
+Decision (without Aika): the cut is a chip in `attributeChips`, right after the type chip, only when the cut is
+known; `describeItem` is not touched; not taken: rendering `describeItem` on the screen (a second way to describe an
+item), merging #437's dead code, deleting `describeItem` now; undo: remove the chip. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, and say it supersedes
+AUTO-20261209-11 (PR #437).
+
+Read `client/src/itemCard.ts`, `client/src/labels.ts` (`label`, `CUT_LABEL`) and `client/test/item-card.test.mjs`
+first. Add `'cut'` to the `Pick<Item, …>` of `attributeChips` as an optional field if `Item.cut` is optional, and
+insert `label('cut', item.cut)` after the type chip only when `item.cut` is a non-empty string other than
+`'UNKNOWN'`. Update the function's doc comment. Do not touch `ItemDetails.tsx`, `details.ts` or any existing test;
+the new test is a new file. The look is a draft: write «вид проверяет Aika» in the PR.
+
+### AUTO-20261220-2 — Drop CollectionStore from CollectionsController, list collections through CollectionBook.all()
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/collection/CollectionBook.java`, `domain/src/test/java/wardrobe/domain/collection/CollectionBookListTest.java`, `app/src/main/java/wardrobe/app/web/CollectionsController.java`, `app/src/test/java/wardrobe/app/catalog/CollectionStoreConcurrencyTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.collection.*' && ./gradlew :app:test --tests 'wardrobe.app.CollectionsApiTest' --tests 'wardrobe.app.catalog.CollectionStoreConcurrencyTest' --tests 'wardrobe.app.ArchitectureTest'`
+- expect: green; `CollectionBook.all()` returns every collection's `CollectionView` in the store's order; `CollectionsController` has one constructor taking only `CollectionBook`; the only change in `CollectionStoreConcurrencyTest.java` is dropping `, store` from the `new CollectionsController(…)` call
+- source: docs/backlog/proposals/2026-12-19-summary.md#2
+- added: 2026-12-20
+
+Why: issue #440 — AUTO-20261209-14 could not meet its expect inside its paths: `CollectionStoreConcurrencyTest.java:85` builds `new CollectionsController(new CollectionBook(store, …), store)`, so the one-argument constructor breaks `:app:compileTestJava`
+
+Decision (without Aika): this task does AUTO-20261209-14 with the concurrency test in its paths, changing only that
+constructor call there; not taken: a deprecated two-argument constructor kept for the test (the controller would
+still take the store), splitting into two tasks; undo: restore the two-argument constructor and the `, store`. Add
+this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, and say
+it supersedes AUTO-20261209-14 (issue #440).
+
+The work is already on branch `claude/auto-20261209-14` (commit 12db591 «WIP: Add CollectionBook.all and call it
+from GET /collections»): `CollectionBook.all()`, the new `CollectionBookListTest`, and the controller change. Start
+from it (`git cherry-pick 12db591` onto your branch, resolve against `main`), then drop `, store` at
+`CollectionStoreConcurrencyTest.java:85`. If `main` already has `CollectionBook.all()` (AUTO-20261210-7 may have
+added it, built from one `store.all()` snapshot), keep `main`'s version and its tests and only change the
+controller and the test line. Change nothing else in any existing test.
+
+### AUTO-20261220-3 — A garment size is the garment's own measurement: say it in the javadoc and pin it with a test
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/avatar/GarmentSize.java`, `domain/src/test/java/wardrobe/domain/avatar/FitOwnMeasurementTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.avatar.*' && grep -c "not the body measurements of a shop" domain/src/main/java/wardrobe/domain/avatar/GarmentSize.java`
+- expect: green; the grep prints at least 1; the new test, with the figure height 1680, shoulders 380, chest 880, waist 700, hips 960, arm 580, inseam 780: a BOTTOM sized `waist 700, hips 960` gives `[TOO_TIGHT WAIST, TOO_TIGHT HIPS]`, a BOTTOM `waist 720, hips 990` gives no note; a TOP `chest 880` gives `[TOO_TIGHT CHEST]`, `chest 920` none; no behaviour changes
+- source: docs/backlog/proposals/2026-12-19-summary.md#3
+- added: 2026-12-20
+
+Why: `2026-12-19-user.md#3` (not taken by intake: it changed `api/openapi.yaml`) — the javadoc of `GarmentSize.java:7` says «Sizes of a garment from its size chart»; a shop's size chart lists body measurements, so a user copying it onto her own figure gets «тесно» for trousers made for her waist; `Fit` compares the garment's own girth with body + ease, which is right, but nothing says whose measurements these are
+
+Decision (without Aika): a garment size stays the garment's own measurements; the `GarmentSize` javadoc says so and a
+test pins the numbers; the contract's description of `GarmentSize` is changed by Aika after the holiday (protected
+file); not taken: reading a shop's body chart (adding the eases), a flag choosing between the two; undo: revert the
+javadoc and delete the test. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id.
+
+Read `GarmentSize.java`, `Fit.java` and `FitTest.java` first. Replace «from its size chart» in the class javadoc with
+words to this effect: «The garment's own measurements, integer mm: chest, waist and hips are girths of the garment
+itself, length and sleeve are measured on it, inseam on the trouser leg — not the body measurements of a shop's size
+chart, which name the body the size is made for.» Keep the phrase `not the body measurements of a shop` exactly. Keep
+the rest of the javadoc (absent field never guessed, `MIN_GIRTH`). Build the test like `FitTest` (`Fit.check`,
+`GarmentSize.empty().withWaist(…)`, `new Measurements(…)`). If the expected notes differ from what `Fit` gives today,
+do not change `Fit`: stop and park the PR with the actual notes. Do not touch `api/openapi.yaml` or existing tests.

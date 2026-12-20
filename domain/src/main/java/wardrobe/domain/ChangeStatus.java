@@ -9,8 +9,13 @@ import wardrobe.domain.history.StatusHistory;
 /**
  * Use case: move one item to another status. Whether the change is allowed is decided by
  * {@link Item#withStatus(ItemStatus)} (the table in {@link ItemStatus#next()}); this class only finds the item and
- * stores the result in one atomic step of the catalogue ({@link ItemCatalog#update}), then records the change in
- * the {@link StatusHistory}, so an illegal change leaves the catalogue and the history as they were.
+ * stores the result in one atomic step of the catalogue ({@link ItemCatalog#update}), recording the change in the
+ * {@link StatusHistory} inside that same step, so an illegal change leaves the catalogue and the history as they were.
+ *
+ * <p>The record is made inside the step on purpose: under a catalogue that locks the step (the server's), two
+ * concurrent changes of one item reach the history in the order the catalogue applied them, so each change's
+ * {@code from} is the previous change's {@code to}. A record that throws aborts the step, and the item stays as it
+ * was (the {@link ItemCatalog#update} contract), so the catalogue never holds a change the history lacks.
  */
 public final class ChangeStatus {
     /** History for the constructor without one: records nothing. */
@@ -52,14 +57,12 @@ public final class ChangeStatus {
     public Item change(ItemId id, ItemStatus target) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(target, "target");
-        ItemStatus[] from = new ItemStatus[1];
-        Item changed = catalog.update(id, current -> {
-            from[0] = current.status();
-            return current.withStatus(target);
+        return catalog.update(id, current -> {
+            Item changed = current.withStatus(target);
+            if (history != NO_HISTORY) {
+                history.record(new StatusChange(id, current.status(), changed.status(), today.get()));
+            }
+            return changed;
         });
-        if (history != NO_HISTORY) {
-            history.record(new StatusChange(id, from[0], changed.status(), today.get()));
-        }
-        return changed;
     }
 }

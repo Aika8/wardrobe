@@ -8215,3 +8215,95 @@ Decision: as described, where each lives. Alternatives: one big `if` chain per v
 switch; a rules engine dependency. Risks: rule order shapes the reason text (pinned by tests). Teaching note: two or
 three sentences Aika could say in an interview. End with «On acceptance»: the next free ADR number at that time, and
 the replacement `See docs/adr/NNNN-….md` line for each of the three headers. Title the draft without a number.
+
+### AUTO-20261220-8 — The builder says when a clashing pair is only the first one
+- status: todo
+- size: S
+- paths: `client/src/builder.ts`, `client/src/screens/Builder.tsx`, `client/test/builder-first-pair.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/builder-first-pair.test.mjs test/builder.test.mjs && npx tsc --noEmit`
+- expect: green; with an outfit of three items and a FORMALITY ✗ line naming trousers and tee, that line's reason ends with `. Названа первая такая пара — после замены проверка может найти ещё`; a COLOUR, PATTERN or SEASON ✗ line the same; a ✗ line in an outfit of exactly two items, a CLEAN ✗ line, every ✓ line and every check line are worded as today; `builder.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-20-user.md#1
+- added: 2026-12-20
+
+Why: `POST /outfits/check` for `office-navy-wool-trousers`, `weekend-navy-striped-tee`, `office-black-loafers` (sample wardrobe) answers two CLASH problems, but the FORMALITY ✗ why line names only the first failing pair (`Explain.ruleLine`, «✗ naming the first failing pair», DECISIONS.md WR-029); the builder shows only why lines and ✗ checks (`client/src/builder.ts:66`), so the second clash appears only after the person has changed something — for black jeans + grey jumper + work bag + ankle boots, she removes the bag and is then told the boots clash
+
+Decision (without Aika): the client adds one fixed sentence to a ✗ pair line when the outfit has more than two
+items; not taken: sending every failing pair in `FitAnswer` (a contract change), naming every failing pair in the ✗
+line (changes `Explain`, pinned by its tests and WR-029); undo: drop the `outfitSize` argument.
+
+Read `client/src/builder.ts` (`fitLines`), `client/src/why.ts` (`whyText`, the ✗ templates), `client/src/screens/Builder.tsx`
+(where `fitLines(answer, items)` is called and where `chosen` is). Give `fitLines` an optional third argument
+`outfitSize?: number`; when it is greater than 2, append the sentence above to the `reason` of each why line whose
+`goes` is false and whose `rule` is `FORMALITY`, `COLOUR`, `PATTERN` or `SEASON` (not `CLEAN`: that line already
+names every item that is not clean). Keep the sentence as one exported constant (`FIRST_PAIR_NOTE`) in `builder.ts`.
+`Builder.tsx` passes `chosen.length`. The client decides nothing: the count of chosen items is a fact, not a rule. Add
+`client/test/builder-first-pair.test.mjs` with the cases of `expect` (use the `ITEMS`-style fixtures of
+`builder.test.mjs`, copied, not imported). Do not change any existing test or `why.ts`. Add a bullet with the decision
+above to `DECISIONS.md` under `## Backlog run (December 2026)`. The sentence is copy on a draft screen: the PR says
+«вид проверяет Aika» for the builder.
+
+### AUTO-20261220-9 — The add-item field speaks as Aika's mockup does: «Вставь сохранённый ответ…»
+- status: todo
+- size: S
+- paths: `client/src/addItem.ts`, `client/src/screens/AddItem.tsx`, `client/test/add-item-placeholder.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/add-item-placeholder.test.mjs test/add-item.test.mjs && npx tsc --noEmit`
+- expect: green; `ANSWER_PLACEHOLDER` exported from `client/src/addItem.ts` equals `Вставь сохранённый ответ…`; `AddItem.tsx` uses it and contains no `Вставьте`; existing tests unchanged and green
+- source: docs/backlog/proposals/2026-12-20-user.md#2
+- added: 2026-12-20
+
+Why: the add-item screen says «Вставьте сюда, что ответила модель» (`client/src/screens/AddItem.tsx:105`, «вы»), while Aika's mockup of this very field says «Вставь сохранённый ответ…» (`docs/design/mockups/mockups.html:453`, «ты») and `client/src/buy.ts:133` says «Похожего у тебя нет»; the person meets both voices within a minute
+
+Decision (without Aika): the app addresses the person as «ты», as Aika's mockup sheet does; this task changes only
+the add-item placeholder; not taken: rewording `NOTHING_CHOSEN` «Выберите вещи снизу» (`builder.ts:18`) and the
+MISSING doubt «нет в ответе — заполните» (`cardDraft.ts:20`) now — both are pinned by existing tests
+(`builder.test.mjs:111`, `card-draft.test.mjs:117`), which runs may not change; undo: put the old placeholder back.
+
+Move the placeholder into `client/src/addItem.ts` as `export const ANSWER_PLACEHOLDER = 'Вставь сохранённый ответ…'`
+(the mockup's words, ellipsis character `…`) and use it in `AddItem.tsx`. Add the new test asserting the constant and
+that `AddItem.tsx` (read as text) no longer contains `Вставьте`. Add to `DECISIONS.md` under
+`## Backlog run (December 2026)` the decision above, saying that the two pinned «вы» strings are left for Aika to
+reword with their tests. Do not touch `docs/design/`.
+
+### AUTO-20261220-10 — The add-item screen says what answer to paste
+- status: todo
+- size: S
+- paths: `client/src/addItem.ts`, `client/src/screens/AddItem.tsx`, `client/test/add-item-hint.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/add-item-hint.test.mjs test/add-item.test.mjs && npx tsc --noEmit`
+- expect: green; `ANSWER_HINT` exported from `client/src/addItem.ts` names every card key by its Russian title from `CARD_KEY_TITLE` of `cardDraft.ts` (Название, Вид, Цвет, Узор, Ткань, Сезоны, Строгость) and says one per line; the test builds the expected keys from `CARD_KEY_TITLE`, so a new key without a word fails it; `AddItem.tsx` shows the hint under the answer field until a draft exists
+- source: docs/backlog/proposals/2026-12-20-user.md#3
+- added: 2026-12-20
+
+Why: the add-item screen (WR-152) is a field «Ответ модели» and a button «Разобрать» (`client/src/screens/AddItem.tsx:101-112`); nothing tells a person what to ask a chat assistant for or that the answer should be `key: value` lines — the format is only in `docs/cards.md` («One `key: value` per line, these seven keys»); a paragraph of prose would come back with every field unknown
+
+Decision (without Aika): one quiet line under the field, built from the card titles the draft already uses, shown
+only before the first «Разобрать»; not taken: a copyable full prompt (longer copy, and the request text is Aika's to
+word), a help screen (a new route); undo: remove `ANSWER_HINT` and its `<Text>`.
+
+Read `client/src/screens/AddItem.tsx`, `client/src/addItem.ts`, `client/src/cardDraft.ts` (`CARD_KEY_TITLE`,
+`CARD_KEYS` order) and `docs/cards.md` (the format). In `addItem.ts` export `ANSWER_HINT`, built from `CARD_KEYS` and
+`CARD_KEY_TITLE`: `Попроси описать вещь строками «ключ: значение» — ` + the titles in lower case joined with `, `
+(«название, вид, цвет, узор, ткань, сезоны, строгость»). In `AddItem.tsx` render it as a `<Text>` under the
+`TextField` while `result === null`, with the screen's existing small-text style (font `tokens.font.size.sm`,
+colour `tokens.colour['ink-soft']`; tokens only, no new colours). Add the test of `expect`. Add the decision bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`. The PR says «draft — вид проверяет Aika» and describes the line
+in words. Do not touch `docs/design/` or the server.
+
+### AUTO-20261220-11 — The name row of the add-item draft has one title, not two
+- status: todo
+- size: S
+- paths: `client/src/screens/AddItem.tsx`, `client/test/add-item-name-title.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/add-item-name-title.test.mjs && npx tsc --noEmit`
+- expect: green; the test reads `AddItem.tsx` as text and finds that the draft row for `name` renders no `SectionTitle` (its `TextField` label «Название» is the only title), while every chip row keeps its `SectionTitle`
+- source: docs/backlog/proposals/2026-12-20-user.md#4
+- added: 2026-12-20
+
+Why: after «Разобрать» the add-item screen shows the section title «Название» and right under it a `TextField` labelled «Название» (`client/src/screens/AddItem.tsx:118-127`: `SectionTitle title={row.title}` for every row, then `TextField label={row.title}` for `name`); Aika's mockup of the field has only the field's own label (`docs/design/mockups/mockups.html:453`)
+
+Decision (without Aika): for the `name` row show only the `TextField` with its label; not taken: dropping the
+field's label (the mockup's `TextField` has it, and it is the accessibility label); undo: render `SectionTitle` for
+every row again.
+
+In `AddItem.tsx`, inside `draftRows(result).map(...)`, render `<SectionTitle title={row.title} />` only when
+`row.key !== 'name'`. Add the text-reading test of `expect` (as other `client/test/*.test.mjs` read sources, e.g. a
+`readFileSync` of the screen file). Add the decision bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+The PR says «draft — вид проверяет Aika».

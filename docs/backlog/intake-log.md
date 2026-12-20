@@ -293,3 +293,8 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - not taken (not a small checkable task; the summary re-proposes it): docs/backlog/proposals/2026-12-19-user.md#3 «Say that an avatar size is the garment's own measurement, not a shop's body chart»: path api/openapi.yaml is protected, visual, or build/test/contract configuration
 - not taken (not a small checkable task; the summary re-proposes it): issue#438#1 «Contract: GarmentSize girths say minimum 1, the server refuses below 300 mm»: path api/openapi.yaml is protected, visual, or build/test/contract configuration; description empty or longer than ~1500 tokens
 - not taken (not a small checkable task; the summary re-proposes it): issue#442#1 «The item card names a T-shirt «Верх»: the cut is not among its chips (and `describeItem` is used by no screen)»: description empty or longer than ~1500 tokens
+
+## 2026-12-20
+- accepted: AUTO-20261220-1 ← docs/backlog/proposals/2026-12-19-summary.md#1 «The item details show the cut as a chip after the type, when it is known»
+- accepted: AUTO-20261220-2 ← docs/backlog/proposals/2026-12-19-summary.md#2 «Drop CollectionStore from CollectionsController, list collections through CollectionBook.all()»
+- accepted: AUTO-20261220-3 ← docs/backlog/proposals/2026-12-19-summary.md#3 «A garment size is the garment's own measurement: say it in the javadoc and pin it with a test»

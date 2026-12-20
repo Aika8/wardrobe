@@ -36,7 +36,9 @@ import wardrobe.domain.card.IncompleteCard;
  * {@link IncompleteCard} becomes a 400 {@code INCOMPLETE_CARD} naming the keys. A value that is not one of its enum's
  * names, or a {@code null} inside {@code seasons}, is a 400 {@code BAD_REQUEST} naming the keys; it is refused, not
  * read as unknown or dropped. A key the schema does not declare ({@code additionalProperties: false}) is a 400
- * {@code BAD_REQUEST} naming it; it is never silently dropped.
+ * {@code BAD_REQUEST} naming it; it is never silently dropped. A name {@code ConfirmCard} refuses (longer than
+ * {@code ConfirmCard.MAX_NAME} characters, or with a line break inside) is a 400 {@code BAD_REQUEST} with
+ * {@code fields: ["name"]}, checked after the card is complete; nothing is added.
  */
 @RestController
 public class AddItemController {
@@ -80,7 +82,16 @@ public class AddItemController {
         if (!body.undeclared().isEmpty()) {
             throw new UnknownKeys(body.undeclared());
         }
-        Item item = addItem.add(CardDraft.unknown(), corrections(body));
+        Corrections corrections = corrections(body);
+        Item item;
+        try {
+            item = addItem.add(CardDraft.unknown(), corrections);
+        } catch (IllegalArgumentException e) { // ConfirmCard's name check; its message starts with the field
+            if (e.getMessage() != null && e.getMessage().startsWith("name:")) {
+                throw new BadName(e.getMessage());
+            }
+            throw e;
+        }
         return ResponseEntity.created(URI.create("/items/" + item.id().value())).body(ItemView.of(item));
     }
 
@@ -133,6 +144,12 @@ public class AddItemController {
         return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), e.keys);
     }
 
+    @ExceptionHandler(BadName.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorView badName(BadName e) {
+        return new ErrorView(ErrorView.BAD_REQUEST, e.getMessage(), List.of("name"));
+    }
+
     @ExceptionHandler(UnknownKeys.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorView unknownKeys(UnknownKeys e) {
@@ -154,6 +171,13 @@ public class AddItemController {
             super("not one of its names (exact upper-case names, as in GET /items): "
                     + String.join(", ", keys));
             this.keys = List.copyOf(keys);
+        }
+    }
+
+    /** A name the domain's {@code ConfirmCard} refuses; the message is the domain's, starting with {@code name:}. */
+    static final class BadName extends RuntimeException {
+        BadName(String message) {
+            super(message);
         }
     }
 

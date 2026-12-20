@@ -1612,3 +1612,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
   Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
   only in `DECISIONS.md`; undo: delete the report.
+- AUTO-20261210-15: an item name has 1–80 code points after trimming and no control characters
+  (`Character.isISOControl`), checked in `ConfirmCard` (`MAX_NAME`) so add and edit share it, after the unknown-field
+  check; a breach on `POST /items` is 400 `BAD_REQUEST` with `fields: ["name"]`; not taken: 40 as for collections (real
+  names run longer), cutting the name to fit (a guess, intent 01 invariant 5); undo: remove the check in
+  `ConfirmCard.confirm`. The contract's `NewItem.name` `maxLength: 80` is left to a run allowed to edit
+  `api/openapi.yaml`; `PUT /items/{id}/card` still answers such a name with 500 (tech-debt
+  `2026-12-20-AUTO-20261210-15-1.md`).

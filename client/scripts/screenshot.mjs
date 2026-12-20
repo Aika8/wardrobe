@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Screenshot of the Expo web build in a headless browser, so a screen task can look at what it built.
 //
-//   npm run screenshot -- <id> [--route /path]
+//   npm run screenshot -- <id> [--route /path] [--entry <slug>]
 //
 // Builds the web export into a temp folder (EXPO_PUBLIC_API_URL=http://localhost:<api port>, default 8091),
 // serves it on a free local port with Node's `http` module, starts this repo's server on the API port
 // (`make dev PORT=8091`) if nothing answers `GET /items` there and stops it at the end, opens the page at
 // 390 × 844 (device scale 2), waits for the screen (`[data-testid="screen"]`) and saves docs/backlog/reports/screens/<id>.png.
+// With --entry <slug> it saves only the catalogue entry `[data-testid="sheet-<slug>"]` (scrolled into view), so a
+// component task can shoot its entry on `/#/sheet` instead of the top of the catalogue.
 // Chrome comes from $CHROME_PATH (or a local Chrome); nothing is downloaded.
 //
 // CI does not run this script: there is no server and no browser there. CI only tests parseScreenshotArgs.
@@ -21,23 +23,34 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const DEFAULT_API_PORT = 8091;
 export const SCREENS_DIR = 'docs/backlog/reports/screens';
 
-const USAGE = 'usage: npm run screenshot -- <task id, e.g. WR-035> [--route /path]';
+const USAGE = 'usage: npm run screenshot -- <task id, e.g. WR-035> [--route /path] [--entry <catalogue entry slug, e.g. new-card>]';
+
+// The catalogue's test ids, as in scripts/look.mjs (SHEET_ENTRY_PREFIX); not imported, because look.mjs imports this file.
+const SHEET_ENTRY_PREFIX = 'sheet-';
+const ENTRY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Pure: reads the command-line arguments and says where the PNG goes.
  * @param {string[]} argv arguments after the script name
  * @param {string} repoRoot absolute path of the repository root
- * @returns {{ id: string, route: string, apiPort: number, out: string }}
+ * @returns {{ id: string, route: string, apiPort: number, out: string, entry?: string }}
  */
 export function parseScreenshotArgs(argv, repoRoot) {
   let id = null;
   let route = '/';
+  let entry = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--route') {
       const r = argv[++i];
       if (r === undefined || !r.startsWith('/')) throw new Error(`--route needs a path starting with '/'\n${USAGE}`);
       route = r;
+    } else if (a === '--entry') {
+      const e = argv[++i];
+      if (e === undefined || !ENTRY_SLUG.test(e)) {
+        throw new Error(`--entry needs a catalogue entry slug of lower-case letters, digits and dashes\n${USAGE}`);
+      }
+      entry = e;
     } else if (a.startsWith('--')) {
       throw new Error(`unknown option '${a}'\n${USAGE}`);
     } else if (id === null) {
@@ -49,7 +62,8 @@ export function parseScreenshotArgs(argv, repoRoot) {
   if (id === null) throw new Error(`a task id is required\n${USAGE}`);
   // The id becomes a file name: letters, digits and dashes only, so it can never leave the screens folder.
   if (!/^[A-Z][A-Z0-9]*-[0-9]+$/.test(id)) throw new Error(`'${id}' is not a task id like WR-035\n${USAGE}`);
-  return { id, route, apiPort: DEFAULT_API_PORT, out: join(repoRoot, SCREENS_DIR, `${id}.png`) };
+  const out = join(repoRoot, SCREENS_DIR, `${id}.png`);
+  return entry === null ? { id, route, apiPort: DEFAULT_API_PORT, out } : { id, route, apiPort: DEFAULT_API_PORT, out, entry };
 }
 
 const LOCAL_CHROMES = [
@@ -187,7 +201,14 @@ async function main() {
       throw new Error(`the page shows the load error: ${await page.innerText('body')}`);
     }
     mkdirSync(dirname(args.out), { recursive: true });
-    await page.screenshot({ path: args.out });
+    if (args.entry) {
+      const el = page.locator(`[data-testid="${SHEET_ENTRY_PREFIX}${args.entry}"]`);
+      await el.waitFor({ state: 'attached', timeout: 30_000 });
+      await el.scrollIntoViewIfNeeded();
+      await el.screenshot({ path: args.out });
+    } else {
+      await page.screenshot({ path: args.out });
+    }
     console.log(`saved ${args.out}`);
   } finally {
     await browser?.close();

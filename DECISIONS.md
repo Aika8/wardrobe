@@ -1594,3 +1594,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
   paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
   there) for AUTO-20261220-2 to cherry-pick. Undo: delete this bullet and re-queue the task.
+- AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
+  Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
+  only in `DECISIONS.md`; undo: delete the report.

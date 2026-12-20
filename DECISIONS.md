@@ -1590,3 +1590,14 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   deleting `describeItem` now. Undo: remove the chip.
 - AUTO-20261209-11: superseded by AUTO-20261220-1 (the cut as a chip in `attributeChips`, PR #446), per the decision
   on PR #437; no code changed, `describeItem` (`client/src/details.ts`) stays as it is. Undo: reopen the task.
+- WR-152: the entry to `add` is a quiet `Button` «Добавить вещь» under the home screen's «Недавно добавлены» row, not
+  a second link in its `SectionTitle`; the central «+» keeps opening the builder (decided 26 November). Undo: move the
+  button.
+- WR-152: the `INCOMPLETE_CARD` sentence of `client/src/errors.ts` is «Не заполнено» — it reads both under a field of
+  the add screen and as a title elsewhere. Only `INCOMPLETE_CARD` marks fields; a `BAD_REQUEST` with `fields` is shown
+  on top with the server's message (the task names only `INCOMPLETE_CARD`). Undo: change the word or the code check
+  in `fieldErrors` (`client/src/addItem.ts`).
+- WR-152: on the add screen a single-choice chip row cannot be emptied once chosen (tapping the chosen chip keeps
+  it); seasons toggle and are kept in the catalogue order. Emptied seasons are sent as `[]` and the server names them.
+  The name field's text, once edited, is sent as typed, even blank — the server decides. Not taken: a «не знаю» chip
+  (would offer UNKNOWN as a choice, which the task forbids). Undo: allow deselect in `AddItem.tsx`.

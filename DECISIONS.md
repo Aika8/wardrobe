@@ -1590,3 +1590,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   deleting `describeItem` now. Undo: remove the chip.
 - AUTO-20261209-11: superseded by AUTO-20261220-1 (the cut as a chip in `attributeChips`, PR #446), per the decision
   on PR #437; no code changed, `describeItem` (`client/src/details.ts`) stays as it is. Undo: reopen the task.
+- AUTO-20261209-14: superseded by AUTO-20261220-2 (proposal 2 in `docs/backlog/proposals/2026-12-19-summary.md`,
+  decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
+  paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
+  there) for AUTO-20261220-2 to cherry-pick. Undo: delete this bullet and re-queue the task.

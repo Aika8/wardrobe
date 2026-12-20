@@ -1578,3 +1578,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261209-12: an unknown item's formality in a `STEPS_APART` why line reads «строгость не известна»
   («x1 — строгость не известна, x2 — …») instead of «не известно стиль». Not taken: leaving it. Undo: restore the
   template in `client/src/why.ts`.
+- AUTO-20261209-1: done as a duplicate of AUTO-20261205-3 (#385), per the decision on issue #425:
+  `client/test/api-http-body.test.mjs` on `main` already has both cases of this task's `expect` and its verify is
+  green there, so no code or test changed. Not taken: rewriting the test, a second issue #155 bullet. Undo: remove
+  this bullet.

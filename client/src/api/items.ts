@@ -35,6 +35,63 @@ export async function listItems(baseUrl: string, fetchFn: FetchFn = fetch, filte
 
 /** `GET /items/{id}`: one item, read by `parseItems` (throws on a shape the contract does not allow). */
 export async function getItem(baseUrl: string, id: string, fetchFn: FetchFn = fetch): Promise<Item> {
-  const body = await request(baseUrl, 'GET', `/items/${encodeURIComponent(id)}`, undefined, fetchFn);
+  return oneItem(await request(baseUrl, 'GET', `/items/${encodeURIComponent(id)}`, undefined, fetchFn));
+}
+
+/**
+ * `NewItem` of the contract: a card to add. Every field is optional and may be `null`; what is missing is the
+ * server's to decide (`INCOMPLETE_CARD`), never pre-checked here.
+ */
+export type NewItem = {
+  name?: string | null;
+  type?: string | null;
+  colour?: string | null;
+  pattern?: string | null;
+  fabric?: string | null;
+  seasons?: string[] | null;
+  formality?: string | null;
+};
+
+/**
+ * `CardFields` of the contract: the whole card, for `PUT /items/{id}/card`. Every field is required; whether the card
+ * is complete is the server's to decide (`INCOMPLETE_CARD`).
+ */
+export type CardFields = {
+  name: string;
+  type: string;
+  colour: string;
+  pattern: string;
+  fabric: string;
+  seasons: string[];
+  formality: string;
+};
+
+/** One item of an answer, read by `parseItems` (throws on a shape the contract does not allow). */
+function oneItem(body: unknown): Item {
   return parseItems([body])[0]!;
+}
+
+/** `POST /items`: adds `card` as a new item and returns it. An incomplete card is an `ApiError` `INCOMPLETE_CARD` with `fields`. */
+export async function addItem(baseUrl: string, card: NewItem, fetchFn: FetchFn = fetch): Promise<Item> {
+  return oneItem(await request(baseUrl, 'POST', '/items', card, fetchFn));
+}
+
+/** `PUT /items/{id}/card`: replaces the item's card; same id and status. An incomplete card is an `ApiError` `INCOMPLETE_CARD`. */
+export async function editCard(baseUrl: string, id: string, card: CardFields, fetchFn: FetchFn = fetch): Promise<Item> {
+  return oneItem(await request(baseUrl, 'PUT', `/items/${encodeURIComponent(id)}/card`, card, fetchFn));
+}
+
+/** `POST /items/{id}/archive`: moves the item to the archive; it keeps its status. No request body. */
+export async function archiveItem(baseUrl: string, id: string, fetchFn: FetchFn = fetch): Promise<Item> {
+  return oneItem(await request(baseUrl, 'POST', `/items/${encodeURIComponent(id)}/archive`, undefined, fetchFn));
+}
+
+/** `GET /archive`: the archived items, oldest archiving first. */
+export async function listArchive(baseUrl: string, fetchFn: FetchFn = fetch): Promise<Item[]> {
+  return parseItems(await request(baseUrl, 'GET', '/archive', undefined, fetchFn));
+}
+
+/** `POST /archive/{id}/restore`: brings an archived item back with the status it had. No request body. */
+export async function restoreItem(baseUrl: string, id: string, fetchFn: FetchFn = fetch): Promise<Item> {
+  return oneItem(await request(baseUrl, 'POST', `/archive/${encodeURIComponent(id)}/restore`, undefined, fetchFn));
 }

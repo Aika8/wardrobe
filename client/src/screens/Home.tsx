@@ -2,7 +2,7 @@
 // WeatherStrip (tap it to pick the weather and the occasion), «Образ на сегодня» — the server's outfit of the day
 // (GET /outfits/today) on a taped PaperCard with its reasons, «Помощник» tiles, and the recently added items.
 // Which outfit fits and why is the server's answer; this screen only asks and shows it (CLAUDE.md: one rule, one
-// place). The small rules of the screen (greeting, default occasion, recent items, «другой») are src/home.ts'.
+// place). Under the recent items, a quiet «Добавить вещь» opens `add` (WR-152). The small rules of the screen (greeting, default occasion, recent items, «другой») are src/home.ts'.
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../api/http.ts';
@@ -16,6 +16,7 @@ import { countsByStatus } from '../filter.ts';
 import { defaultOccasion, greeting, nextIndex, recentItems } from '../home.ts';
 import type { Item } from '../items.ts';
 import type { ScreenProps } from '../nav.ts';
+import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { HelperTile } from '../ui/HelperTile.tsx';
 import { ItemThumb } from '../ui/ItemThumb.tsx';
@@ -177,6 +178,9 @@ export function Home({ go }: ScreenProps) {
           ))}
         </View>
       )}
+      <View style={styles.add}>
+        <Button label="Добавить вещь" kind="quiet" onPress={() => go({ name: 'add' })} />
+      </View>
     </ScrollView>
   );
 }
@@ -190,5 +194,6 @@ const styles = StyleSheet.create({
   empty: { fontSize: tokens.font.size.sm, color: tokens.colour['ink-soft'], paddingVertical: tokens.space.xs },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.md },
   tile: { flexBasis: '45%', flexGrow: 1 },
-  recent: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.md, paddingBottom: tokens.space.lg },
+  recent: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.md },
+  add: { marginTop: tokens.space.md, paddingBottom: tokens.space.lg },
 });

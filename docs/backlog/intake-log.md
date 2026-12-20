@@ -298,3 +298,11 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261220-1 ← docs/backlog/proposals/2026-12-19-summary.md#1 «The item details show the cut as a chip after the type, when it is known»
 - accepted: AUTO-20261220-2 ← docs/backlog/proposals/2026-12-19-summary.md#2 «Drop CollectionStore from CollectionsController, list collections through CollectionBook.all()»
 - accepted: AUTO-20261220-3 ← docs/backlog/proposals/2026-12-19-summary.md#3 «A garment size is the garment's own measurement: say it in the javadoc and pin it with a test»
+- accepted: AUTO-20261220-4 ← docs/backlog/proposals/2026-12-20-analyst.md#1 «Test that a domain exception handled only by a scoped handler is raised only inside that scope»
+- accepted: AUTO-20261220-5 ← docs/backlog/proposals/2026-12-20-analyst.md#2 «Say why «+» still opens the builder now that the add-item screen exists»
+- accepted: AUTO-20261220-6 ← docs/backlog/proposals/2026-12-20-analyst.md#3 «The wardrobe's «Где вещи сейчас» chips draw their status dot through `Chip status` (вид проверяет Aika)»
+- accepted: AUTO-20261220-7 ← docs/backlog/proposals/2026-12-20-analyst.md#4 «Draft an ADR for Aika naming Strategy and Composite for the combination rules»
+- accepted: AUTO-20261220-8 ← docs/backlog/proposals/2026-12-20-user.md#1 «The builder says when a clashing pair is only the first one»
+- accepted: AUTO-20261220-9 ← docs/backlog/proposals/2026-12-20-user.md#2 «The add-item field speaks as Aika's mockup does: «Вставь сохранённый ответ…»»
+- accepted: AUTO-20261220-10 ← docs/backlog/proposals/2026-12-20-user.md#3 «The add-item screen says what answer to paste»
+- accepted: AUTO-20261220-11 ← docs/backlog/proposals/2026-12-20-user.md#4 «The name row of the add-item draft has one title, not two»

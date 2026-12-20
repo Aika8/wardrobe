@@ -1590,6 +1590,17 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   deleting `describeItem` now. Undo: remove the chip.
 - AUTO-20261209-11: superseded by AUTO-20261220-1 (the cut as a chip in `attributeChips`, PR #446), per the decision
   on PR #437; no code changed, `describeItem` (`client/src/details.ts`) stays as it is. Undo: reopen the task.
+- WR-152: the entry to `add` is a quiet `Button` «Добавить вещь» under the home screen's «Недавно добавлены» row, not
+  a second link in its `SectionTitle`; the central «+» keeps opening the builder (decided 26 November). Undo: move the
+  button.
+- WR-152: the `INCOMPLETE_CARD` sentence of `client/src/errors.ts` is «Не заполнено» — it reads both under a field of
+  the add screen and as a title elsewhere. Only `INCOMPLETE_CARD` marks fields; a `BAD_REQUEST` with `fields` is shown
+  on top with the server's message (the task names only `INCOMPLETE_CARD`). Undo: change the word or the code check
+  in `fieldErrors` (`client/src/addItem.ts`).
+- WR-152: on the add screen a single-choice chip row cannot be emptied once chosen (tapping the chosen chip keeps
+  it); seasons toggle and are kept in the catalogue order. Emptied seasons are sent as `[]` and the server names them.
+  The name field's text, once edited, is sent as typed, even blank — the server decides. Not taken: a «не знаю» chip
+  (would offer UNKNOWN as a choice, which the task forbids). Undo: allow deselect in `AddItem.tsx`.
 - AUTO-20261209-14: superseded by AUTO-20261220-2 (proposal 2 in `docs/backlog/proposals/2026-12-19-summary.md`,
   decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
   paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
@@ -1598,3 +1609,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   screen) — keep 404 `UNKNOWN_ITEM`; when `catalog.find(id)` is present, answer the message
   `item <id> is not in the archive; it is in the wardrobe` instead of "no item with id <id>". Not taken: answering
   200 with the item (it hides that the screen was stale). Undo: remove the check in `ArchiveController.restore`.
+- AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
+  Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
+  only in `DECISIONS.md`; undo: delete the report.

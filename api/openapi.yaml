@@ -196,6 +196,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /items/{id}/card:
+    put:
+      operationId: editCard
+      summary: Replace the card of one item (a wrong colour, a better name)
+      description: |
+        A full replacement of the item's card: all seven card fields are required. The item keeps its id (even when
+        the name changes) and its status; status is not part of the card and changes only through
+        `PUT /items/{id}/status`. Completeness is decided by the server (domain `ConfirmCard`), exactly as for
+        `POST /items`: a blank name, empty seasons or `UNKNOWN` colour, pattern or fabric is a 400 with code
+        `INCOMPLETE_CARD` whose `fields` lists those keys, and the item is left as it was.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardFields' }
+      responses:
+        '200':
+          description: The item with its new card, same id and status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400':
+          description: |
+            The body is missing or not JSON, has a key the schema does not declare, or a value that is not one of its
+            names (code BAD_REQUEST); a field is missing or null (code BAD_REQUEST, `fields` names the keys); or the
+            card is incomplete (code INCOMPLETE_CARD, `fields` lists the unknown keys).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No item has this id (code UNKNOWN_ITEM)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /items/{id}/archive:
     post:
       operationId: archiveItem
@@ -2088,6 +2127,26 @@ components:
           uniqueItems: true
           items: { $ref: '#/components/schemas/Season' }
         formality: { type: [string, 'null'], enum: [SPORT, CASUAL, SMART_CASUAL, BUSINESS, FORMAL, null] }
+    CardFields:
+      type: object
+      additionalProperties: false
+      required: [name, type, colour, pattern, fabric, seasons, formality]
+      description: |
+        The whole card of an item, for `PUT /items/{id}/card`. Every field is required and not null; whether the card
+        is complete (no blank name, no empty seasons, no `UNKNOWN`) is decided by the server (`INCOMPLETE_CARD`).
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [TOP, BOTTOM, DRESS, OUTERWEAR, SHOES, ACCESSORY] }
+        colour:
+          type: string
+          enum: [BLACK, WHITE, GREY, NAVY, BEIGE, BROWN, RED, PINK, ORANGE, YELLOW, GREEN, BLUE, PURPLE, UNKNOWN]
+        pattern: { type: string, enum: [PLAIN, STRIPED, CHECKED, FLORAL, DOTTED, PRINTED, UNKNOWN] }
+        fabric: { type: string, enum: [COTTON, LINEN, WOOL, SILK, DENIM, LEATHER, KNIT, SYNTHETIC, UNKNOWN] }
+        seasons:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Season' }
+        formality: { type: string, enum: [SPORT, CASUAL, SMART_CASUAL, BUSINESS, FORMAL] }
     CollectionSummary:
       type: object
       additionalProperties: false

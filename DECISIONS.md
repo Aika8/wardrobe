@@ -1611,3 +1611,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (needs `nav.ts` and `ItemScreen.tsx`, outside the task's paths); the sentence at the top under the title (unseen:
   the screen is scrolled down to «Добавить» when it is tapped). Undo: change `NOTE_MS` or move the `note` line in
   `AddItem.tsx`.
+- AUTO-20261210-13: `POST /archive/{id}/restore` for an id that is an active item (a second tap, a stale archive
+  screen) — keep 404 `UNKNOWN_ITEM`; when `catalog.find(id)` is present, answer the message
+  `item <id> is not in the archive; it is in the wardrobe` instead of "no item with id <id>". Not taken: answering
+  200 with the item (it hides that the screen was stale). Undo: remove the check in `ArchiveController.restore`.
+- AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
+  Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
+  only in `DECISIONS.md`; undo: delete the report.

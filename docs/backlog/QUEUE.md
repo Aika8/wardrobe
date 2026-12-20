@@ -8102,3 +8102,208 @@ chart, which name the body the size is made for.» Keep the phrase `not the body
 the rest of the javadoc (absent field never guessed, `MIN_GIRTH`). Build the test like `FitTest` (`Fit.check`,
 `GarmentSize.empty().withWaist(…)`, `new Measurements(…)`). If the expected notes differ from what `Fit` gives today,
 do not change `Fit`: stop and park the PR with the actual notes. Do not touch `api/openapi.yaml` or existing tests.
+
+### AUTO-20261220-4 — Test that a domain exception handled only by a scoped handler is raised only inside that scope
+- status: todo
+- size: S
+- paths: `app/src/test/java/wardrobe/app/DomainExceptionsHandlerScopeTest.java`, `DECISIONS.md`
+- verify: `./gradlew :app:test --tests 'wardrobe.app.DomainExceptionsHandlerScopeTest' --tests 'wardrobe.app.DomainExceptionsHandledTest'`
+- expect: green on the current tree; the test names every pair (controller, domain exception) where a `@RestController` in `wardrobe.app.web` can reach a domain class that constructs the exception, while no global handler and no handler in scope of that controller handles it, unless the pair is on its allow-list with a non-blank reason; a companion case that drops `SuggestionsController` from the scope of `SuggestionErrors` names exactly the pair `(SuggestionsController, ItemNotClean)`; another checks every allow-list entry names an existing controller and domain exception; `DomainExceptionsHandledTest` unchanged and green
+- source: docs/backlog/proposals/2026-12-20-analyst.md#1
+- added: 2026-12-20
+
+Why: `DomainExceptionsHandledTest` (merged today, AUTO-20261210-9) counts a domain exception as handled when any `@ExceptionHandler` in `wardrobe.app.web` names it (`app/src/test/java/wardrobe/app/DomainExceptionsHandledTest.java:97-123`), but most handlers are scoped: `ItemNotClean` only by `SuggestionErrors` (`@RestControllerAdvice(assignableTypes = SuggestionsController.class)`, `app/src/main/java/wardrobe/app/web/SuggestionErrors.java:20`), `IncompleteCard` only locally in `AddItemController` and `ItemCardController`, `UnknownCollection` and `DuplicateCollectionName` only in `CollectionsController`, `TripRefused` and `WearRefused` only for one controller each. `TodayController` and `FitController` also depend on `Suggest`, which throws `ItemNotClean` (`domain/src/main/java/wardrobe/domain/suggest/Suggest.java:103`); today they never pass an anchor, but the first one that does answers a bare 500 while the existing test stays green — its promise «never as a bare 500» does not hold for scoped handlers.
+
+Decision (without Aika): a second ArchUnit test, class-level and over-approximating (a controller "can raise" X
+when it depends on a domain class that constructs X, or on a domain class that transitively depends on one), with an
+allow-list of `(controller, exception) → reason` for pairs that cannot happen; not taken: moving every handler to one
+global advice (changes answers of the scoped ones, which tests pin), a call-graph analysis (too large for one task);
+undo: delete the test file. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`, prefixed
+with this task's id.
+
+Read `DomainExceptionsHandledTest.java` first and copy its importer (`wardrobe.domain`, `wardrobe.app.web`, no
+tests) and its `TOO_GENERIC` idea; do not change it. In the new file:
+1. Handlers with their scope: for each `@ExceptionHandler` method in `wardrobe.app.web`, its exception types (the
+   annotation's `value`, else the Throwable parameter types) and its scope — GLOBAL for a class annotated
+   `@RestControllerAdvice`/`@ControllerAdvice` with no `assignableTypes`, `basePackages`, `basePackageClasses`,
+   `annotations` or `value`; the set `assignableTypes` when that is the only attribute set (fail the test with a clear
+   message on any other attribute, so a new kind of scope is looked at); the declaring class itself for a handler in a
+   `@RestController`.
+2. Throwers: for each domain `RuntimeException` X (not generic), the domain classes that call a constructor of X
+   (`getConstructorCallsToSelf()` origins' owners), closed transitively over domain classes that depend on one of them
+   (`getDirectDependenciesFromSelf()`, targets inside `wardrobe.domain..`).
+3. For each `@RestController` in `wardrobe.app.web` that depends directly on a thrower of X: fine if X (or a
+   non-generic superclass) has a GLOBAL handler or a handler whose scope contains the controller; else the pair must be
+   on `ALLOWED` (`Map<String, String>` keyed `"Controller -> Exception"` by simple names) with a reason. Exceptions on
+   `DomainExceptionsHandledTest`'s allow-list (`InvalidMeasurement`) are skipped.
+Run it on the current tree, then fill `ALLOWED` only with pairs you checked cannot happen, each with a one-line reason
+that names the code (expected at least `TodayController -> ItemNotClean`: no anchor is passed, `TodayController.java`
+`SuggestRequest` with `Optional.empty()`; `FitController -> ItemNotClean`: calls only static `Suggest.checks`). If a
+pair can really happen, do not allow it: write a tech-debt note naming the request that gets a 500 and leave it
+failing out of the test by listing it under a separate `KNOWN_GAPS` map whose test asserts the gap still exists (so
+fixing it forces removing the entry). The companion test feeds the scan a handler set with `SuggestionsController`
+removed from `SuggestionErrors`' scope, without touching production code.
+
+### AUTO-20261220-5 — Say why «+» still opens the builder now that the add-item screen exists
+- status: todo
+- size: S
+- paths: `client/src/ui/bottomNav.ts`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/bottom-nav.test.mjs && npx tsc --noEmit && ! grep -q 'no add-an-item screen yet' src/ui/bottomNav.ts && grep -q 'WR-152' src/ui/bottomNav.ts`
+- expect: green; `routeOfPlace('add')` still gives `{ name: 'builder' }`; the comment of `routeOfPlace` no longer says there is no add-an-item screen, and says why «+» keeps the builder (the existing test pins it) and that the add screen is reached from home; one `DECISIONS.md` bullet; no other file changes
+- source: docs/backlog/proposals/2026-12-20-analyst.md#2
+- added: 2026-12-20
+
+Why: Aika's decisions of 26 November say «The central «+» opens the outfit builder until the add-item screen lands» (`DECISIONS.md:65`). The add-item screen landed today (WR-152, route `add`, `client/src/screens/routes.tsx:33`), yet WR-152's bullet cites the same 26 November decision for the opposite («the central «+» keeps opening the builder (decided 26 November)», `DECISIONS.md:1594`), and `client/src/ui/bottomNav.ts:24-25` still says «there is no add-an-item screen yet». The condition Aika set is met, but `client/test/bottom-nav.test.mjs:31` pins `routeOfPlace('add')` → `builder`, and an existing test is never changed by an agent.
+
+Decision (without Aika): «+» keeps opening the builder for now, and the code and `DECISIONS.md` say so honestly; not
+taken: «+» → `add` (what `DECISIONS.md:65` foresaw — it needs a change to the existing `bottom-nav.test.mjs:31`, which
+only Aika may make), a menu of both (a component DESIGN.md lacks); undo: Aika changes `routeOfPlace` to return
+`{ name: 'add' }` and line 31 of `client/test/bottom-nav.test.mjs` (two lines). Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, saying that the 26 November
+condition («until the add-item screen lands») is met with WR-152, that the WR-152 bullet misread it, and that the
+flip is Aika's two-line change.
+
+Change only the comment above `routeOfPlace` in `client/src/ui/bottomNav.ts` (and the `Place` comment if it says the
+same): «`add` opens a new outfit (`builder`). The add-item screen exists (route `add`, WR-152, reached from home's
+«Добавить вещь»); 26 November meant «+» to open it once it landed, but the existing test pins the builder, so the
+flip waits for Aika (DECISIONS.md, <this task id>).» Do not change behaviour or any test.
+
+### AUTO-20261220-6 — The wardrobe's «Где вещи сейчас» chips draw their status dot through `Chip status` (вид проверяет Aika)
+- status: todo
+- size: S
+- paths: `client/src/screens/Wardrobe.tsx`, `client/test/wardrobe-status-chip.test.mjs`, `docs/backlog/reports/screens/wardrobe-status-chip.png`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/wardrobe-status-chip.test.mjs && npm test`
+- expect: green; the new test reads `client/src/screens/Wardrobe.tsx` as text and finds no `StatusDot` (import or element) and no `statusChip` style, and finds `status={chipStatus(` on the status chips; the «Все» chip stays without a dot; every chip still opens `list` with its key as today; the PR says «draft — вид проверяет Aika»
+- source: docs/backlog/proposals/2026-12-20-analyst.md#3
+- added: 2026-12-20
+
+Why: tech-debt note `docs/backlog/tech-debt/2026-12-13-WR-160-1.md` (never taken by intake: it has no proposal fields) — `client/src/screens/Wardrobe.tsx:74-77` wraps each status `Chip` in a `View` with a `StatusDot` beside it, while WR-160 gave `Chip` a `status` prop that draws the dot inside the pill (`client/src/ui/Chip.tsx:9-23`, `client/src/ui/chipStatus.ts`), as on the list screen and the mockup. Two ways to draw one status chip; the dot sits outside the pill only on this screen.
+
+Decision (without Aika): switch the wardrobe chips to `<Chip status={chipStatus(c.key)} …>` and drop the wrapper and
+the `StatusDot` import; not taken: keeping both ways (two drawings of one component), changing `Chip`; undo: restore
+the wrapper in `Wardrobe.tsx`. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id, citing the tech-debt note.
+
+Read `client/src/ui/Chip.tsx`, `client/src/ui/chipStatus.ts` and the WR-160 bullets in `DECISIONS.md` first. In
+`Wardrobe.tsx` render every chip of `statusChips(...)` as one `Chip` with `status={chipStatus(c.key)}`, `selected`
+only for `ALL` as today, and the same `onPress` as today; remove `styles.statusChip` if nothing else uses it. Look
+(ADR-0004): `npm run look -- shoot before` at the start, `shoot after` at the end, `npm run look -- diff before after`,
+and `npm run screenshot -- wardrobe-status-chip --route '/#/wardrobe'` for the committed PNG; list every changed shot
+as «вид проверяет Aika» and describe in words where the dots now sit. New test file only.
+
+### AUTO-20261220-7 — Draft an ADR for Aika naming Strategy and Composite for the combination rules
+- status: todo
+- size: S
+- paths: `docs/backlog/reports/adr-draft-rule-patterns.md`, `DECISIONS.md`
+- verify: `test -f docs/backlog/reports/adr-draft-rule-patterns.md && grep -q 'Status: Proposed' docs/backlog/reports/adr-draft-rule-patterns.md && grep -q 'Strategy' docs/backlog/reports/adr-draft-rule-patterns.md && grep -q 'Composite' docs/backlog/reports/adr-draft-rule-patterns.md && grep -q 'CombinationRule' docs/backlog/reports/adr-draft-rule-patterns.md && grep -q 'WholeRule' docs/backlog/reports/adr-draft-rule-patterns.md`
+- expect: the file exists with the sections of `docs/adr/0000-template.md`, `Status: Proposed`, `Pattern(s): Strategy, Composite`; it names `CombinationRule`, `Combination`, `WholeRule` and the line to put in each class's `Pattern:` header once accepted; no code, test or file under `docs/adr/` changed
+- source: docs/backlog/proposals/2026-12-20-analyst.md#4
+- added: 2026-12-20
+
+Why: three classes cite ADR-0002 for a pattern it never names: `domain/src/main/java/wardrobe/domain/match/CombinationRule.java:6-7` (Strategy), `domain/src/main/java/wardrobe/domain/match/Combination.java:9-10` (Composite) and `domain/src/main/java/wardrobe/domain/outfit/rule/WholeRule.java:7` (Strategy) all say «See docs/adr/0002-stack-and-hexagon.md», but ADR-0002's `Pattern(s)` line is «Hexagonal architecture / Ports & Adapters, Dependency Inversion» (`docs/adr/0002-stack-and-hexagon.md:5`) and the words Strategy and Composite appear in no ADR (`grep -il 'strategy\|composite' docs/adr/*.md` finds nothing). CLAUDE.md's `Pattern:` rule means the cited ADR explains the pattern; `PatternHeaderTest` only checks the file exists. ADR-0002 is Accepted and cannot be edited, and `docs/adr/` is not an agent path.
+
+Decision (without Aika): write the ADR as a draft report (as AUTO-20261212-12 did for the second top), recording the
+design that is already merged: each pair rule is a Strategy behind `CombinationRule`, `Combination` is the Composite
+that answers as one rule with every reason (invariant 8), each whole-outfit rule is a Strategy behind `WholeRule`;
+not taken: editing ADR-0002 (Accepted), dropping the headers (CLAUDE.md requires them), creating a file under
+`docs/adr/` (not an agent path); undo: delete the draft. Add this as one bullet to `DECISIONS.md` under
+`## Backlog run (December 2026)`, prefixed with this task's id.
+
+Read `docs/adr/0000-template.md`, `docs/adr/0002-stack-and-hexagon.md`, the three classes above, `MatchConfig.java`
+(`app/`, the one place the rules are built) and intent 01 invariants 3 and 8 first. Context: the facts above.
+Decision: as described, where each lives. Alternatives: one big `if` chain per verdict; an enum of rules with a
+switch; a rules engine dependency. Risks: rule order shapes the reason text (pinned by tests). Teaching note: two or
+three sentences Aika could say in an interview. End with «On acceptance»: the next free ADR number at that time, and
+the replacement `See docs/adr/NNNN-….md` line for each of the three headers. Title the draft without a number.
+
+### AUTO-20261220-8 — The builder says when a clashing pair is only the first one
+- status: todo
+- size: S
+- paths: `client/src/builder.ts`, `client/src/screens/Builder.tsx`, `client/test/builder-first-pair.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/builder-first-pair.test.mjs test/builder.test.mjs && npx tsc --noEmit`
+- expect: green; with an outfit of three items and a FORMALITY ✗ line naming trousers and tee, that line's reason ends with `. Названа первая такая пара — после замены проверка может найти ещё`; a COLOUR, PATTERN or SEASON ✗ line the same; a ✗ line in an outfit of exactly two items, a CLEAN ✗ line, every ✓ line and every check line are worded as today; `builder.test.mjs` unchanged and green
+- source: docs/backlog/proposals/2026-12-20-user.md#1
+- added: 2026-12-20
+
+Why: `POST /outfits/check` for `office-navy-wool-trousers`, `weekend-navy-striped-tee`, `office-black-loafers` (sample wardrobe) answers two CLASH problems, but the FORMALITY ✗ why line names only the first failing pair (`Explain.ruleLine`, «✗ naming the first failing pair», DECISIONS.md WR-029); the builder shows only why lines and ✗ checks (`client/src/builder.ts:66`), so the second clash appears only after the person has changed something — for black jeans + grey jumper + work bag + ankle boots, she removes the bag and is then told the boots clash
+
+Decision (without Aika): the client adds one fixed sentence to a ✗ pair line when the outfit has more than two
+items; not taken: sending every failing pair in `FitAnswer` (a contract change), naming every failing pair in the ✗
+line (changes `Explain`, pinned by its tests and WR-029); undo: drop the `outfitSize` argument.
+
+Read `client/src/builder.ts` (`fitLines`), `client/src/why.ts` (`whyText`, the ✗ templates), `client/src/screens/Builder.tsx`
+(where `fitLines(answer, items)` is called and where `chosen` is). Give `fitLines` an optional third argument
+`outfitSize?: number`; when it is greater than 2, append the sentence above to the `reason` of each why line whose
+`goes` is false and whose `rule` is `FORMALITY`, `COLOUR`, `PATTERN` or `SEASON` (not `CLEAN`: that line already
+names every item that is not clean). Keep the sentence as one exported constant (`FIRST_PAIR_NOTE`) in `builder.ts`.
+`Builder.tsx` passes `chosen.length`. The client decides nothing: the count of chosen items is a fact, not a rule. Add
+`client/test/builder-first-pair.test.mjs` with the cases of `expect` (use the `ITEMS`-style fixtures of
+`builder.test.mjs`, copied, not imported). Do not change any existing test or `why.ts`. Add a bullet with the decision
+above to `DECISIONS.md` under `## Backlog run (December 2026)`. The sentence is copy on a draft screen: the PR says
+«вид проверяет Aika» for the builder.
+
+### AUTO-20261220-9 — The add-item field speaks as Aika's mockup does: «Вставь сохранённый ответ…»
+- status: todo
+- size: S
+- paths: `client/src/addItem.ts`, `client/src/screens/AddItem.tsx`, `client/test/add-item-placeholder.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/add-item-placeholder.test.mjs test/add-item.test.mjs && npx tsc --noEmit`
+- expect: green; `ANSWER_PLACEHOLDER` exported from `client/src/addItem.ts` equals `Вставь сохранённый ответ…`; `AddItem.tsx` uses it and contains no `Вставьте`; existing tests unchanged and green
+- source: docs/backlog/proposals/2026-12-20-user.md#2
+- added: 2026-12-20
+
+Why: the add-item screen says «Вставьте сюда, что ответила модель» (`client/src/screens/AddItem.tsx:105`, «вы»), while Aika's mockup of this very field says «Вставь сохранённый ответ…» (`docs/design/mockups/mockups.html:453`, «ты») and `client/src/buy.ts:133` says «Похожего у тебя нет»; the person meets both voices within a minute
+
+Decision (without Aika): the app addresses the person as «ты», as Aika's mockup sheet does; this task changes only
+the add-item placeholder; not taken: rewording `NOTHING_CHOSEN` «Выберите вещи снизу» (`builder.ts:18`) and the
+MISSING doubt «нет в ответе — заполните» (`cardDraft.ts:20`) now — both are pinned by existing tests
+(`builder.test.mjs:111`, `card-draft.test.mjs:117`), which runs may not change; undo: put the old placeholder back.
+
+Move the placeholder into `client/src/addItem.ts` as `export const ANSWER_PLACEHOLDER = 'Вставь сохранённый ответ…'`
+(the mockup's words, ellipsis character `…`) and use it in `AddItem.tsx`. Add the new test asserting the constant and
+that `AddItem.tsx` (read as text) no longer contains `Вставьте`. Add to `DECISIONS.md` under
+`## Backlog run (December 2026)` the decision above, saying that the two pinned «вы» strings are left for Aika to
+reword with their tests. Do not touch `docs/design/`.
+
+### AUTO-20261220-10 — The add-item screen says what answer to paste
+- status: todo
+- size: S
+- paths: `client/src/addItem.ts`, `client/src/screens/AddItem.tsx`, `client/test/add-item-hint.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/add-item-hint.test.mjs test/add-item.test.mjs && npx tsc --noEmit`
+- expect: green; `ANSWER_HINT` exported from `client/src/addItem.ts` names every card key by its Russian title from `CARD_KEY_TITLE` of `cardDraft.ts` (Название, Вид, Цвет, Узор, Ткань, Сезоны, Строгость) and says one per line; the test builds the expected keys from `CARD_KEY_TITLE`, so a new key without a word fails it; `AddItem.tsx` shows the hint under the answer field until a draft exists
+- source: docs/backlog/proposals/2026-12-20-user.md#3
+- added: 2026-12-20
+
+Why: the add-item screen (WR-152) is a field «Ответ модели» and a button «Разобрать» (`client/src/screens/AddItem.tsx:101-112`); nothing tells a person what to ask a chat assistant for or that the answer should be `key: value` lines — the format is only in `docs/cards.md` («One `key: value` per line, these seven keys»); a paragraph of prose would come back with every field unknown
+
+Decision (without Aika): one quiet line under the field, built from the card titles the draft already uses, shown
+only before the first «Разобрать»; not taken: a copyable full prompt (longer copy, and the request text is Aika's to
+word), a help screen (a new route); undo: remove `ANSWER_HINT` and its `<Text>`.
+
+Read `client/src/screens/AddItem.tsx`, `client/src/addItem.ts`, `client/src/cardDraft.ts` (`CARD_KEY_TITLE`,
+`CARD_KEYS` order) and `docs/cards.md` (the format). In `addItem.ts` export `ANSWER_HINT`, built from `CARD_KEYS` and
+`CARD_KEY_TITLE`: `Попроси описать вещь строками «ключ: значение» — ` + the titles in lower case joined with `, `
+(«название, вид, цвет, узор, ткань, сезоны, строгость»). In `AddItem.tsx` render it as a `<Text>` under the
+`TextField` while `result === null`, with the screen's existing small-text style (font `tokens.font.size.sm`,
+colour `tokens.colour['ink-soft']`; tokens only, no new colours). Add the test of `expect`. Add the decision bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`. The PR says «draft — вид проверяет Aika» and describes the line
+in words. Do not touch `docs/design/` or the server.
+
+### AUTO-20261220-11 — The name row of the add-item draft has one title, not two
+- status: todo
+- size: S
+- paths: `client/src/screens/AddItem.tsx`, `client/test/add-item-name-title.test.mjs`, `DECISIONS.md`
+- verify: `cd client && node --test test/add-item-name-title.test.mjs && npx tsc --noEmit`
+- expect: green; the test reads `AddItem.tsx` as text and finds that the draft row for `name` renders no `SectionTitle` (its `TextField` label «Название» is the only title), while every chip row keeps its `SectionTitle`
+- source: docs/backlog/proposals/2026-12-20-user.md#4
+- added: 2026-12-20
+
+Why: after «Разобрать» the add-item screen shows the section title «Название» and right under it a `TextField` labelled «Название» (`client/src/screens/AddItem.tsx:118-127`: `SectionTitle title={row.title}` for every row, then `TextField label={row.title}` for `name`); Aika's mockup of the field has only the field's own label (`docs/design/mockups/mockups.html:453`)
+
+Decision (without Aika): for the `name` row show only the `TextField` with its label; not taken: dropping the
+field's label (the mockup's `TextField` has it, and it is the accessibility label); undo: render `SectionTitle` for
+every row again.
+
+In `AddItem.tsx`, inside `draftRows(result).map(...)`, render `<SectionTitle title={row.title} />` only when
+`row.key !== 'name'`. Add the text-reading test of `expect` (as other `client/test/*.test.mjs` read sources, e.g. a
+`readFileSync` of the screen file). Add the decision bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
+The PR says «draft — вид проверяет Aika».

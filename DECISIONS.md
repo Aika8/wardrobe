@@ -1608,3 +1608,6 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
   Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
   only in `DECISIONS.md`; undo: delete the report.
+- AUTO-20261210-14: a taken collection name is reported as `another collection is already called "<holder's name>"`,
+  naming the existing collection by its stored name; not taken: the slug, the spelling asked for; undo: the message
+  in `DuplicateCollectionName`.

@@ -29,7 +29,7 @@ public interface CollectionStore {
         boolean idTaken = false;
         for (var other : all()) {
             if (ItemCollection.nameKey(other.name()).equals(key)) {
-                throw new DuplicateCollectionName(collection.name(), other.id());
+                throw new DuplicateCollectionName(collection.name(), other.id(), other.name());
             }
             idTaken |= other.id().equals(collection.id());
         }
@@ -57,7 +57,7 @@ public interface CollectionStore {
         String key = ItemCollection.nameKey(name);
         for (var other : all()) {
             if (!other.id().equals(id) && ItemCollection.nameKey(other.name()).equals(key)) {
-                throw new DuplicateCollectionName(name, other.id());
+                throw new DuplicateCollectionName(name, other.id(), other.name());
             }
         }
         var renamed = found.get().renamed(name);

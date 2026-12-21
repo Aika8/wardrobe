@@ -1633,3 +1633,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (shared seasons in enum order, joined with " and "; `SeasonRule.sharedByAll`); two items, or items sharing only
   pairwise, keep the joined pair reasons; not taken: listing pair reasons (misleading with 3+ items), naming every
   season of every item; undo: drop the SEASON branch in `Explain.ruleLine` (`tickReason`).
+- AUTO-20261210-15: superseded by AUTO-20261221-1 («Edit and add both answer 400 for an item name over 80
+  characters», proposal 1 of `docs/backlog/proposals/2026-12-20-summary.md`), as decided on the parked PR #461: the
+  add-only check made `PUT /items/{id}/card` answer 500, and that fix lies outside this task's paths. This task lands
+  no code; the reviewed add half (`ConfirmCard` `MAX_NAME`, `AddItemController.BadName`, `ConfirmCardNameTest`,
+  `AddItemNameApiTest`) stays in the history of branch `claude/auto-20261210-15` at commit `46d5d1c` (also
+  `refs/pull/461/head`), for AUTO-20261221-1 to take; undo: nothing to undo.

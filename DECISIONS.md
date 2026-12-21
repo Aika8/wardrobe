@@ -1624,3 +1624,8 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261211-5: a tab count is written by `numberText` of `statTile.ts` (through `tabCountText`), «1 234»; not
   taken: leaving raw numbers, moving `numberText` to a new shared file (a rename of WR-129's export); undo: render
   `{count}` again.
+- AUTO-20261211-4: `screenshot.mjs` gets `--entry <slug>`, which shoots the element `[data-testid="sheet-<slug>"]`
+  (scrolled into view) instead of the viewport; not taken: a full-page shot (the catalogue is long, the entry tiny in
+  it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
+  repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
+  (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.

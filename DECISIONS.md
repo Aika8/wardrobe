@@ -1629,3 +1629,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
   repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
   (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.
+- AUTO-20261211-6: a ✓ SEASON line over more than two items that all share a season says `all are worn in <seasons>`
+  (shared seasons in enum order, joined with " and "; `SeasonRule.sharedByAll`); two items, or items sharing only
+  pairwise, keep the joined pair reasons; not taken: listing pair reasons (misleading with 3+ items), naming every
+  season of every item; undo: drop the SEASON branch in `Explain.ruleLine` (`tickReason`).

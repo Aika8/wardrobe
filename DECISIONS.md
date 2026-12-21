@@ -1605,6 +1605,12 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   decision on issue #440, option 1), which does the same work with `CollectionStoreConcurrencyTest.java` in its
   paths; no code changed. The WIP commit 12db591 stays in the history of branch `claude/auto-20261209-14` (reverted
   there) for AUTO-20261220-2 to cherry-pick. Undo: delete this bullet and re-queue the task.
+- WR-158: where «У тебя уже есть N похожих вещей» appears after an add. Chosen: on the add screen itself, in
+  `ink-soft` right below «Добавить» (the screen scrolls to it), for `NOTE_MS` = 2.5 s, then the new item opens; no
+  sentence (0, `known: false`, a failed call) opens it at once. Not taken: a one-time note on the item card's route
+  (needs `nav.ts` and `ItemScreen.tsx`, outside the task's paths); the sentence at the top under the title (unseen:
+  the screen is scrolled down to «Добавить» when it is tapped). Undo: change `NOTE_MS` or move the `note` line in
+  `AddItem.tsx`.
 - AUTO-20261210-13: `POST /archive/{id}/restore` for an id that is an active item (a second tap, a stale archive
   screen) — keep 404 `UNKNOWN_ITEM`; when `catalog.find(id)` is present, answer the message
   `item <id> is not in the archive; it is in the wardrobe` instead of "no item with id <id>". Not taken: answering
@@ -1612,10 +1618,20 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
 - AUTO-20261210-11: contract gaps are gathered in `docs/backlog/reports/contract-gaps.md` for one contract task by
   Aika after the holiday; not taken: proposals that edit `api/openapi.yaml` (the intake refuses them), leaving the gaps
   only in `DECISIONS.md`; undo: delete the report.
-- AUTO-20261210-15: an item name has 1–80 code points after trimming and no control characters
-  (`Character.isISOControl`), checked in `ConfirmCard` (`MAX_NAME`) so add and edit share it, after the unknown-field
-  check; a breach on `POST /items` is 400 `BAD_REQUEST` with `fields: ["name"]`; not taken: 40 as for collections (real
-  names run longer), cutting the name to fit (a guess, intent 01 invariant 5); undo: remove the check in
-  `ConfirmCard.confirm`. The contract's `NewItem.name` `maxLength: 80` is left to a run allowed to edit
-  `api/openapi.yaml`; `PUT /items/{id}/card` still answers such a name with 500 (tech-debt
-  `2026-12-20-AUTO-20261210-15-1.md`).
+- AUTO-20261210-14: a taken collection name is reported as `another collection is already called "<holder's name>"`,
+  naming the existing collection by its stored name; not taken: the slug, the spelling asked for; undo: the message
+  in `DuplicateCollectionName`.
+- AUTO-20261211-5: a tab count is written by `numberText` of `statTile.ts` (through `tabCountText`), «1 234»; not
+  taken: leaving raw numbers, moving `numberText` to a new shared file (a rename of WR-129's export); undo: render
+  `{count}` again.
+- AUTO-20261211-4: `screenshot.mjs` gets `--entry <slug>`, which shoots the element `[data-testid="sheet-<slug>"]`
+  (scrolled into view) instead of the viewport; not taken: a full-page shot (the catalogue is long, the entry tiny in
+  it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
+  repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
+  (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.
+- AUTO-20261210-15: superseded by AUTO-20261221-1 («Edit and add both answer 400 for an item name over 80
+  characters», proposal 1 of `docs/backlog/proposals/2026-12-20-summary.md`), as decided on the parked PR #461: the
+  add-only check made `PUT /items/{id}/card` answer 500, and that fix lies outside this task's paths. This task lands
+  no code; the reviewed add half (`ConfirmCard` `MAX_NAME`, `AddItemController.BadName`, `ConfirmCardNameTest`,
+  `AddItemNameApiTest`) stays in the history of branch `claude/auto-20261210-15` at commit `46d5d1c` (also
+  `refs/pull/461/head`), for AUTO-20261221-1 to take; undo: nothing to undo.

@@ -8307,3 +8307,57 @@ In `AddItem.tsx`, inside `draftRows(result).map(...)`, render `<SectionTitle tit
 `row.key !== 'name'`. Add the text-reading test of `expect` (as other `client/test/*.test.mjs` read sources, e.g. a
 `readFileSync` of the screen file). Add the decision bullet to `DECISIONS.md` under `## Backlog run (December 2026)`.
 The PR says «draft — вид проверяет Aika».
+
+### AUTO-20261221-1 — Edit and add both answer 400 for an item name over 80 characters
+- status: todo
+- size: S
+- paths: `domain/src/main/java/wardrobe/domain/card/ConfirmCard.java`, `domain/src/test/java/wardrobe/domain/card/ConfirmCardNameTest.java`, `app/src/main/java/wardrobe/app/web/AddItemController.java`, `app/src/test/java/wardrobe/app/AddItemNameApiTest.java`, `app/src/main/java/wardrobe/app/web/ItemCardController.java`, `app/src/test/java/wardrobe/app/ItemCardNameApiTest.java`, `DECISIONS.md`
+- verify: `./gradlew :domain:test --tests 'wardrobe.domain.card.*' && ./gradlew :app:test --tests 'wardrobe.app.AddItem*' --tests 'wardrobe.app.ItemCard*' --tests 'wardrobe.app.ArchitectureTest'`
+- expect: green; `ConfirmCard.MAX_NAME` is 80; a name of 80 code points (Cyrillic) is confirmed; 81 code points, or a newline or tab inside it, is refused with `IllegalArgumentException` whose message starts with `name:`; `POST /items` and `PUT /items/{id}/card` with a 500-letter name each answer 400 `BAD_REQUEST` with `fields: ["name"]`, and the wardrobe is unchanged (`GET /items` length, and the edited item's card, as before); a normal name still answers 201 on add and 200 on edit; `ItemCardNameApiTest`'s 500-letter case answers 500 on `main`'s `ItemCardController`; every existing test unchanged and green
+- source: docs/backlog/proposals/2026-12-20-summary.md#1
+- added: 2026-12-21
+
+Why: PR #461 review Q6 — with the check in `ConfirmCard`, `PUT /items/{id}/card` (`EditCard.replace` → `ConfirmCard.confirm`) answered a bare Spring 500 for a 500-letter name, because `ItemCardController` has no handler for the `IllegalArgumentException`; the contract declares only 200/400/404 there
+
+Decision (without Aika): an item name has 1–80 code points after trimming and no control characters
+(`Character.isISOControl`), checked once in `ConfirmCard`; both `AddItemController` and `ItemCardController` map
+that refusal to 400 `BAD_REQUEST` `fields: ["name"]`; not taken: merging the add path first and fixing edit later (a
+500 on `main` in between), checking the name only on add (one rule in two places), 40 as for collections, cutting
+the name; undo: remove the check in `ConfirmCard.confirm` and the two handlers. Add this as one bullet to
+`DECISIONS.md` under `## Backlog run (December 2026)`, prefixed with this task's id, say it supersedes
+AUTO-20261210-15 (PR #461), and note that `NewItem.name` / the card's `maxLength: 80` in `api/openapi.yaml` is left
+to Aika (protected file).
+
+The add half is already done on branch `claude/auto-20261210-15` (reviewed, Q1–Q5 and Q7–Q8 pass): `ConfirmCard`
+`MAX_NAME` and `checkName`, `AddItemController.BadName` and its handler, `ConfirmCardNameTest`,
+`AddItemNameApiTest`. Start from it: `git checkout origin/claude/auto-20261210-15 -- <the four code/test files>`
+onto your branch from `main`, and take its `DECISIONS.md` bullet into yours. Do **not** bring its tech-debt note
+`docs/backlog/tech-debt/2026-12-20-AUTO-20261210-15-1.md` (this task fixes it). Then in `ItemCardController.replace`
+catch the `IllegalArgumentException` whose message starts with `name:` and answer it as `AddItemController` does
+(a small `BadName` exception and an `@ExceptionHandler` giving `ErrorView.BAD_REQUEST`, the message, `["name"]`);
+rethrow anything else. Write `ItemCardNameApiTest` in the style of `AddItemNameApiTest` (an existing seed item,
+`PUT /items/{id}/card` with a complete card whose name is 500 letters; one with a line break; one with 80 Cyrillic
+letters → 200). Do not change the contract or any existing test.
+
+### AUTO-20261221-2 — Client: «Это название уже занято» and «Такой подборки нет», «Не заполнено» stays
+- status: todo
+- size: S
+- paths: `client/src/errors.ts`, `client/test/errors-collection-titles.test.mjs`, `DECISIONS.md`
+- verify: `make client/node_modules/.ci-stamp && cd client && node --test test/errors-collection-titles.test.mjs test/errors.test.mjs test/errorText.test.mjs && npx tsc --noEmit`
+- expect: green; `errorText` gives `DUPLICATE_NAME` → «Это название уже занято», `UNKNOWN_COLLECTION` → «Такой подборки нет», `INCOMPLETE_CARD` → «Не заполнено» (unchanged), each with the server's message as the detail; none of the three is `FALLBACK_TITLE`; the new test fails before the change (DUPLICATE_NAME and UNKNOWN_COLLECTION); existing tests unchanged and green
+- source: docs/backlog/proposals/2026-12-20-summary.md#2
+- added: 2026-12-21
+
+Why: issue #462 — `client/src/errors.ts:22-23` already titles `DUPLICATE_NAME` «Такое название уже есть» and `INCOMPLETE_CARD` «Не заполнено» (WR-152's choice: it reads both under a field and as a title); AUTO-20261211-2 as written would replace the latter with «Карточка заполнена не до конца» on the add screen; `UNKNOWN_COLLECTION` still falls to «Что-то пошло не так»; AUTO-20261206-4 (#392) waits for these titles
+
+Decision (without Aika): `DUPLICATE_NAME` «Это название уже занято», `UNKNOWN_COLLECTION` «Такой подборки нет»,
+`INCOMPLETE_CARD` keeps WR-152's «Не заполнено»; not taken: AUTO-20261211-2 as written («Карточка заполнена не до
+конца», superseding WR-152), only adding `UNKNOWN_COLLECTION`; undo: restore «Такое название уже есть» and delete
+the `UNKNOWN_COLLECTION` entry. Add this as one bullet to `DECISIONS.md` under `## Backlog run (December 2026)`,
+prefixed with this task's id, and say it supersedes AUTO-20261211-2 (issue #462).
+
+Read `client/src/errors.ts`, `client/test/errors.test.mjs` and `client/src/addItem.ts` (`fieldErrors` uses the
+`INCOMPLETE_CARD` title under fields). Change the `DUPLICATE_NAME` string and add `UNKNOWN_COLLECTION` beside the
+other server codes; change nothing else in `errors.ts`. If an existing test pins «Такое название уже есть», stop and
+park the PR naming that test (do not edit it). Write the new test in the style of `errors.test.mjs`. The screens'
+look is a draft: write «вид проверяет Aika» in the PR.

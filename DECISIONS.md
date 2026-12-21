@@ -1633,3 +1633,9 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   (shared seasons in enum order, joined with " and "; `SeasonRule.sharedByAll`); two items, or items sharing only
   pairwise, keep the joined pair reasons; not taken: listing pair reasons (misleading with 3+ items), naming every
   season of every item; undo: drop the SEASON branch in `Explain.ruleLine` (`tickReason`).
+- AUTO-20261211-8: an ACCESSORY's formality is judged by `FormalityRule` like any item's, so a CASUAL scarf with
+  BUSINESS trousers stays a clash (STEPS_APART) — e.g. `POST /outfits/check` with `office-grey-wool-trousers` and
+  `weekend-grey-checked-scarf` says they do not go; a SMART_CASUAL scarf with them goes. This differs on purpose from
+  the ranking, where accessories are left out of SAME_FORMALITY (`RankCriterion`, WR-047); pinned by
+  `FormalityAccessoryTest`. Not taken: skipping accessories in `FormalityRule` (changes intent 01, invariant 4, so it
+  needs an ADR first); undo: write that ADR and add the skip, changing `FormalityAccessoryTest` with it.

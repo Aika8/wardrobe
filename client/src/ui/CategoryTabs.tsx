@@ -4,7 +4,7 @@
 // scrolls sideways when it does not fit. Generic: the screen passes the tabs; which one is selected is
 // tabCells' (categoryTabs.ts). Draft — вид проверяет Aika.
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { type Tab, tabCells } from './categoryTabs.ts';
+import { type Tab, tabCells, tabCountText } from './categoryTabs.ts';
 import { tokens } from './tokens.ts';
 
 /** The selected tab's underline, as the mockup's `inset 0 -2.5px 0`; the token block has no such width. */
@@ -22,18 +22,19 @@ export function CategoryTabs({ tabs, selected, onSelect }: {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {cells.map((cell) => {
           const count = counts.get(cell.key);
+          const countText = count === undefined ? undefined : tabCountText(count);
           return (
             <Pressable
               key={cell.key}
               onPress={() => onSelect(cell.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: cell.selected }}
-              accessibilityLabel={count === undefined ? cell.title : `${cell.title} ${count}`}
+              accessibilityLabel={countText === undefined ? cell.title : `${cell.title} ${countText}`}
               style={[styles.tab, cell.selected && styles.on]}
             >
               <Text style={[styles.title, cell.selected && styles.titleOn]} numberOfLines={1}>
                 {cell.title}
-                {count !== undefined && <Text style={styles.count}> {count}</Text>}
+                {countText !== undefined && <Text style={styles.count}> {countText}</Text>}
               </Text>
             </Pressable>
           );

@@ -306,3 +306,7 @@ Written by `scripts/backlog/backlog.py intake` (GitHub Actions, daily): which pr
 - accepted: AUTO-20261220-9 ← docs/backlog/proposals/2026-12-20-user.md#2 «The add-item field speaks as Aika's mockup does: «Вставь сохранённый ответ…»»
 - accepted: AUTO-20261220-10 ← docs/backlog/proposals/2026-12-20-user.md#3 «The add-item screen says what answer to paste»
 - accepted: AUTO-20261220-11 ← docs/backlog/proposals/2026-12-20-user.md#4 «The name row of the add-item draft has one title, not two»
+
+## 2026-12-21
+- accepted: AUTO-20261221-1 ← docs/backlog/proposals/2026-12-20-summary.md#1 «Edit and add both answer 400 for an item name over 80 characters»
+- accepted: AUTO-20261221-2 ← docs/backlog/proposals/2026-12-20-summary.md#2 «Client: «Это название уже занято» and «Такой подборки нет», «Не заполнено» stays»

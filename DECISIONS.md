@@ -1629,6 +1629,10 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
   repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
   (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.
+- AUTO-20261211-6: a ✓ SEASON line over more than two items that all share a season says `all are worn in <seasons>`
+  (shared seasons in enum order, joined with " and "; `SeasonRule.sharedByAll`); two items, or items sharing only
+  pairwise, keep the joined pair reasons; not taken: listing pair reasons (misleading with 3+ items), naming every
+  season of every item; undo: drop the SEASON branch in `Explain.ruleLine` (`tickReason`).
 - AUTO-20261210-15: superseded by AUTO-20261221-1 («Edit and add both answer 400 for an item name over 80
   characters», proposal 1 of `docs/backlog/proposals/2026-12-20-summary.md`), as decided on the parked PR #461: the
   add-only check made `PUT /items/{id}/card` answer 500, and that fix lies outside this task's paths. This task lands

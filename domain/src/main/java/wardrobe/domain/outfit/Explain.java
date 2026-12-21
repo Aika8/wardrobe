@@ -1,12 +1,15 @@
 package wardrobe.domain.outfit;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import wardrobe.domain.Item;
 import wardrobe.domain.ItemId;
+import wardrobe.domain.Season;
 import wardrobe.domain.match.ColourRule;
 import wardrobe.domain.match.Combination;
 import wardrobe.domain.match.CombinationRule;
@@ -25,6 +28,8 @@ import wardrobe.domain.match.Verdict;
  * about every item; its code is the first pair's code and its reason the pairs' distinct reasons joined with "; ".
  * A pair of the same {@link ItemId} (an item listed twice) is skipped for the code and reasons unless every pair is
  * such a pair; then the line keeps that pair's verdict ({@link ReasonCode#SAME_ITEM} for colour and pattern).
+ * A ✓ season line over more than two items that all share a season says {@code all are worn in <seasons>} instead
+ * (the seasons from {@link SeasonRule#sharedByAll}; DECISIONS.md, AUTO-20261211-6).
  * Fewer than two items give ✓ {@link ReasonCode#NO_PAIRS} (DECISIONS.md, WR-029).
  */
 public final class Explain {
@@ -75,7 +80,17 @@ public final class Explain {
             firstCode = selfPair.code();
             reasons.add(selfPair.reason());
         }
-        return new WhyLine(name, true, firstCode, all, String.join("; ", reasons));
+        return new WhyLine(name, true, firstCode, all, tickReason(name, items, reasons));
+    }
+
+    private static String tickReason(WhyLine.Rule name, List<Item> items, Set<String> pairReasons) {
+        if (name == WhyLine.Rule.SEASON && items.size() > 2) {
+            EnumSet<Season> shared = SeasonRule.sharedByAll(items);
+            if (!shared.isEmpty()) {
+                return "all are worn in " + shared.stream().map(Season::name).collect(Collectors.joining(" and "));
+            }
+        }
+        return String.join("; ", pairReasons);
     }
 
     private static WhyLine cleanLine(Outfit outfit, CombinationRule rule) {

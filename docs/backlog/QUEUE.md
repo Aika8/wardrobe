@@ -8361,3 +8361,17 @@ Read `client/src/errors.ts`, `client/test/errors.test.mjs` and `client/src/addIt
 other server codes; change nothing else in `errors.ts`. If an existing test pins «Такое название уже есть», stop and
 park the PR naming that test (do not edit it). Write the new test in the style of `errors.test.mjs`. The screens'
 look is a draft: write «вид проверяет Aika» in the PR.
+
+### AUTO-20261221-3 — Let the screenshot script accept AUTO-YYYYMMDD-N task ids
+- status: todo
+- size: S
+- paths: `client/scripts/screenshot.mjs`, `client/test/screenshot-args.test.mjs`
+- verify: `cd client && node --test test/screenshot-args.test.mjs test/screenshot-entry-args.test.mjs`
+- expect: green; `parseScreenshotArgs(['AUTO-20261211-7'], ROOT)` is accepted (the new test failed before the fix); `wr-035`, `../../x`, `WR-035/a` are still refused
+- source: issue#471#1
+- added: 2026-12-21
+- priority: bug
+
+Why: `client/scripts/screenshot.mjs:64` — the id pattern `^[A-Z][A-Z0-9]*-[0-9]+$` refuses the queue's own `AUTO-20261211-7` ids, so `npm run screenshot -- <task id>` (named by the reviewer prompt, question 7) fails for every AUTO task; found by AUTO-20261211-7, reviewer, 2026-12-21
+
+Widen the task-id pattern in `parseScreenshotArgs` to also take ids with more than one dash-separated number part (e.g. `^[A-Z][A-Z0-9]*(-[0-9]+)+$`), keeping it safe as a path segment (no slash, no dots, upper case). Add a test case for an AUTO id.

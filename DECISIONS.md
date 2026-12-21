@@ -1626,3 +1626,7 @@ one easiest to undo). Each line: the choice — what was not taken — how to un
   it), changing every queued task's command (the queue is Aika's); undo: remove the option. The `sheet-` prefix is
   repeated in `screenshot.mjs` instead of imported from `look.mjs`, because `look.mjs` imports `screenshot.mjs`
   (a circular import); undo: move the constant into `screenshot.mjs` and import it in `look.mjs`.
+- AUTO-20261211-7: StatTile takes `label: string | PluralForms`; with a number value it shows
+  `statLabel(value, label)` (the form chosen by `plural` of `plural.ts`), with a node value and forms the `many`
+  form. The forms are passed by the caller. Not taken: a fixed label (wrong forms for «1 образов», «3 вещей»), the
+  tile building the words itself (it does not know the noun). Undo: `label: string` again.

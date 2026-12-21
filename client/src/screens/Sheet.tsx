@@ -271,8 +271,12 @@ export const SHEET: { name: string; render: () => React.JSX.Element }[] = [
     name: 'StatTile',
     render: () => (
       <View style={styles.row}>
-        <View style={{ width: TILE }}><StatTile value={14} label="образов записано" /></View>
-        <View style={{ width: TILE }}><StatTile value={1234} label="вещей не надевались" /></View>
+        <View style={{ width: TILE }}>
+          <StatTile value={14} label={['образ записан', 'образа записано', 'образов записано']} />
+        </View>
+        <View style={{ width: TILE }}>
+          <StatTile value={1234} label={['вещь не надевалась', 'вещи не надевались', 'вещей не надевались']} />
+        </View>
         <View style={{ width: TILE }}><StatTile value="лён" label="любимая ткань" /></View>
       </View>
     ),
